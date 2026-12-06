@@ -1,0 +1,385 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "kali_gendol",
+      "properties": {
+        "id": "kali_gendol",
+        "name": "Kali Gendol",
+        "corridor": "merapi",
+        "kabupatenList": [
+          "Sleman"
+        ],
+        "lengthKm": 23.4,
+        "hazardRole": "jalur_lahar_dingin_merapi",
+        "dataStatus": "SIMULASI — Koordinat Pendekatan"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            110.446,
+            -7.552
+          ],
+          [
+            110.451,
+            -7.578
+          ],
+          [
+            110.454,
+            -7.602
+          ],
+          [
+            110.449,
+            -7.624
+          ],
+          [
+            110.456,
+            -7.652
+          ],
+          [
+            110.454,
+            -7.686
+          ],
+          [
+            110.461,
+            -7.718
+          ],
+          [
+            110.468,
+            -7.752
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "kali_boyong",
+      "properties": {
+        "id": "kali_boyong",
+        "name": "Kali Boyong",
+        "corridor": "merapi",
+        "kabupatenList": [
+          "Sleman"
+        ],
+        "lengthKm": 22.8,
+        "hazardRole": "jalur_lahar_dingin_merapi",
+        "dataStatus": "SIMULASI — Koordinat Pendekatan"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            110.422,
+            -7.56
+          ],
+          [
+            110.418,
+            -7.588
+          ],
+          [
+            110.416,
+            -7.614
+          ],
+          [
+            110.412,
+            -7.644
+          ],
+          [
+            110.405,
+            -7.674
+          ],
+          [
+            110.394,
+            -7.708
+          ],
+          [
+            110.382,
+            -7.736
+          ],
+          [
+            110.376,
+            -7.755
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "kali_code",
+      "properties": {
+        "id": "kali_code",
+        "name": "Kali Code",
+        "corridor": "kota",
+        "kabupatenList": [
+          "Sleman",
+          "Kota Yogyakarta",
+          "Bantul"
+        ],
+        "lengthKm": 16.2,
+        "hazardRole": "koridor_banjir_perkotaan",
+        "dataStatus": "SIMULASI — Koordinat Pendekatan"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            110.376,
+            -7.755
+          ],
+          [
+            110.373,
+            -7.778
+          ],
+          [
+            110.371,
+            -7.798
+          ],
+          [
+            110.374,
+            -7.822
+          ],
+          [
+            110.379,
+            -7.848
+          ],
+          [
+            110.384,
+            -7.872
+          ],
+          [
+            110.388,
+            -7.892
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "kali_opak",
+      "properties": {
+        "id": "kali_opak",
+        "name": "Kali Opak",
+        "corridor": "opak_oyo",
+        "kabupatenList": [
+          "Sleman",
+          "Bantul"
+        ],
+        "lengthKm": 39.6,
+        "hazardRole": "koridor_banjir_bantul",
+        "dataStatus": "SIMULASI — Koordinat Pendekatan"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            110.482,
+            -7.742
+          ],
+          [
+            110.456,
+            -7.782
+          ],
+          [
+            110.432,
+            -7.824
+          ],
+          [
+            110.405,
+            -7.862
+          ],
+          [
+            110.391,
+            -7.884
+          ],
+          [
+            110.382,
+            -7.912
+          ],
+          [
+            110.38,
+            -7.932
+          ],
+          [
+            110.365,
+            -7.958
+          ],
+          [
+            110.346,
+            -7.962
+          ],
+          [
+            110.336,
+            -7.982
+          ],
+          [
+            110.312,
+            -7.988
+          ],
+          [
+            110.289,
+            -8.015
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "kali_oyo",
+      "properties": {
+        "id": "kali_oyo",
+        "name": "Kali Oyo",
+        "corridor": "opak_oyo",
+        "kabupatenList": [
+          "Gunungkidul",
+          "Bantul"
+        ],
+        "lengthKm": 34.5,
+        "hazardRole": "koridor_banjir_bantul",
+        "dataStatus": "SIMULASI — Koordinat Pendekatan"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            110.65,
+            -7.91
+          ],
+          [
+            110.59,
+            -7.926
+          ],
+          [
+            110.525,
+            -7.942
+          ],
+          [
+            110.46,
+            -7.955
+          ],
+          [
+            110.414,
+            -7.958
+          ],
+          [
+            110.384,
+            -7.952
+          ],
+          [
+            110.365,
+            -7.958
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "kali_progo",
+      "properties": {
+        "id": "kali_progo",
+        "name": "Kali Progo",
+        "corridor": "barat",
+        "kabupatenList": [
+          "Sleman",
+          "Kulon Progo",
+          "Bantul"
+        ],
+        "lengthKm": 48.2,
+        "hazardRole": "sungai_batas_barat_diy",
+        "dataStatus": "SIMULASI — Koordinat Pendekatan"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            110.258,
+            -7.652
+          ],
+          [
+            110.25,
+            -7.698
+          ],
+          [
+            110.244,
+            -7.748
+          ],
+          [
+            110.24,
+            -7.798
+          ],
+          [
+            110.236,
+            -7.854
+          ],
+          [
+            110.232,
+            -7.912
+          ],
+          [
+            110.224,
+            -7.968
+          ],
+          [
+            110.205,
+            -7.994
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "kali_winongo",
+      "properties": {
+        "id": "kali_winongo",
+        "name": "Kali Winongo",
+        "corridor": "kota",
+        "kabupatenList": [
+          "Sleman",
+          "Kota Yogyakarta",
+          "Bantul"
+        ],
+        "lengthKm": 28.4,
+        "hazardRole": "koridor_banjir_barat_kota",
+        "dataStatus": "SIMULASI — Koordinat Pendekatan"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            110.352,
+            -7.71
+          ],
+          [
+            110.354,
+            -7.748
+          ],
+          [
+            110.355,
+            -7.782
+          ],
+          [
+            110.353,
+            -7.808
+          ],
+          [
+            110.346,
+            -7.842
+          ],
+          [
+            110.338,
+            -7.884
+          ],
+          [
+            110.332,
+            -7.926
+          ],
+          [
+            110.326,
+            -7.964
+          ]
+        ]
+      }
+    }
+  ]
+}

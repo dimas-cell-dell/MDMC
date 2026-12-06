@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  /* Perban BMKG No. 9/2022 Ps. 8-11 — Warna Tingkat Siaga Mutlak */
+  --siaga-normal: rgb(102, 255, 51);
+  --siaga-waspada: rgb(255, 255, 0);
+  --siaga-siaga: rgb(255, 192, 0);
+  --siaga-awas: rgb(255, 0, 0);
+
+  --mdis-bg: #f8fafc;
+  --mdis-surface: #ffffff;
+  --mdis-ink: #0f172a;
+  --mdis-muted: #475569;
+  --mdis-border: #cbd5e1;
+  --mdis-brand: #065f46;
+  --mdis-brand-strong: #064e3b;
+}
+
+body {
+  background-color: var(--mdis-bg);
+  color: var(--mdis-ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.siaga-badge-normal {
+  background-color: rgb(102, 255, 51);
+  color: #052e16;
+}
+
+.siaga-badge-waspada {
+  background-color: rgb(255, 255, 0);
+  color: #1c1917;
+}
+
+.siaga-badge-siaga {
+  background-color: rgb(255, 192, 0);
+  color: #1c1917;
+}
+
+.siaga-badge-awas {
+  background-color: rgb(255, 0, 0);
+  color: #ffffff;
+}
+
+/* Gaya visual berbeda untuk Kelas Respons (bingkai tebal + kapital besar, bukan palet warna Siaga) */
+.kelas-respons-badge {
+  border: 2.5px solid #0f172a;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Sorotan Spotlight aktif di dalam iframe Stage Tur 20 Bab */
+[data-mdis-spotlight="active"] {
+  outline: 3px solid #059669 !important;
+  outline-offset: 4px !important;
+  box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.22) !important;
+  border-radius: 0.5rem;
+}

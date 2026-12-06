@@ -1,0 +1,819 @@
+import { and, desc, eq } from "drizzle-orm";
+import type { MdisDb } from "@/db";
+import { commandPosts, fieldReports, type FieldReportRow } from "@/db/schema";
+import { fetchBmkgIncidents } from "@/lib/live/bmkgQuakeSource";
+import { fetchBmkgNowcastIncidents } from "@/lib/live/bmkgNowcastSource";
+import { fetchUsgsIncidents } from "@/lib/live/usgsSource";
+import { fetchHumanitarianIncidents } from "@/lib/live/humanitarianSource";
+import {
+  UNVERIFIED_TIER3_ESTIMATION_LABEL,
+  fetchNewsIncidents,
+  type RejectedNewsAuditItem,
+} from "@/lib/live/newsScraper";
+import { listOsintIncidents } from "@/lib/live/osintSource";
+import { classifyTrustTier } from "@/lib/live/trustEngine";
+import {
+  applyLifecycleToIncidents,
+  type ActivePoskoSignal,
+  type TrustedMediaFollowUpSignal,
+  type TrustedSignalsSnapshot,
+  type VerifiedVolunteerSignal,
+} from "@/lib/live/lifecycleEngine";
+import { loadCoordinatorLifecycleOverrides } from "@/lib/live/lifecycleOverride";
+import {
+  buildCoordinatorCorroboratingEntry,
+  loadCoordinatorVerifications,
+} from "@/lib/live/verification";
+import {
+  classifyHazardFromText,
+  classifyIncidentRegionScope,
+  estimatePreliminaryLiveImpact,
+  geocodeIndonesiaText,
+  makeIncidentCirclePolygon,
+} from "@/lib/live/indonesiaGeocoder";
+import {
+  LIVE_FORCE_COOLDOWN_MS,
+  LIVE_REFRESH_TTL_MS,
+  clearConditionalSourceCache,
+  liveSingleFlight,
+  type LiveRefreshMeta,
+  type LiveSourceHealthStatus,
+  type LiveSourceStatusEntry,
+} from "@/lib/live/singleFlight";
+import type {
+  HazardType,
+  IncidentRecord,
+  IncidentRegionScope,
+  LifecycleStatus,
+  TrustTier,
+} from "@/lib/types/incident";
+
+export {
+  LIVE_FORCE_COOLDOWN_MS,
+  LIVE_REFRESH_TTL_MS,
+  type LiveRefreshMeta,
+  type LiveSourceHealthStatus,
+  type LiveSourceStatusEntry,
+};
+
+interface ExternalFeedCache {
+  cycleId: number;
+  fetchedAtMs: number;
+  bmkgStatus: "live" | "cache" | "snapshot" | "error";
+  bmkgNowcastStatus: "live" | "cached" | "offline";
+  usgsStatus: "live" | "cached" | "offline";
+  kemanusiaanStatus: "live" | "cached" | "offline";
+  beritaStatus: "live" | "cached" | "offline";
+  bmkgIncidents: IncidentRecord[];
+  bmkgNowcastIncidents: IncidentRecord[];
+  usgsIncidents: IncidentRecord[];
+  kemanusiaanIncidents: IncidentRecord[];
+  beritaIncidents: IncidentRecord[];
+  beritaRejected: RejectedNewsAuditItem[];
+  sourcesStatus: Record<string, LiveSourceStatusEntry>;
+}
+
+let externalCache: ExternalFeedCache | null = null;
+let refreshCycleCounter = 0;
+let knownActiveIncidentIds: Set<string> | null = null;
+let lastTrackedCycleId = 0;
+let lastCycleNewIncidentIds: string[] = [];
+
+export function clearLiveAggregatorCache(): void {
+  externalCache = null;
+  refreshCycleCounter = 0;
+  knownActiveIncidentIds = null;
+  lastTrackedCycleId = 0;
+  lastCycleNewIncidentIds = [];
+  liveSingleFlight.clear();
+  clearConditionalSourceCache();
+}
+
+const VALID_HAZARDS: ReadonlySet<string> = new Set([
+  "banjir",
+  "banjir_bandang",
+  "lahar_dingin",
+  "longsor",
+  "gempa",
+  "tsunami",
+  "likuifaksi",
+  "erupsi",
+  "cuaca_ekstrem",
+  "gelombang_ekstrem",
+  "kekeringan",
+  "karhutla",
+]);
+
+function mapLiveVolunteerReportToIncident(row: FieldReportRow): IncidentRecord {
+  const geo = geocodeIndonesiaText(
+    `${row.kalurahan} ${row.kapanewon} ${row.kabupaten} ${row.summary}`
+  );
+  const hazard: HazardType = VALID_HAZARDS.has(row.hazardType)
+    ? (row.hazardType as HazardType)
+    : classifyHazardFromText(row.summary);
+  const severity: "waspada" | "siaga" | "awas" =
+    row.severity === "tinggi"
+      ? "awas"
+      : row.severity === "rendah"
+        ? "waspada"
+        : "siaga";
+  const isVerified = row.status === "terverifikasi";
+  const est = isVerified
+    ? estimatePreliminaryLiveImpact(hazard, severity, 1.2)
+    : {
+        areaKm2: 0,
+        affected: 0,
+        affectedLow: 0,
+        affectedHigh: 0,
+        displaced: 0,
+        vulnerable: { lansia: 0, balita: 0, ibuHamil: 0, disabilitas: 0 },
+      };
+  const title = `Laporan Relawan: ${row.kalurahan}, ${row.kabupaten}`;
+  const sourceName = `${row.reporterUnit} (${row.reporterName})`;
+
+  return {
+    id: `live_vol_${row.id}`,
+    mode: "live",
+    regionScope: geo.region,
+    title,
+    hazard,
+    severity,
+    officialStatus: null,
+    sourceType: "RELAWAN",
+    authorityCode: "RELAWAN",
+    sourceName,
+    verificationStatus: isVerified ? "TERVERIFIKASI" : "PERLU_VERIFIKASI",
+    impactVerified: isVerified,
+    geoPrecision: geo.geoPrecision,
+    provinceName: geo.provinceName,
+    occurredAt: row.submittedAtWorldTime,
+    coordinates: geo.coordinates,
+    polygonGeoJson: makeIncidentCirclePolygon(geo.coordinates, 1.2),
+    kabupatenCodes: geo.kabupatenCodes,
+    kabupatenNames: row.kabupaten ? [row.kabupaten] : geo.kabupatenNames,
+    kalurahanNames: row.kalurahan ? [row.kalurahan] : geo.kalurahanNames,
+    kalurahanCount: 1,
+    areaKm2: est.areaKm2,
+    corridorKm: geo.corridorKm,
+    affected: est.affected,
+    affectedLow: est.affectedLow,
+    affectedHigh: est.affectedHigh,
+    displaced: est.displaced,
+    vulnerable: est.vulnerable,
+    summary: row.summary,
+    estimationLabel: isVerified
+      ? "TERVERIFIKASI RELAWAN MDMC"
+      : UNVERIFIED_TIER3_ESTIMATION_LABEL,
+  };
+}
+
+async function loadLiveVolunteerIncidents(db: MdisDb): Promise<IncidentRecord[]> {
+  // ISOLASI KETAT: Hanya memuat laporan relawan Mode Live (dataStatus === 'LIVE')
+  const rows = await db
+    .select()
+    .from(fieldReports)
+    .where(eq(fieldReports.dataStatus, "LIVE"))
+    .orderBy(desc(fieldReports.submittedAtWorldTime));
+
+  return rows.map(mapLiveVolunteerReportToIncident);
+}
+
+async function loadLiveActivePoskos(db: MdisDb): Promise<ActivePoskoSignal[]> {
+  // ISOLASI KETAT: Hanya membaca Poskor/Posyan Mode LIVE (dataStatus === 'LIVE' & status === 'aktif')
+  // Posko simulasi 7 Desember tidak pernah boleh bocor ke Mode Live!
+  const rows = await db
+    .select()
+    .from(commandPosts)
+    .where(
+      and(eq(commandPosts.dataStatus, "LIVE"), eq(commandPosts.status, "aktif"))
+    );
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    postType: row.postType,
+    kabupaten: row.kabupaten,
+    provinceName: "Daerah Istimewa Yogyakarta",
+    status: row.status,
+    openedAt: row.openedAtWorldTime,
+  }));
+}
+
+export interface LiveIncidentsResponse {
+  ok: true;
+  mode: "live";
+  connectionStatus: "online" | "partial" | "offline";
+  fetchedAt: string;
+  nextRefreshAt: string;
+  refreshIntervalSec: number;
+  newIncidentIds: string[];
+  sourcesStatus: Record<string, LiveSourceStatusEntry>;
+  refreshMeta: LiveRefreshMeta;
+  sources: {
+    bmkg: { status: "live" | "cache" | "snapshot" | "error"; count: number };
+    bmkgNowcast: { status: "live" | "cached" | "offline"; count: number };
+    usgs: { status: "live" | "cached" | "offline"; count: number };
+    kemanusiaan: { status: "live" | "cached" | "offline"; count: number };
+    berita: { status: "live" | "cached" | "offline"; count: number };
+    relawan: { status: "db"; count: number };
+    osint: { status: "db"; count: number };
+  };
+  regionCounts: {
+    diy: number;
+    nasional: number;
+  };
+  tierCounts: {
+    tier1: number;
+    tier2: number;
+    tier3: number;
+  };
+  lifecycleCounts: {
+    aktif: number;
+    perluVerifikasi: number;
+    pemantauan: number;
+    selesai: number;
+    ditolak: number;
+  };
+  incidents: IncidentRecord[];
+  rejectedAudit?: RejectedNewsAuditItem[];
+}
+
+export interface AggregateLiveOptions {
+  fetchFn?: typeof fetch;
+  nowMs?: () => number;
+  forceRefresh?: boolean;
+  sourceFilter?: string | null;
+  regionFilter?: string | null;
+  tierFilter?: string | null;
+  lifecycleFilter?: string | null;
+  includeAudit?: boolean;
+}
+
+const VALID_TIERS: ReadonlySet<string> = new Set<TrustTier>([
+  "TIER_1_OTORITAS",
+  "TIER_2_TERKONFIRMASI",
+  "TIER_3_PERLU_VERIFIKASI",
+]);
+
+const VALID_LIFECYCLES: ReadonlySet<string> = new Set<LifecycleStatus>([
+  "AKTIF_TERKONFIRMASI",
+  "PERLU_VERIFIKASI",
+  "PEMANTAUAN_LANJUTAN",
+  "SELESAI_ARSIP",
+]);
+
+export async function aggregateLiveIncidents(
+  db: MdisDb,
+  options: AggregateLiveOptions = {}
+): Promise<LiveIncidentsResponse> {
+  const now = (options.nowMs ?? (() => Date.now()))();
+  const fetchFn = options.fetchFn ?? globalThis.fetch;
+
+  const isCacheReusable = (cache: ExternalFeedCache | null): boolean => {
+    if (!cache) return false;
+    const ageMs = now - cache.fetchedAtMs;
+    if (ageMs < 0) return false;
+    if (options.forceRefresh) {
+      // Pelindung cooldown 15 detik untuk ?force=1 agar klik berulang tidak memicu spam
+      return ageMs < LIVE_FORCE_COOLDOWN_MS;
+    }
+    return ageMs < LIVE_REFRESH_TTL_MS;
+  };
+
+  const toCachedResult = (cache: ExternalFeedCache) => {
+    const cachedStatus = (
+      s: "live" | "cached" | "offline"
+    ): "live" | "cached" | "offline" => (s === "live" ? "cached" : s);
+    return {
+      cycleId: cache.cycleId,
+      fetchedAtMs: cache.fetchedAtMs,
+      bmkgStatus: cache.bmkgStatus,
+      bmkgNowcastStatus: cachedStatus(cache.bmkgNowcastStatus),
+      usgsStatus: cachedStatus(cache.usgsStatus),
+      kemanusiaanStatus: cachedStatus(cache.kemanusiaanStatus),
+      beritaStatus: cachedStatus(cache.beritaStatus),
+      bmkgIncidents: cache.bmkgIncidents,
+      bmkgNowcastIncidents: cache.bmkgNowcastIncidents,
+      usgsIncidents: cache.usgsIncidents,
+      kemanusiaanIncidents: cache.kemanusiaanIncidents,
+      beritaIncidents: cache.beritaIncidents,
+      beritaRejected: cache.beritaRejected,
+      sourcesStatus: cache.sourcesStatus,
+      fetchedAt: new Date(cache.fetchedAtMs).toISOString(),
+    };
+  };
+
+  const [
+    externalRes,
+    volunteerRes,
+    osintRes,
+    verifyRes,
+    poskoRes,
+    lifecycleOverrideRes,
+  ] = await Promise.allSettled([
+    (async () => {
+      if (isCacheReusable(externalCache) && externalCache) {
+        return toCachedResult(externalCache);
+      }
+
+      // Single-Flight Lock: 5 request bersamaan hanya menjalankan 1 siklus fetch ke sumber eksternal
+      return liveSingleFlight.run("live_incidents_external", async () => {
+        if (isCacheReusable(externalCache) && externalCache) {
+          return toCachedResult(externalCache);
+        }
+
+        const [
+          bmkgSettled,
+          nowcastSettled,
+          usgsSettled,
+          humanitarianSettled,
+          newsSettled,
+        ] = await Promise.allSettled([
+          fetchBmkgIncidents({
+            fetchFn,
+            nowMs: () => now,
+            forceRefresh: true,
+            ttlMs: LIVE_REFRESH_TTL_MS,
+            useConditionalCache: true,
+          }),
+          fetchBmkgNowcastIncidents({ fetchFn, nowMs: () => now }),
+          fetchUsgsIncidents({ fetchFn, nowMs: () => now }),
+          fetchHumanitarianIncidents({ fetchFn, nowMs: () => now }),
+          fetchNewsIncidents({ fetchFn, nowMs: () => now }),
+        ]);
+
+        const bmkgStatus: "live" | "cache" | "snapshot" | "error" =
+          bmkgSettled.status === "fulfilled" ? bmkgSettled.value.status : "error";
+        const bmkgIncidents =
+          bmkgSettled.status === "fulfilled" ? bmkgSettled.value.incidents : [];
+
+        const bmkgNowcastStatus: "live" | "cached" | "offline" =
+          nowcastSettled.status === "fulfilled"
+            ? nowcastSettled.value.status
+            : "offline";
+        const bmkgNowcastIncidents =
+          nowcastSettled.status === "fulfilled"
+            ? nowcastSettled.value.incidents
+            : [];
+
+        const usgsStatus: "live" | "cached" | "offline" =
+          usgsSettled.status === "fulfilled" ? usgsSettled.value.status : "offline";
+        const usgsIncidents =
+          usgsSettled.status === "fulfilled" ? usgsSettled.value.incidents : [];
+
+        const kemanusiaanStatus: "live" | "cached" | "offline" =
+          humanitarianSettled.status === "fulfilled"
+            ? humanitarianSettled.value.status
+            : "offline";
+        const kemanusiaanIncidents =
+          humanitarianSettled.status === "fulfilled"
+            ? humanitarianSettled.value.incidents
+            : [];
+
+        const beritaStatus: "live" | "cached" | "offline" =
+          newsSettled.status === "fulfilled" ? newsSettled.value.status : "offline";
+        const beritaIncidents =
+          newsSettled.status === "fulfilled" ? newsSettled.value.incidents : [];
+        const beritaRejected =
+          newsSettled.status === "fulfilled"
+            ? newsSettled.value.rejectedItems
+            : [];
+
+        const sourcesStatus: Record<string, LiveSourceStatusEntry> = {
+          ...(bmkgSettled.status === "fulfilled" && bmkgSettled.value.sourcesStatus
+            ? bmkgSettled.value.sourcesStatus
+            : {
+                bmkg_autogempa: {
+                  status: "offline",
+                  lastSuccessAt: null,
+                  nextRetryAt: null,
+                },
+                bmkg_dirasakan: {
+                  status: "offline",
+                  lastSuccessAt: null,
+                  nextRetryAt: null,
+                },
+              }),
+          bmkg_nowcast:
+            nowcastSettled.status === "fulfilled"
+              ? nowcastSettled.value.sourceStatus
+              : { status: "offline", lastSuccessAt: null, nextRetryAt: null },
+          usgs:
+            usgsSettled.status === "fulfilled"
+              ? usgsSettled.value.sourceStatus
+              : { status: "offline", lastSuccessAt: null, nextRetryAt: null },
+          ...(humanitarianSettled.status === "fulfilled"
+            ? humanitarianSettled.value.sourcesStatus
+            : {
+                gdacs: {
+                  status: "offline",
+                  lastSuccessAt: null,
+                  nextRetryAt: null,
+                },
+                reliefweb: {
+                  status: "offline",
+                  lastSuccessAt: null,
+                  nextRetryAt: null,
+                },
+              }),
+          ...(newsSettled.status === "fulfilled"
+            ? newsSettled.value.sourcesStatus
+            : {}),
+        };
+
+        refreshCycleCounter += 1;
+        const cycleId = refreshCycleCounter;
+
+        externalCache = {
+          cycleId,
+          fetchedAtMs: now,
+          bmkgStatus,
+          bmkgNowcastStatus,
+          usgsStatus,
+          kemanusiaanStatus,
+          beritaStatus,
+          bmkgIncidents,
+          bmkgNowcastIncidents,
+          usgsIncidents,
+          kemanusiaanIncidents,
+          beritaIncidents,
+          beritaRejected,
+          sourcesStatus,
+        };
+
+        return {
+          cycleId,
+          fetchedAtMs: now,
+          bmkgStatus,
+          bmkgNowcastStatus,
+          usgsStatus,
+          kemanusiaanStatus,
+          beritaStatus,
+          bmkgIncidents,
+          bmkgNowcastIncidents,
+          usgsIncidents,
+          kemanusiaanIncidents,
+          beritaIncidents,
+          beritaRejected,
+          sourcesStatus,
+          fetchedAt: new Date(now).toISOString(),
+        };
+      });
+    })(),
+    loadLiveVolunteerIncidents(db),
+    listOsintIncidents(db),
+    loadCoordinatorVerifications(db),
+    loadLiveActivePoskos(db),
+    loadCoordinatorLifecycleOverrides(db),
+  ]);
+
+  const ext =
+    externalRes.status === "fulfilled"
+      ? externalRes.value
+      : {
+          cycleId: refreshCycleCounter,
+          fetchedAtMs: now,
+          bmkgStatus: "error" as const,
+          bmkgNowcastStatus: "offline" as const,
+          usgsStatus: "offline" as const,
+          kemanusiaanStatus: "offline" as const,
+          beritaStatus: "offline" as const,
+          bmkgIncidents: [] as IncidentRecord[],
+          bmkgNowcastIncidents: [] as IncidentRecord[],
+          usgsIncidents: [] as IncidentRecord[],
+          kemanusiaanIncidents: [] as IncidentRecord[],
+          beritaIncidents: [] as IncidentRecord[],
+          beritaRejected: [] as RejectedNewsAuditItem[],
+          sourcesStatus: {} as Record<string, LiveSourceStatusEntry>,
+          fetchedAt: new Date(now).toISOString(),
+        };
+
+  const relawanIncidents =
+    volunteerRes.status === "fulfilled" ? volunteerRes.value : [];
+  const osintIncidents = osintRes.status === "fulfilled" ? osintRes.value : [];
+  const coordinatorVerifications =
+    verifyRes.status === "fulfilled" ? verifyRes.value : new Map();
+  const activePoskos: ActivePoskoSignal[] =
+    poskoRes.status === "fulfilled" ? poskoRes.value : [];
+  const lifecycleOverrides =
+    lifecycleOverrideRes.status === "fulfilled"
+      ? lifecycleOverrideRes.value
+      : new Map();
+
+  // Pisahkan berita aktif vs berita penutupan (Resolution Cues) agar berita penutupan
+  // tidak di-merge ke dalam klaster berita aktif oleh Trust Engine.
+  const activeNewsCandidates = ext.beritaIncidents.filter(
+    (b) => !b.filterAudit?.hasResolutionSignal
+  );
+  const resolutionNewsItems = ext.beritaIncidents
+    .filter((b) => Boolean(b.filterAudit?.hasResolutionSignal))
+    .map((inc) => ({
+      ...inc,
+      regionScope: inc.regionScope ?? classifyIncidentRegionScope(inc),
+      authorityCode: "MEDIA" as const,
+      officialStatus: null,
+      trustTier: inc.trustTier ?? ("TIER_3_PERLU_VERIFIKASI" as const),
+    }));
+
+  const rawCombined: IncidentRecord[] = [
+    ...ext.bmkgIncidents,
+    ...ext.bmkgNowcastIncidents,
+    ...ext.usgsIncidents,
+    ...ext.kemanusiaanIncidents,
+    ...activeNewsCandidates,
+    ...relawanIncidents,
+    ...osintIncidents,
+  ].map((inc) => ({
+    ...inc,
+    regionScope: inc.regionScope ?? classifyIncidentRegionScope(inc),
+  }));
+
+  // 1. Lewatkan insiden operasional ke Mesin Trust Tier 3 Lapis (termasuk corroboration multi-media <= 24 jam)
+  const trustClassified = [
+    ...classifyTrustTier(rawCombined),
+    ...resolutionNewsItems,
+  ].map((inc) => {
+    const coordRec = coordinatorVerifications.get(inc.id);
+    if (!coordRec || inc.trustTier === "TIER_1_OTORITAS") {
+      return inc;
+    }
+    const existingSources = inc.corroboratingSources ?? [];
+    const coordEntry = buildCoordinatorCorroboratingEntry(coordRec);
+    const alreadyPresent = existingSources.some(
+      (s) => s.sourceName === coordEntry.sourceName
+    );
+    const needImpactCalc = inc.impactVerified === false || inc.affected <= 0;
+    const est = needImpactCalc
+      ? estimatePreliminaryLiveImpact(
+          inc.hazard,
+          inc.severity,
+          inc.regionScope === "DIY" ? 2.0 : 4.5
+        )
+      : null;
+    return {
+      ...inc,
+      officialStatus: null, // Verifikasi koordinator tidak pernah memicu Status Resmi pemerintah
+      verificationStatus: "TERVERIFIKASI" as const,
+      trustTier: "TIER_2_TERKONFIRMASI" as const,
+      trustBadgeLabel: "Terkonfirmasi Koordinator MDMC",
+      impactVerified: true,
+      estimationLabel:
+        "TERKONFIRMASI KOORDINATOR MDMC — ESTIMASI AWAL PERLU KAJI CEPAT",
+      ...(est
+        ? {
+            areaKm2: est.areaKm2,
+            affected: est.affected,
+            affectedLow: est.affectedLow,
+            affectedHigh: est.affectedHigh,
+            displaced: est.displaced,
+            vulnerable: est.vulnerable,
+          }
+        : {}),
+      corroboratingSources: alreadyPresent
+        ? existingSources
+        : [...existingSources, coordEntry],
+    };
+  });
+
+  // 2. Bangun TrustedSignalsSnapshot dari seluruh sumber terpercaya pada siklus agregasi yang sama
+  const trustedMediaUpdates: TrustedMediaFollowUpSignal[] =
+    ext.beritaIncidents.map((item) => ({
+      sourceName: item.sourceName,
+      title: item.title,
+      description: item.summary,
+      hazard: item.hazard,
+      kabupatenNames: item.kabupatenNames,
+      provinceName: item.provinceName,
+      publishedAt: item.occurredAt,
+      sourceUrl: item.sourceUrl,
+    }));
+
+  const volunteerSignals: VerifiedVolunteerSignal[] = relawanIncidents
+    .filter((v) => v.verificationStatus === "TERVERIFIKASI")
+    .map((v) => ({
+      id: v.id,
+      kabupaten: v.kabupatenNames[0] ?? "DIY",
+      provinceName: v.provinceName,
+      hazard: v.hazard,
+      summary: v.summary,
+      reportedAt: v.occurredAt,
+      verified: true,
+    }));
+
+  const trustedSignals: TrustedSignalsSnapshot = {
+    bmkgQuakes: ext.bmkgIncidents,
+    bmkgNowcasts: ext.bmkgNowcastIncidents,
+    usgsQuakes: ext.usgsIncidents,
+    humanitarianReports: ext.kemanusiaanIncidents,
+    trustedMediaUpdates,
+    activePoskos,
+    volunteerReports: volunteerSignals,
+  };
+
+  // 3. Evaluasi siklus hidup & cross-check sumber trusted (N13-2 + Fail-Closed Tier 3)
+  const lifecycleEvaluated = applyLifecycleToIncidents(
+    trustClassified,
+    trustedSignals,
+    {
+      nowMs: now,
+      overridesById: lifecycleOverrides,
+    }
+  );
+
+  // Item yang ditandai "Bukan Bencana (Tolak)" oleh Koordinator dipindah ke Log Saringan
+  const coordinatorRejectedItems: RejectedNewsAuditItem[] = lifecycleEvaluated
+    .filter((inc) => inc.lifecycleStatus === "DITOLAK_NON_KEJADIAN")
+    .map((inc) => ({
+      id: inc.id,
+      title: inc.title,
+      sourceName: inc.sourceName,
+      sourceUrl: inc.sourceUrl,
+      publishedAt: inc.occurredAt,
+      regionScope: inc.regionScope ?? "NASIONAL",
+      hazard: inc.hazard,
+      kabupatenNames: inc.kabupatenNames,
+      provinceName: inc.provinceName,
+      summary: inc.summary,
+      lifecycleStatus: "DITOLAK_NON_KEJADIAN" as const,
+      filterAudit: {
+        ...(inc.filterAudit ?? {
+          score: 0,
+          hasResolutionSignal: false,
+          matchedBlockedDomains: [],
+          matchedHardRejects: [],
+          matchedSoftPenalties: [],
+          matchedEventVerbs: [],
+          matchedImpactCues: [],
+          matchedHazardCues: [],
+          matchedResolutionCues: [],
+        }),
+        accepted: false,
+        rejectCode: "DITOLAK_NON_KEJADIAN" as const,
+        reason:
+          inc.crossCheckMeta?.summary ||
+          "Ditandai bukan bencana (ditolak) oleh Koordinator MDMC.",
+      },
+    }));
+
+  let classified = lifecycleEvaluated.filter(
+    (inc) => inc.lifecycleStatus !== "DITOLAK_NON_KEJADIAN"
+  );
+
+  // Deteksi ID kejadian AKTIF_TERKONFIRMASI baru dibanding siklus sebelumnya
+  const currentActiveIds = new Set(
+    classified
+      .filter((inc) => inc.lifecycleStatus === "AKTIF_TERKONFIRMASI")
+      .map((inc) => inc.id)
+  );
+  if (knownActiveIncidentIds === null) {
+    knownActiveIncidentIds = new Set(currentActiveIds);
+    lastTrackedCycleId = ext.cycleId;
+    lastCycleNewIncidentIds = [];
+  } else if (ext.cycleId !== lastTrackedCycleId) {
+    const newlyDetected = Array.from(currentActiveIds).filter(
+      (id) => !knownActiveIncidentIds!.has(id)
+    );
+    knownActiveIncidentIds = new Set(currentActiveIds);
+    lastTrackedCycleId = ext.cycleId;
+    lastCycleNewIncidentIds = newlyDetected;
+  }
+
+  const combinedRejected: RejectedNewsAuditItem[] = [
+    ...coordinatorRejectedItems,
+    ...ext.beritaRejected,
+  ];
+
+  const diyCount = classified.filter((i) => i.regionScope === "DIY").length;
+  const nasionalCount = classified.filter((i) => i.regionScope === "NASIONAL").length;
+
+  const tierCounts = {
+    tier1: classified.filter((i) => i.trustTier === "TIER_1_OTORITAS").length,
+    tier2: classified.filter((i) => i.trustTier === "TIER_2_TERKONFIRMASI").length,
+    tier3: classified.filter((i) => i.trustTier === "TIER_3_PERLU_VERIFIKASI").length,
+  };
+
+  const lifecycleCounts = {
+    aktif: classified.filter((i) => i.lifecycleStatus === "AKTIF_TERKONFIRMASI")
+      .length,
+    perluVerifikasi: classified.filter(
+      (i) => i.lifecycleStatus === "PERLU_VERIFIKASI"
+    ).length,
+    pemantauan: classified.filter(
+      (i) => i.lifecycleStatus === "PEMANTAUAN_LANJUTAN"
+    ).length,
+    selesai: classified.filter((i) => i.lifecycleStatus === "SELESAI_ARSIP")
+      .length,
+    ditolak: combinedRejected.length,
+  };
+
+  let rejectedAuditList = combinedRejected;
+
+  const regionUpper = (options.regionFilter ?? "").trim().toUpperCase();
+  if (regionUpper === "DIY" || regionUpper === "NASIONAL") {
+    const targetRegion: IncidentRegionScope = regionUpper;
+    classified = classified.filter((i) => i.regionScope === targetRegion);
+    rejectedAuditList = rejectedAuditList.filter(
+      (r) => r.regionScope === targetRegion
+    );
+  }
+
+  const tierUpper = (options.tierFilter ?? "").trim().toUpperCase();
+  if (VALID_TIERS.has(tierUpper)) {
+    classified = classified.filter((i) => i.trustTier === tierUpper);
+  }
+
+  const lifecycleUpper = (options.lifecycleFilter ?? "").trim().toUpperCase();
+  if (VALID_LIFECYCLES.has(lifecycleUpper)) {
+    classified = classified.filter((i) => i.lifecycleStatus === lifecycleUpper);
+  }
+
+  const filterUpper = (options.sourceFilter ?? "").trim().toUpperCase();
+  if (filterUpper === "OTORITAS") {
+    classified = classified.filter(
+      (i) => i.sourceType === "BMKG" || i.sourceType === "USGS"
+    );
+  } else if (
+    filterUpper === "BMKG" ||
+    filterUpper === "USGS" ||
+    filterUpper === "KEMANUSIAAN" ||
+    filterUpper === "BERITA" ||
+    filterUpper === "RELAWAN" ||
+    filterUpper === "OSINT"
+  ) {
+    classified = classified.filter((i) => i.sourceType === filterUpper);
+  }
+
+  const bmkgOnline =
+    ext.bmkgStatus === "live" ||
+    ext.bmkgNowcastStatus === "live" ||
+    ext.bmkgNowcastStatus === "cached" ||
+    ext.usgsStatus === "live" ||
+    ext.usgsStatus === "cached";
+  const beritaOnline =
+    ext.beritaStatus === "live" ||
+    ext.beritaStatus === "cached" ||
+    ext.kemanusiaanStatus === "live" ||
+    ext.kemanusiaanStatus === "cached";
+  const connectionStatus: "online" | "partial" | "offline" =
+    bmkgOnline && beritaOnline
+      ? "online"
+      : bmkgOnline || beritaOnline
+        ? "partial"
+        : "offline";
+
+  const visibleIds = new Set(classified.map((i) => i.id));
+  const visibleNewIncidentIds = lastCycleNewIncidentIds.filter((id) =>
+    visibleIds.has(id)
+  );
+  const nextRefreshAt = new Date(
+    ext.fetchedAtMs + LIVE_REFRESH_TTL_MS
+  ).toISOString();
+  const refreshIntervalSec = Math.floor(LIVE_REFRESH_TTL_MS / 1000);
+  const refreshMeta: LiveRefreshMeta = {
+    fetchedAt: ext.fetchedAt,
+    nextRefreshAt,
+    refreshIntervalSec,
+    newIncidentIds: visibleNewIncidentIds,
+    sourcesStatus: ext.sourcesStatus,
+  };
+
+  const response: LiveIncidentsResponse = {
+    ok: true,
+    mode: "live",
+    connectionStatus,
+    fetchedAt: ext.fetchedAt,
+    nextRefreshAt,
+    refreshIntervalSec,
+    newIncidentIds: visibleNewIncidentIds,
+    sourcesStatus: ext.sourcesStatus,
+    refreshMeta,
+    sources: {
+      bmkg: { status: ext.bmkgStatus, count: ext.bmkgIncidents.length },
+      bmkgNowcast: {
+        status: ext.bmkgNowcastStatus,
+        count: ext.bmkgNowcastIncidents.length,
+      },
+      usgs: { status: ext.usgsStatus, count: ext.usgsIncidents.length },
+      kemanusiaan: {
+        status: ext.kemanusiaanStatus,
+        count: ext.kemanusiaanIncidents.length,
+      },
+      berita: { status: ext.beritaStatus, count: ext.beritaIncidents.length },
+      relawan: { status: "db", count: relawanIncidents.length },
+      osint: { status: "db", count: osintIncidents.length },
+    },
+    regionCounts: {
+      diy: diyCount,
+      nasional: nasionalCount,
+    },
+    tierCounts,
+    lifecycleCounts,
+    incidents: classified,
+  };
+
+  if (options.includeAudit) {
+    response.rejectedAudit = rejectedAuditList;
+  }
+
+  return response;
+}

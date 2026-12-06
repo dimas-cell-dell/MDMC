@@ -1,0 +1,47 @@
+{
+  "name": "mdis",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MDMC Disaster Intelligence System (MDIS) — Sistem Intelijen Kebencanaan & Komando Respons Cepat MDMC Muhammadiyah",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "db:push": "tsx scripts/db-push.ts",
+    "db:reset": "tsx scripts/db-reset.ts",
+    "db:seed": "tsx scripts/db-seed.ts",
+    "region:diy": "tsx scripts/fetch-diy-region.ts",
+    "region:enrich": "tsx scripts/enrich-diy-boundaries.ts",
+    "test:unit": "cross-env NODE_ENV=test vitest run",
+    "test:e2e": "cross-env NODE_ENV=test playwright test",
+    "check:static": "tsx scripts/check-static.ts",
+    "verify": "tsx scripts/verify.ts"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.15.4",
+    "@turf/turf": "^7.2.0",
+    "docx": "^9.5.0",
+    "drizzle-orm": "^0.41.0",
+    "lucide-react": "^0.511.0",
+    "maplibre-gl": "^5.4.0",
+    "next": "^15.3.2",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "recharts": "^2.15.3",
+    "zod": "^3.25.32"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@tailwindcss/postcss": "^4.1.7",
+    "@types/node": "^22.15.18",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.5",
+    "cross-env": "^7.0.3",
+    "drizzle-kit": "^0.30.6",
+    "tailwindcss": "^4.1.7",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "version": "1.0",
+  "disclaimer": "Ringkasan rujukan demo — verifikasi terhadap naskah resmi PP Muhammadiyah",
+  "hierarchy": [
+    { "rank": 1, "name": "AD", "label": "Anggaran Dasar Muhammadiyah" },
+    { "rank": 2, "name": "ART", "label": "Anggaran Rumah Tangga Muhammadiyah" },
+    { "rank": 3, "name": "Qaidah", "label": "Qaidah Persyarikatan (UPP & Ortom)" },
+    { "rank": 4, "name": "Peraturan", "label": "Peraturan Pimpinan Pusat / Rujukan Eksternal" },
+    { "rank": 5, "name": "Pedoman", "label": "Pedoman Persyarikatan / LPB" },
+    { "rank": 6, "name": "Ketentuan", "label": "Ketentuan Majelis / Lembaga" },
+    { "rank": 7, "name": "Keputusan/SK", "label": "Keputusan / Surat Keputusan" },
+    { "rank": 8, "name": "Maklumat/Instruksi/Edaran", "label": "Maklumat, Instruksi, dan Surat Edaran" }
+  ],
+  "documents": [
+    {
+      "docId": "PDB2019",
+      "title": "Pedoman Penanganan Darurat Bencana (SK LPB PP No. 012/KEP/I.16/D/2019)",
+      "shortTitle": "Pedoman PDB MDMC 2019",
+      "rank": 5,
+      "category": "Pedoman",
+      "disclaimer": "Ringkasan rujukan demo — verifikasi terhadap naskah resmi PP Muhammadiyah",
+      "passages": [
+        {
+          "refId": "PDB2019-P4",
+          "citation": "PDB2019 hlm. 4",
+          "topic": "siaga_rekomendasi",
+          "text": "Pada fase pra-kejadian atau ancaman meningkat, MDMC menyampaikan informasi peringatan dini dan rekomendasi kesiapsiagaan internal kepada pimpinan persyarikatan serta jaringan relawan, sembari memisahkan secara tegas antara rekomendasi internal lembaga dan status resmi pemerintah."
+        },
+        {
+          "refId": "PDB2019-P9",
+          "citation": "PDB2019 hlm. 9",
+          "topic": "spm_empat",
+          "text": "Pelayanan darurat bencana MDMC mengacu pada empat sektor Standar Pelayanan Minimal (SPM): pemenuhan kebutuhan pangan dan makanan siap saji, pelayanan kesehatan darurat, penampungan sementara dan hunian layak, serta penyediaan air bersih dan sanitasi."
+        },
+        {
+          "refId": "PDB2019-P12",
+          "citation": "PDB2019 hlm. 12",
+          "topic": "kaji_cepat_fallback",
+          "text": "Kaji cepat darurat dilaksanakan dalam rentang 3 hingga 12 jam pertama oleh MDMC PDM setempat; apabila PDM belum memiliki unit MDMC aktif, MDMC PWM wajib mengambil alih pelaksanaan kaji cepat berkoordinasi dengan pimpinan daerah setempat dan melapor berjenjang ke PP."
+        },
+        {
+          "refId": "PDB2019-P16",
+          "citation": "PDB2019 hlm. 16",
+          "topic": "poskorwil",
+          "text": "Apabila bencana melanda dua atau lebih kabupaten/kota atau kapasitas daerah tidak mencukupi, Pimpinan Wilayah Muhammadiyah menetapkan respons skala Wilayah (Kelas B) dan membentuk Pos Koordinasi Wilayah (Poskorwil) dengan struktur komando, perencanaan, operasi, logistik, data-informasi, serta keuangan."
+        },
+        {
+          "refId": "PDB2019-P24",
+          "citation": "PDB2019 hlm. 24",
+          "topic": "poskorda",
+          "text": "Pada bencana skala Kabupaten/Kota (Kelas C), Pimpinan Daerah Muhammadiyah menetapkan pembentukan Pos Koordinasi Daerah (Poskorda) di lokasi amal usaha Muhammadiyah yang aman di luar zona bahaya serta menerbitkan SK Poskor dan Surat Tugas relawan."
+        },
+        {
+          "refId": "PDB2019-P31",
+          "citation": "PDB2019 hlm. 31",
+          "topic": "posyan_batas",
+          "text": "Pos Pelayanan (Posyan) dibuka di dekat kantong pengungsi untuk mengoperasionalkan pelayanan langsung dan dapur umum dengan cakupan maksimal dua kalurahan/desa per satu Posyan agar kendali mutu dan jangkauan layanan tetap terjaga."
+        },
+        {
+          "refId": "PDB2019-P32",
+          "citation": "PDB2019 hlm. 32",
+          "topic": "posyan_struktur",
+          "text": "Setiap Posyan dipimpin koordinator pos dengan dukungan unit data-informasi, layanan logistik, dapur umum, pelayanan medis rujukan RS PKU/AUM kesehatan, serta pengelolaan umpan balik warga terdampak."
+        },
+        {
+          "refId": "PDB2019-P34",
+          "citation": "PDB2019 hlm. 34",
+          "topic": "psikososial_ukuran",
+          "text": "Layanan dukungan psikososial bagi anak-anak dan penyintas di setiap Posyan dilaksanakan oleh tim beranggotakan antara delapan hingga dua puluh relawan terlatih yang telah menjalani pemeriksaan kesehatan, orientasi penugasan, dan memegang Surat Tugas."
+        },
+        {
+          "refId": "PDB2019-P36",
+          "citation": "PDB2019 hlm. 36",
+          "topic": "sepuluh_kompetensi",
+          "text": "Pengerahan sumber daya manusia MDMC dikelompokkan dalam sepuluh kompetensi inti relawan: kaji cepat, data dan informasi, pencarian dan pertolongan (SAR), kesehatan darurat, air dan sanitasi (WASH), dukungan psikososial, logistik, dapur umum, pendidikan darurat, dan manajemen posko."
+        },
+        {
+          "refId": "PDB2019-P41",
+          "citation": "PDB2019 hlm. 41",
+          "topic": "sitrep_pelaporan",
+          "text": "Poskor wajib menerbitkan Laporan Situasi (SITREP) berkala memuat bagian A sampai L setelah rapat koordinasi harian dan mengirimkannya secara berjenjang kepada Pimpinan Persyarikatan setingkat, MDMC setingkat di atasnya, hingga MDMC Pimpinan Pusat."
+        }
+      ]
+    },
+    {
+      "docId": "ADART",
+      "title": "Anggaran Dasar dan Anggaran Rumah Tangga Muhammadiyah",
+      "shortTitle": "AD/ART Muhammadiyah",
+      "rank": 1,
+      "category": "AD",
+      "disclaimer": "Ringkasan rujukan demo — verifikasi terhadap naskah resmi PP Muhammadiyah",
+      "passages": [
+        {
+          "refId": "ADART-PS9",
+          "citation": "AD Muhammadiyah Ps. 9 & ART Ps. 10–14",
+          "topic": "susunan_pimpinan",
+          "text": "Susunan organisasi Muhammadiyah terdiri atas Pimpinan Pusat (PP), Pimpinan Wilayah (PWM), Pimpinan Daerah (PDM), Pimpinan Cabang (PCM), dan Pimpinan Ranting (PRM), dengan garis instruksi persyarikatan mengalir secara berjenjang antar-pimpinan kepada anak langsungnya."
+        },
+        {
+          "refId": "ADART-PS21",
+          "citation": "ART Muhammadiyah Ps. 21",
+          "topic": "jalur_cabang_ranting",
+          "text": "Pimpinan Cabang Muhammadiyah (PCM) dan Pimpinan Ranting Muhammadiyah (PRM) menerima arahan dan instruksi persyarikatan dari Pimpinan Daerah (PDM) melalui jalur pimpinan berjenjang PDM ke PCM lalu ke PRM."
+        }
+      ]
+    },
+    {
+      "docId": "QUPP2013",
+      "title": "Qaidah Unsur Pembantu Pimpinan No. 01/QDH/I.0/B/2013",
+      "shortTitle": "Qaidah UPP 2013",
+      "rank": 3,
+      "category": "Qaidah",
+      "disclaimer": "Ringkasan rujukan demo — verifikasi terhadap naskah resmi PP Muhammadiyah",
+      "passages": [
+        {
+          "refId": "QUPP2013-PS7-2",
+          "citation": "Qaidah UPP No. 01/QDH/I.0/B/2013 Ps. 7(2)",
+          "topic": "lembaga_koordinatif",
+          "text": "Lembaga sebagai Unsur Pembantu Pimpinan menjalankan fungsi koordinasi teknis, asistensi, dan pelaporan dengan sepengetahuan serta persetujuan Pimpinan Persyarikatan setingkat, dan tidak menerbitkan instruksi organisasi."
+        },
+        {
+          "refId": "QUPP2013-PS11",
+          "citation": "Qaidah UPP No. 01/QDH/I.0/B/2013 Ps. 11",
+          "topic": "persetujuan_pimpinan",
+          "text": "Setiap pengerahan sumber daya lintas daerah, pembentukan pos komando resmi, dan penetapan keputusan strategis kebencanaan wajib memperoleh persetujuan tertulis atau pengesahan dari Pimpinan Persyarikatan sesuai tingkatannya."
+        }
+      ]
+    },
+    {
+      "docId": "SK264",
+      "title": "SK PP Muhammadiyah No. 264/KEP/I.0/B/2012 tentang Tata Urutan Peraturan",
+      "shortTitle": "SK PP 264/2012",
+      "rank": 7,
+      "category": "Keputusan/SK",
+      "disclaimer": "Ringkasan rujukan demo — verifikasi terhadap naskah resmi PP Muhammadiyah",
+      "passages": [
+        {
+          "refId": "SK264-URUTAN",
+          "citation": "SK PP No. 264/KEP/I.0/B/2012 Diktum Tata Urutan",
+          "topic": "tata_urutan",
+          "text": "Tata urutan peraturan di lingkungan Persyarikatan Muhammadiyah tersusun dari tertinggi ke terendah: 1. AD, 2. ART, 3. Qaidah, 4. Peraturan, 5. Pedoman, 6. Ketentuan, 7. Keputusan/SK, dan 8. Maklumat/Instruksi/Edaran; aturan lebih rendah tidak boleh bertentangan dengan aturan lebih tinggi."
+        },
+        {
+          "refId": "SK264-INSTRUKSI",
+          "citation": "SK PP No. 264/KEP/I.0/B/2012 Ketentuan Instruksi",
+          "topic": "larangan_instruksi_lembaga",
+          "text": "Instruksi hanya diterbitkan oleh Pimpinan Persyarikatan kepada pimpinan di bawahnya secara langsung; Lembaga termasuk MDMC tidak menerbitkan instruksi melainkan menjalankan komunikasi koordinatif."
+        }
+      ]
+    },
+    {
+      "docId": "QORTOM",
+      "title": "Qaidah Organisasi Otonom Muhammadiyah",
+      "shortTitle": "Qaidah Ortom",
+      "rank": 3,
+      "category": "Qaidah",
+      "disclaimer": "Ringkasan rujukan demo — verifikasi terhadap naskah resmi PP Muhammadiyah",
+      "passages": [
+        {
+          "refId": "QORTOM-PS6",
+          "citation": "Qaidah Ortom Ps. 6",
+          "topic": "koordinasi_ortom",
+          "text": "Organisasi Otonom Muhammadiyah ('Aisyiyah, Pemuda Muhammadiyah/KOKAM, Nasyiatul 'Aisyiyah, IPM, IMM, Hizbul Wathan, Tapak Suci) berkoordinasi dengan Pimpinan Persyarikatan setingkat dan bergabung dalam mobilisasi kemanusiaan terpadu di bawah satu komando Poskor MDMC."
+        }
+      ]
+    },
+    {
+      "docId": "SE2013",
+      "title": "Surat Edaran PP Muhammadiyah No. 02/EDR/I.0/C/2013 tentang Penghimpunan Dana Bencana",
+      "shortTitle": "SE PP 02/2013",
+      "rank": 8,
+      "category": "Maklumat/Instruksi/Edaran",
+      "disclaimer": "Ringkasan rujukan demo — verifikasi terhadap naskah resmi PP Muhammadiyah",
+      "passages": [
+        {
+          "refId": "SE2013-LAZISMU",
+          "citation": "SE PP No. 02/EDR/I.0/C/2013 Butir 1–3",
+          "topic": "penghimpunan_lazismu",
+          "text": "Penghimpunan dana kemanusiaan dan donasi kebencanaan Persyarikatan Muhammadiyah dilakukan satu pintu melalui rekening resmi Lazismu, disertai laporan publik harian yang transparan, pertanggungjawaban kepada pimpinan di atasnya dengan tembusan LPB dan Lazismu Pusat, serta kesiapan audit LPPK."
+        }
+      ]
+    },
+    {
+      "docId": "PBMKG9",
+      "title": "Peraturan BMKG No. 9 Tahun 2022 tentang Peringatan Dini Cuaca Berbasis Dampak",
+      "shortTitle": "Perban BMKG No. 9/2022",
+      "rank": 4,
+      "category": "Peraturan",
+      "disclaimer": "Ringkasan rujukan demo — verifikasi terhadap naskah resmi PP Muhammadiyah",
+      "passages": [
+        {
+          "refId": "PBMKG9-PS8-11",
+          "citation": "Perban BMKG No. 9/2022 Ps. 5 & Ps. 7–11",
+          "topic": "warna_siaga_bmkg",
+          "text": "Kategori tingkat peringatan berbasis risiko menggunakan empat kode warna baku: Tidak Ada Peringatan hijau rgb(102, 255, 51), Waspada kuning rgb(255, 255, 0), Siaga oranye rgb(255, 192, 0), dan Awas merah rgb(255, 0, 0) dengan tingkat kontras teks yang terbaca jelas."
+        }
+      ]
+    },
+    {
+      "docId": "FIKIH",
+      "title": "Fikih Kebencanaan — Musyawarah Nasional Tarjih XXIX Muhammadiyah",
+      "shortTitle": "Fikih Kebencanaan Tarjih XXIX",
+      "rank": 5,
+      "category": "Pedoman",
+      "disclaimer": "Ringkasan rujukan demo — verifikasi terhadap naskah resmi PP Muhammadiyah",
+      "passages": [
+        {
+          "refId": "FIKIH-RENTAN",
+          "citation": "Fikih Kebencanaan Munas Tarjih XXIX Bab Pelayanan Penyintas",
+          "topic": "martabat_rentan",
+          "text": "Penanggulangan bencana merupakan wujud ibadah kemanusiaan yang wajib menjaga martabat penyintas tanpa diskriminasi serta mendahulukan perlindungan dan akses layanan bagi kelompok rentan: lansia, penyandang disabilitas, ibu hamil dan menyusui, serta anak-anak."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+# Panduan Pengguna & Presenter — MDIS (MDMC Disaster Intelligence System)
+
+Dokumen ini memandu operator, pimpinan persyarikatan, dan presenter dalam mengoperasikan **MDIS** baik secara daring maupun **100% luring (tanpa internet)**, termasuk panduan menjalankan **Tur Otomatis 20 Bab ("Satu Hari di MDMC DIY")** di hadapan Pimpinan MDMC PP.
+
+---
+
+## 1. Persiapan Laptop Presentasi (Daring & Luring)
+
+1. Pastikan proyek sudah terpasang dan terverifikasi sebelum presentasi:
+   ```powershell
+   npm.cmd run db:reset
+   npm.cmd run build
+   npm.cmd run start
+   ```
+2. Uji singkat dalam keadaan **Wi-Fi dimatikan (Mode Pesawat / Luring)**:
+   - Buka `http://127.0.0.1:3000/`. Pada **Mode Pantau Live**, panel gempa BMKG otomatis menampilkan lencana **`Cache Luring`** tanpa galat HTTP 500.
+   - Beralih ke **Mode Simulasi DIY** atau langsung buka `http://127.0.0.1:3000/tur`. Peta DIY, seluruh 14 modul, generator DOCX/PDF, dan ekstraksi aturan berjalan penuh secara lokal.
+3. Untuk verifikasi menyeluruh sebelum acara, jalankan:
+   ```powershell
+   npm.cmd run verify
+   ```
+
+---
+
+## 2. Bilah Atas: Sakelar Mode & Role Switcher (16 Peran RBAC)
+
+### 2.1 Sakelar Mode Hybrid
+- **`Mode Pantau Live`** (hijau): Menampilkan *feed* gempa resmi BMKG (TEWS) dan Peta Jalan Nasional 38 PWM. Data *live* terisolasi penuh dan tidak pernah tercampur dengan simulasi.
+- **`Mode Simulasi DIY`** (kuning/amber): Mengaktifkan *sandbox* deterministik skenario Senin, 7 Desember 2026 (`05:30–22:00 WIB`, `seed=2026`). Spanduk **`SIMULASI · BUKAN KEJADIAN NYATA`** selalu tampil.
+
+### 2.2 Role Switcher Instan (Penegakan RBAC Backend)
+Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. Setiap permintaan API mengirim header `x-mdis-role` dan divalidasi ketat di server (HTTP `403` untuk kewenangan tidak cocok, HTTP `422` untuk pelanggaran aturan tata kelola persyarikatan):
+
+| Role ID | Jabatan Tampil (Tanpa Nama Nyata) | Kewenangan Utama |
+|---|---|---|
+| `admin_pusat` | Administrator / Pengesah Demo MDMC PP | Pengesahan aturan demo (`rule:ratify`), koordinasi, QRD, posko, SITREP, Lazismu, MEAL |
+| `operator_pusat` | Meja Tanggap Darurat MDMC PP | Koordinasi Pusat→Wilayah, QRD, posko, kontrol jam simulasi |
+| `pimpinan_pwm` | Ketua PWM DIY (Demo) | Pengesahan aturan demo, **penerbitan Instruksi**, persetujuan **Kelas B**, persetujuan SITREP |
+| `ketua_mdmc_diy` | Ketua MDMC PWM DIY | Koordinasi MDMC, QRD, posko, persetujuan SITREP, MEAL |
+| `operator_diy` | Operator Pusdalops MDMC DIY | Koordinasi, QRD, posko, asesmen, MEAL, kontrol jam simulasi |
+| `pimpinan_pdm_sleman` | Ketua PDM Sleman (Demo) | **Penerbitan Instruksi** ke PCM/PRM Sleman, persetujuan **Kelas C** |
+| `pimpinan_pdm_bantul` | Ketua PDM Bantul (Demo) | **Penerbitan Instruksi** ke PCM/PRM Bantul, persetujuan **Kelas C** |
+| `operator_sleman` | Operator MDMC PDM Sleman | Koordinasi, asesmen, QRD, posko, MEAL Sleman |
+| `operator_bantul` | Operator MDMC PDM Bantul | Koordinasi, asesmen, QRD, posko, MEAL Bantul |
+| `koordinator_sleman` | Koordinator Lapangan MDMC Sleman | Verifikasi laporan lapangan `/field`, MEAL, posko |
+| `logistik_bantul` | Petugas Logistik MDMC Bantul | Distribusi bantuan posyan (Lazismu→MEAL) |
+| `pcm_cangkringan` | Pengurus PCM Cangkringan | Penerbitan instruksi ke PRM anak langsung & penanganan eskalasi tanda terima |
+| `prm_glagaharjo` | Pengurus PRM Glagaharjo | Tanda terima instruksi dari PCM induk & laporan lapangan |
+| `relawan_sleman` | Relawan MDMC PDM Sleman | Kirim laporan lapangan luring `/field` |
+| `lazismu_diy` | Pengurus Lazismu PWM DIY | Pencatatan donasi fiktif, distribusi posyan, laporan publik & tembusan Pusat |
+| `medis_pku` | Tim DMC RS PKU Muhammadiyah Yogyakarta | Dukungan respons cepat medis & pos kesehatan |
+
+> **Uji Pagar Tata Kelola Langsung:** Saat aktif sebagai peran unit MDMC (mis. `operator_diy`), mencoba menerbitkan **Instruksi** di `/jalur` akan langsung ditolak backend dengan **HTTP 422**: `"Lembaga tidak menerbitkan instruksi (SK PP 264/2012; Qaidah UPP Ps. 7)"`.
+
+---
+
+## 3. Panduan Operasional Modul Utama
+
+1. **Tingkat Siaga BMKG (`/siaga`):**
+   - Menampilkan status **Internal MDMC (usulan)** berbasis 4 warna RGB Perban BMKG No. 9/2022 (`Normal`, `Waspada`, `Siaga`, `Awas`) beserta panel `"Mengapa?"` dan rekomendasi `PDB2019` hlm. 4.
+   - Kolom **`Status Resmi`** (BMKG/PVMBG/BNPB/BPBD) selalu terpisah dan pada Mode Simulasi hanya dapat diisi manual oleh manusia.
+2. **Pustaka Aturan (`/aturan`):**
+   - Menampilkan 20 aturan bawaan dari 8 dokumen korpus yang lahir dengan status `USULAN` dan terverifikasi `verifyCitation === "ok"`.
+   - Klik **`Sahkan (demo)`** (membutuhkan peran `pimpinan_pwm` atau `admin_pusat`) untuk mengesahkan aturan menjadi `DISAHKAN` sehingga muncul pada komponen `<DasarAturan />` di modul keputusan.
+   - Tab/panel ekstraksi dokumen mendukung LLM opsional maupun preset **`Mode Luring (Siap Pakai)`** (usulan yang konflik terhadap peringkat `SK PP 264/2012` otomatis ditandai `KONFLIK` dan ditolak bila dicoba disahkan).
+3. **Dua Jalur Komunikasi & Lapor Naik (`/jalur`):**
+   - **Kolom Kiri (Koordinasi MDMC):** Jalur PP ↔ PWM ↔ PDM dengan kolom wajib `dasarPersetujuan`. MDMC tidak pernah menghubungi PCM/PRM secara langsung.
+   - **Kolom Kanan (Instruksi Pimpinan):** Jalur PP → PWM → PDM → PCM → PRM dengan tenggat tanda terima 30 menit. Unit yang melewati tenggat `>= 30 menit` ditandai **eskalasi merah** ke pimpinan induknya.
+   - **Seksi Lapor Naik (`ReportUp`):** Memantau alur otomatis laporan kaji cepat & SITREP hingga PP, termasuk demo *fallback* PWM (`R-PDB-KAJICEPAT-ALT`) untuk PDM tanpa unit MDMC aktif.
+4. **Laporan Lapangan Luring (`/field`) & Formulir Asesmen I–X (`/asesmen`):**
+   - Gunakan sakelar simulasi luring untuk melihat antrean penyimpanan otomatis di `localStorage` dan sinkronisasi idempoten saat koneksi pulih.
+   - `/asesmen` mencakup Bagian I s.d. X lengkap (termasuk Bagian VIII kondisi AUM dan peringatan bersyarat untuk sinyal putus, kelompok rentan, serta PDM tanpa MDMC).
+5. **Estimasi Dampak (`/dampak`) & Mesin Kebutuhan (`/kebutuhan`):**
+   - `/dampak` menampilkan peta poligon bahaya lahar (`mdis-lahar-0.1`, `probability_validated=false`) & banjir Opak–Oyo serta angka estimasi ±20%.
+   - `/kebutuhan` menyediakan pemilih 7 jenis bencana, 3 tab (**10 Kompetensi Relawan**, **4 SPM** dengan 3 standar Sphere 2018 `BERSUMBER`, dan **Fasilitas**), tombol **`Rumus`** pada tiap baris untuk audit formula terisi, serta penanda jujur `"sebagian kapasitas tidak diketahui (n unit)"`.
+6. **Kelas Respons C/B/A & Panel What-If Kelas A (`/kelas-respons`):**
+   - Menampilkan rasio kecukupan daerah (`>= 80%` untuk C, `< 80%` atau `>= 2` kabupaten untuk B) dan wilayah (`< 50%` atau `>= 2` provinsi untuk A), larangan turun kelas otomatis, serta eskalasi pengingat jika tidak dijawab `> 60 menit`.
+   - **Panel "Bagaimana Jika" (What-If Kelas A):** Geser faktor dampak (`1×–5×`) atau centang **`Tambah Provinsi Terdampak`** lalu klik **`Hitung Ulang What-If (Non-Mutatif)`**. Perhitungan berjalan 100% di memori dan **tidak mengubah `fingerprint`** dunia simulasi.
+7. **Quick Response Dispatch & Mode Sinyal Putus (`/qrd`):**
+   - Pilih preset skenario (`Lahar Sleman`, `Banjir Bantul`, `Gempa M5,9 Bantul`) untuk menghitung unit terdekat (MDMC, RS PKU, AUM, Ortom) dalam `< 5 detik` lengkap dengan panel `"Mengapa unit ini?"`.
+   - Aktifkan sakelar **`Mode Sinyal Putus`** untuk menghasilkan naskah komunikasi radio amatir ORARI/RAPI siap baca.
+8. **Poskor, Posyan, 3 Syarat Relawan, & Ekspor Draf (`/posko`):**
+   - Pembentukan Poskor otomatis memilih aset AUM di luar poligon zona bahaya; Posyan menolak cakupan `> 2` kalurahan (HTTP 422) dan menetapkan tim psikososial `8–20` orang.
+   - Relawan hanya dapat diubah ke status `bertugas` jika 3 syarat terpenuhi: **Surat Tugas terbit + cek kesehatan + orientasi**.
+   - Unduh draf **SK Poskor**, **Surat Tugas (`000/TGS/III.0/H/2026`)**, dan **Rencana Operasi 36–72 jam** dalam format **DOCX** maupun **PDF** (seluruhnya berwatermark `"DRAF · SIMULASI"`).
+9. **Lazismu (`/lazismu`), MEAL & Hoaks (`/meal`), SITREP (`/sitrep`), & Kesiapan Pilot (`/kesiapan-pilot`):**
+   - `/lazismu`: Rekening fiktif berlabel `SIMULASI`, pencatatan donasi & penyaluran Posyan (tersinkron ke MEAL), laporan publik harian (`"Diaudit LPPK: Belum"`), dan pertanggungjawaban ke PWM + tembusan `mdmc_pp` & `lazismu_pp`.
+   - `/meal`: Panel klarifikasi hoaks oleh seksi Data-Informasi (Bab 12) dan antrean umpan balik warga + prioritas kelompok rentan dengan kutipan `FIKIH-RENTAN`.
+   - `/sitrep`: SITREP harian lengkap bagian A–L dan versi ringkas WhatsApp (`<= 1.500` karakter) + ekspor DOCX/PDF.
+   - `/kesiapan-pilot`: Skor kesiapan data 5 PDM DIY, 3 kebutuhan pilot, daftar keterbatasan transparan, dan direktori/peta **National Overview 38 PWM**.
+
+---
+
+## 4. Panduan Menjalankan Tur 20 Bab (Tur Otomatis `/tur`)
+
+Klik menu **`Tur 20 Bab`** di bilah navigasi utama atau buka langsung `http://127.0.0.1:3000/tur`.
+
+### 4.1 Alur Presentasi 2 Layar (Proyektor + Laptop Presenter)
+1. Buka `http://127.0.0.1:3000/tur` pada layar proyektor (tekan `F` untuk layar penuh).
+2. Tekan **`P`** (atau klik tombol **`Presenter Notes`**) untuk membuka jendela terpisah **`/tur/notes`** di layar laptop presenter.
+3. Kedua jendela tersinkronisasi 2 arah secara *real-time* melalui **`BroadcastChannel` (`mdis-tour-presenter-v1`)**—perpindahan bab di `/tur` otomatis menggulir naskah bicara dan Q&A pada `/tur/notes`, dan tombol kontrol di `/tur/notes` dapat mengendalikan `/tur`.
+
+### 4.2 Pintasan Keyboard di `/tur`
+
+| Tombol | Aksi |
+|---|---|
+| `Spasi` | Putar / Jeda (*Play/Pause*) tur otomatis |
+| `←` / `→` | Pindah ke Bab sebelumnya / Bab berikutnya |
+| `L` | Buka / Tutup daftar lompat 20 Bab (*Chapter Drawer*) |
+| `P` | Buka jendela Catatan Presenter (`/tur/notes`) |
+| `F` | Masuk / Keluar mode layar penuh (*Fullscreen*) |
+| `B` | Layar hitam (*Blackout*) saat sesi tanya-jawab tanpa distraksi |
+| `R` | Putar ulang bab aktif dari awal |
+| `Esc` | Tutup layar hitam (*Blackout*) atau tutup laci daftar bab |
+
+### 4.3 Mode "Ambil Alih" & Lompat Bab Deterministik
+- **Ambil Alih:** Kapan saja saat Pimpinan ingin menguji halaman secara langsung (mis. menguji **What-If Kelas A** pada Bab 15), klik **`Ambil Alih`** di bilah atas panggung (`Stage`). Tur akan jeda, `Spotlight` dimatikan, dan Anda dapat berinteraksi penuh dengan halaman di dalam `Stage`. Klik **`Lanjutkan Tur`** untuk kembali ke alur otomatis.
+- **Lompat Langsung via URL:** Membuka `/tur/14` atau `/tur/ringkasan` secara langsung menjalankan `prepareThrough(n)` secara idempoten (reset + advance sampai jam bab target) sehingga angka dan sidik jejak tetap 100% identik dengan pemutaran urut dari Bab 1.
+- **Ekspor Akhir:** Di layar Ringkasan `22:00`, klik **`Unduh PDF Ringkasan (2 Halaman)`** untuk mencetak rekap harian berwatermark `"DRAF · SIMULASI"`, lalu klik **`Kesiapan Pilot & 38 PWM`** untuk penutupan presentasi.
+
+---
+
+## 5. Pemecahan Masalah Umum (Windows)
+
+- **`npm` diblokir oleh PowerShell Execution Policy:** Gunakan `npm.cmd` (mis. `npm.cmd run start` atau `npm.cmd run verify`). Tidak perlu mengubah kebijakan keamanan Windows.
+- **Database simulasi ingin dikembalikan bersih:** Jalankan `npm.cmd run db:reset`, atau klik tombol **Reset Dunia (`Seed 2026`)** di halaman Beranda (Mode Simulasi).
+- **Peta MapLibre tampak polos di perangkat tanpa WebGL:** `MapDIY.tsx` otomatis mendeteksi ketersediaan WebGL dan beralih secara halus tanpa memunculkan error konsol; seluruh panel data, tabel, dan fitur operasional tetap bekerja penuh.

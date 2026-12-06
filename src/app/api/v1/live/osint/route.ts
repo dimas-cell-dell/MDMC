@@ -1,0 +1,124 @@
+import { NextRequest, NextResponse } from "next/server";
+import { eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+import { getReadyDb } from "@/db";
+import { liveCache, osintSignals } from "@/db/schema";
+import { resolveRequestRole } from "@/lib/auth/guard";
+import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
+import { createOsintSignal, listOsintIncidents } from "@/lib/live/osintSource";
+import { canVerifyTier3LiveSignal } from "@/lib/live/verification";
+
+export const dynamic = "force-dynamic";
+
+const OsintPostSchema = z.object({
+  platform: z.enum([
+    "X/Twitter",
+    "Instagram",
+    "TikTok",
+    "WhatsApp Grup",
+    "RSS Komunitas",
+  ]),
+  postUrl: z.string().max(500).optional(),
+  title: z.string().min(4).max(240),
+  summary: z.string().min(6).max(1200),
+  locationText: z.string().min(2).max(200),
+  hazardType: z
+    .enum([
+      "banjir",
+      "banjir_bandang",
+      "lahar_dingin",
+      "longsor",
+      "gempa",
+      "tsunami",
+      "likuifaksi",
+      "erupsi",
+      "cuaca_ekstrem",
+      "gelombang_ekstrem",
+      "kekeringan",
+      "karhutla",
+    ])
+    .optional(),
+  lat: z.number().min(-11).max(6).optional(),
+  lng: z.number().min(94).max(142).optional(),
+  osintStatus: z
+    .enum(["BELUM_DIVERIFIKASI", "TERVERIFIKASI", "HOAKS"])
+    .optional(),
+});
+
+export async function GET(): Promise<NextResponse> {
+  const { db } = await getReadyDb();
+  const items = await listOsintIncidents(db);
+  return NextResponse.json(
+    { ok: true, items },
+    { status: 200, headers: { "cache-control": "no-store" } }
+  );
+}
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: "Body JSON sinyal OSINT tidak valid." },
+      { status: 400 }
+    );
+  }
+
+  const parsed = OsintPostSchema.safeParse(raw);
+  if (!parsed.success) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Data sinyal media sosial/OSINT belum lengkap atau tidak valid.",
+        issues: parsed.error.issues,
+      },
+      { status: 422 }
+    );
+  }
+
+  const role = resolveRequestRole(request);
+  const { db } = await getReadyDb();
+  const incident = await createOsintSignal(db, {
+    ...parsed.data,
+    actorRole: role?.id ?? "operator_diy",
+  });
+
+  clearLiveAggregatorCache();
+
+  return NextResponse.json(
+    { ok: true, incident },
+    { status: 201, headers: { "cache-control": "no-store" } }
+  );
+}
+
+export async function DELETE(request: NextRequest): Promise<NextResponse> {
+  const role = resolveRequestRole(request);
+  if (!role || !canVerifyTier3LiveSignal(role)) {
+    return NextResponse.json(
+      { ok: false, error: "Peran operator/koordinator wajib untuk menghapus sinyal OSINT." },
+      { status: 403 }
+    );
+  }
+
+  const id = (request.nextUrl.searchParams.get("id") ?? "").trim();
+  if (!id) {
+    return NextResponse.json(
+      { ok: false, error: "Parameter query id wajib diisi." },
+      { status: 422 }
+    );
+  }
+
+  const { db } = await getReadyDb();
+  await db.delete(osintSignals).where(eq(osintSignals.id, id));
+  await db
+    .delete(liveCache)
+    .where(inArray(liveCache.key, [`live_verify:${id}`, `live_lifecycle:${id}`]));
+
+  clearLiveAggregatorCache();
+
+  return NextResponse.json(
+    { ok: true, deletedId: id },
+    { status: 200, headers: { "cache-control": "no-store" } }
+  );
+}

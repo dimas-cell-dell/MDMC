@@ -1,0 +1,459 @@
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const worldState = sqliteTable("world_state", {
+  id: integer("id").primaryKey(),
+  seed: integer("seed").notNull().default(2026),
+  currentTime: text("current_time")
+    .notNull()
+    .default("2026-12-07T05:30:00+07:00"),
+  lastBeat: text("last_beat").notNull().default("init"),
+  mode: text("mode").notNull().default("simulasi"),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default("2026-12-07T05:30:00+07:00"),
+});
+
+export const worldEvents = sqliteTable("world_events", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  seq: integer("seq").notNull(),
+  type: text("type").notNull(),
+  actorRole: text("actor_role").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  causeId: integer("cause_id"),
+  causeKey: text("cause_key").unique(),
+  depth: integer("depth").notNull().default(0),
+  worldTime: text("world_time").notNull(),
+});
+
+export const auditLogs = sqliteTable("audit_logs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  worldTime: text("world_time").notNull(),
+  actorRole: text("actor_role").notNull(),
+  action: text("action").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  detailJson: text("detail_json").notNull(),
+  mode: text("mode").notNull().default("simulasi"),
+});
+
+export const orgUnits = sqliteTable("org_units", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+  level: text("level").notNull(),
+  orgType: text("org_type").notNull(),
+  parentId: text("parent_id"),
+  kabupaten: text("kabupaten"),
+  kapanewon: text("kapanewon"),
+  kalurahan: text("kalurahan"),
+  lat: real("lat"),
+  lng: real("lng"),
+  capacityStatus: text("capacity_status").notNull().default("unknown"),
+  capacityJson: text("capacity_json"),
+  hasMdmcUnit: integer("has_mdmc_unit", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const aumAssets = sqliteTable("aum_assets", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  orgUnitId: text("org_unit_id").notNull(),
+  kabupaten: text("kabupaten").notNull(),
+  kapanewon: text("kapanewon").notNull(),
+  kalurahan: text("kalurahan").notNull(),
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  capacityStatus: text("capacity_status").notNull().default("unknown"),
+  capacityJson: text("capacity_json"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const fictionalPersonnel = sqliteTable("fictional_personnel", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  jenisKelamin: text("jenis_kelamin").notNull(),
+  roleType: text("role_type").notNull(),
+  orgUnitId: text("org_unit_id").notNull(),
+  kabupaten: text("kabupaten").notNull(),
+  competenciesJson: text("competencies_json").notNull(),
+  phoneFiktif: text("phone_fiktif").notNull(),
+  healthChecked: integer("health_checked", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  oriented: integer("oriented", { mode: "boolean" }).notNull().default(false),
+  assignmentStatus: text("assignment_status").notNull().default("siaga"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const simSnapshots = sqliteTable("sim_snapshots", {
+  key: text("key").primaryKey(),
+  valueJson: text("value_json").notNull(),
+  worldTime: text("world_time").notNull(),
+  updatedByBeat: text("updated_by_beat").notNull(),
+});
+
+export const liveCache = sqliteTable("live_cache", {
+  key: text("key").primaryKey(),
+  payloadJson: text("payload_json").notNull(),
+  fetchedAt: integer("fetched_at").notNull(),
+  source: text("source").notNull(),
+});
+
+export const ruleDocuments = sqliteTable("rule_documents", {
+  id: text("id").primaryKey(),
+  docId: text("doc_id").notNull().unique(),
+  title: text("title").notNull(),
+  shortTitle: text("short_title").notNull(),
+  rank: integer("rank").notNull(),
+  category: text("category").notNull(),
+  rawText: text("raw_text").notNull(),
+  disclaimer: text("disclaimer").notNull(),
+  uploadedByRole: text("uploaded_by_role").notNull(),
+  uploadedAtWorldTime: text("uploaded_at_world_time").notNull(),
+  isSeed: integer("is_seed", { mode: "boolean" }).notNull().default(false),
+});
+
+export const governanceRules = sqliteTable("governance_rules", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  title: text("title").notNull(),
+  summary: text("summary").notNull(),
+  docId: text("doc_id").notNull(),
+  docTitle: text("doc_title").notNull(),
+  refId: text("ref_id"),
+  citation: text("citation").notNull(),
+  quoteText: text("quote_text").notNull(),
+  sourceRank: integer("source_rank").notNull(),
+  sourceCategory: text("source_category").notNull(),
+  decisionTypesJson: text("decision_types_json").notNull(),
+  levelsJson: text("levels_json").notNull(),
+  normKey: text("norm_key"),
+  normPolarity: text("norm_polarity"),
+  status: text("status").notNull().default("USULAN"),
+  citationStatus: text("citation_status").notNull().default("ok"),
+  conflictWithRuleId: text("conflict_with_rule_id"),
+  conflictReason: text("conflict_reason"),
+  origin: text("origin").notNull().default("seed"),
+  ratifiedByRole: text("ratified_by_role"),
+  ratifiedByJabatan: text("ratified_by_jabatan"),
+  ratifiedAtWorldTime: text("ratified_at_world_time"),
+  createdAtWorldTime: text("created_at_world_time")
+    .notNull()
+    .default("2026-12-07T05:30:00+07:00"),
+  isSeed: integer("is_seed", { mode: "boolean" }).notNull().default(false),
+});
+
+export const laneCoordinations = sqliteTable("lane_coordinations", {
+  id: text("id").primaryKey(),
+  fromUnitId: text("from_unit_id").notNull(),
+  toUnitId: text("to_unit_id").notNull(),
+  kind: text("kind").notNull(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  dasarPersetujuan: text("dasar_persetujuan").notNull(),
+  ruleRef: text("rule_ref").notNull().default("QUPP2013-PS7-2"),
+  actorRole: text("actor_role").notNull(),
+  sentAtWorldTime: text("sent_at_world_time").notNull(),
+  status: text("status").notNull().default("terkirim"),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const laneInstructions = sqliteTable("lane_instructions", {
+  id: text("id").primaryKey(),
+  batchId: text("batch_id").notNull(),
+  fromUnitId: text("from_unit_id").notNull(),
+  toUnitId: text("to_unit_id").notNull(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  ruleRef: text("rule_ref").notNull().default("SK264-INSTRUKSI; ADART-PS9"),
+  actorRole: text("actor_role").notNull(),
+  sentAtWorldTime: text("sent_at_world_time").notNull(),
+  ackDeadlineMinutes: integer("ack_deadline_minutes").notNull().default(30),
+  status: text("status").notNull().default("menunggu"),
+  ackedAtWorldTime: text("acked_at_world_time"),
+  ackedByRole: text("acked_by_role"),
+  escalatedToParentId: text("escalated_to_parent_id"),
+  escalatedAtWorldTime: text("escalated_at_world_time"),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const laneReportUps = sqliteTable("lane_report_ups", {
+  id: text("id").primaryKey(),
+  reportType: text("report_type").notNull(),
+  originUnitId: text("origin_unit_id").notNull(),
+  executorUnitId: text("executor_unit_id").notNull(),
+  subject: text("subject").notNull(),
+  summary: text("summary").notNull(),
+  routeJson: text("route_json").notNull(),
+  reachedPusat: integer("reached_pusat", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  fallbackTriggered: integer("fallback_triggered", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  fallbackRuleCode: text("fallback_rule_code"),
+  fallbackReason: text("fallback_reason"),
+  actorRole: text("actor_role").notNull(),
+  submittedAtWorldTime: text("submitted_at_world_time").notNull(),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const qrdDispatches = sqliteTable("qrd_dispatches", {
+  id: text("id").primaryKey(),
+  scenarioKey: text("scenario_key").notNull(),
+  hazardType: text("hazard_type").notNull(),
+  targetLabel: text("target_label").notNull(),
+  targetLat: real("target_lat").notNull(),
+  targetLng: real("target_lng").notNull(),
+  selectedUnitsJson: text("selected_units_json").notNull(),
+  commsStatus: text("comms_status").notNull().default("normal"),
+  radioScript: text("radio_script"),
+  status: text("status").notNull().default("disetujui"),
+  actorRole: text("actor_role").notNull(),
+  dispatchedAtWorldTime: text("dispatched_at_world_time").notNull(),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const commandPosts = sqliteTable("command_posts", {
+  id: text("id").primaryKey(),
+  postType: text("post_type").notNull(),
+  name: text("name").notNull(),
+  kelas: text("kelas").notNull().default("C"),
+  assetId: text("asset_id").notNull(),
+  assetName: text("asset_name").notNull(),
+  kabupaten: text("kabupaten").notNull(),
+  kapanewon: text("kapanewon").notNull(),
+  kalurahan: text("kalurahan").notNull(),
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  safeFromHazard: integer("safe_from_hazard", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  distanceToHazardKm: real("distance_to_hazard_km").notNull().default(0),
+  servedKalurahanJson: text("served_kalurahan_json").notNull().default("[]"),
+  psychosocialTeamSize: integer("psychosocial_team_size"),
+  dapurUmumTeams: integer("dapur_umum_teams").notNull().default(1),
+  structureJson: text("structure_json").notNull(),
+  skNumber: text("sk_number"),
+  ruleRef: text("rule_ref").notNull().default("PDB2019-P24"),
+  actorRole: text("actor_role").notNull(),
+  openedAtWorldTime: text("opened_at_world_time").notNull(),
+  status: text("status").notNull().default("aktif"),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const volunteerAssignments = sqliteTable("volunteer_assignments", {
+  id: text("id").primaryKey(),
+  personnelId: text("personnel_id").notNull().unique(),
+  poskoId: text("posko_id"),
+  poskoName: text("posko_name"),
+  dispatchId: text("dispatch_id"),
+  suratTugasNumber: text("surat_tugas_number"),
+  suratTugasIssued: integer("surat_tugas_issued", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  healthChecked: integer("health_checked", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  oriented: integer("oriented", { mode: "boolean" }).notNull().default(false),
+  status: text("status").notNull().default("siaga"),
+  updatedByRole: text("updated_by_role").notNull(),
+  updatedAtWorldTime: text("updated_at_world_time").notNull(),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const fieldReports = sqliteTable("field_reports", {
+  id: text("id").primaryKey(),
+  clientTempId: text("client_temp_id"),
+  kalurahan: text("kalurahan").notNull(),
+  kapanewon: text("kapanewon").notNull(),
+  kabupaten: text("kabupaten").notNull(),
+  hazardType: text("hazard_type").notNull(),
+  reporterName: text("reporter_name").notNull(),
+  reporterUnit: text("reporter_unit").notNull(),
+  summary: text("summary").notNull(),
+  severity: text("severity").notNull().default("sedang"),
+  status: text("status").notNull().default("menunggu_verifikasi"),
+  verifiedByRole: text("verified_by_role"),
+  verifiedAtWorldTime: text("verified_at_world_time"),
+  submittedByRole: text("submitted_by_role").notNull(),
+  submittedAtWorldTime: text("submitted_at_world_time").notNull(),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const assessments = sqliteTable("assessments", {
+  id: text("id").primaryKey(),
+  clientTempId: text("client_temp_id"),
+  kabupaten: text("kabupaten").notNull(),
+  originUnitId: text("origin_unit_id").notNull().default("mdmc_pdm_sleman"),
+  hazardType: text("hazard_type").notNull(),
+  windowHours: text("window_hours").notNull().default("3-12 jam"),
+  sectionsJson: text("sections_json").notNull(),
+  reportUpId: text("report_up_id"),
+  status: text("status").notNull().default("terkirim"),
+  actorRole: text("actor_role").notNull(),
+  submittedAtWorldTime: text("submitted_at_world_time").notNull(),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const sitrepReports = sqliteTable("sitrep_reports", {
+  id: text("id").primaryKey(),
+  sitrepNumber: integer("sitrep_number").notNull(),
+  title: text("title").notNull(),
+  status: text("status").notNull().default("draf"),
+  sectionsJson: text("sections_json").notNull(),
+  waText: text("wa_text").notNull(),
+  waCharCount: integer("wa_char_count").notNull(),
+  fingerprintRef: text("fingerprint_ref").notNull(),
+  reportUpId: text("report_up_id"),
+  createdByRole: text("created_by_role").notNull(),
+  approvedByRole: text("approved_by_role"),
+  approvedByJabatan: text("approved_by_jabatan"),
+  createdAtWorldTime: text("created_at_world_time").notNull(),
+  approvedAtWorldTime: text("approved_at_world_time"),
+  watermark: text("watermark").notNull().default("DRAF · SIMULASI"),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const hoaxReports = sqliteTable("hoax_reports", {
+  id: text("id").primaryKey(),
+  rumorTitle: text("rumor_title").notNull(),
+  channel: text("channel").notNull(),
+  rumorExcerpt: text("rumor_excerpt").notNull(),
+  factStatus: text("fact_status").notNull().default("HOAKS"),
+  verificationRef: text("verification_ref").notNull(),
+  clarificationDraft: text("clarification_draft").notNull(),
+  publishedClarification: text("published_clarification"),
+  publishedByRole: text("published_by_role"),
+  publishedAtWorldTime: text("published_at_world_time"),
+  detectedAtWorldTime: text("detected_at_world_time").notNull(),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const mealFeedbacks = sqliteTable("meal_feedbacks", {
+  id: text("id").primaryKey(),
+  posyanName: text("posyan_name").notNull(),
+  kabupaten: text("kabupaten").notNull(),
+  category: text("category").notNull().default("keluhan"),
+  reporterLabel: text("reporter_label").notNull(),
+  topic: text("topic").notNull(),
+  detail: text("detail").notNull(),
+  vulnerableGroupsJson: text("vulnerable_groups_json").notNull().default("[]"),
+  fikihRef: text("fikih_ref").notNull().default("FIKIH-RENTAN"),
+  needsAdjustment: text("needs_adjustment"),
+  status: text("status").notNull().default("masuk"),
+  responseNote: text("response_note"),
+  handledByRole: text("handled_by_role"),
+  handledAtWorldTime: text("handled_at_world_time"),
+  submittedAtWorldTime: text("submitted_at_world_time").notNull(),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const lazismuDonations = sqliteTable("lazismu_donations", {
+  id: text("id").primaryKey(),
+  donationType: text("donation_type").notNull(),
+  donorLabel: text("donor_label").notNull(),
+  accountNumber: text("account_number").notNull(),
+  amountIdr: integer("amount_idr").notNull().default(0),
+  itemName: text("item_name"),
+  quantity: integer("quantity").notNull().default(0),
+  unit: text("unit"),
+  notes: text("notes"),
+  actorRole: text("actor_role").notNull(),
+  receivedAtWorldTime: text("received_at_world_time").notNull(),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const lazismuDistributions = sqliteTable("lazismu_distributions", {
+  id: text("id").primaryKey(),
+  posyanName: text("posyan_name").notNull(),
+  kabupaten: text("kabupaten").notNull(),
+  spmSector: text("spm_sector").notNull().default("pangan"),
+  amountIdr: integer("amount_idr").notNull().default(0),
+  itemName: text("item_name").notNull(),
+  quantity: integer("quantity").notNull().default(0),
+  unit: text("unit").notNull().default("paket"),
+  beneficiariesCount: integer("beneficiaries_count").notNull().default(0),
+  vulnerablePrioritized: integer("vulnerable_prioritized", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  actorRole: text("actor_role").notNull(),
+  distributedAtWorldTime: text("distributed_at_world_time").notNull(),
+  source: text("source").notNull().default("user"),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const lazismuReports = sqliteTable("lazismu_reports", {
+  id: text("id").primaryKey(),
+  reportDate: text("report_date").notNull(),
+  submittedToUnit: text("submitted_to_unit").notNull().default("pwm_diy"),
+  ccUnitsJson: text("cc_units_json").notNull().default('["mdmc_pp","lazismu_pp"]'),
+  totalCashInIdr: integer("total_cash_in_idr").notNull().default(0),
+  totalCashOutIdr: integer("total_cash_out_idr").notNull().default(0),
+  totalNaturaIn: integer("total_natura_in").notNull().default(0),
+  totalNaturaOut: integer("total_natura_out").notNull().default(0),
+  auditLppkStatus: text("audit_lppk_status").notNull().default("Belum"),
+  notes: text("notes"),
+  actorRole: text("actor_role").notNull(),
+  submittedAtWorldTime: text("submitted_at_world_time").notNull(),
+  dataStatus: text("data_status").notNull().default("SIMULASI"),
+});
+
+export const osintSignals = sqliteTable("osint_signals", {
+  id: text("id").primaryKey(),
+  platform: text("platform").notNull(),
+  postUrl: text("post_url"),
+  title: text("title").notNull(),
+  summary: text("summary").notNull(),
+  locationText: text("location_text").notNull(),
+  hazardType: text("hazard_type").notNull(),
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  kabupatenCodesJson: text("kabupaten_codes_json").notNull().default("[]"),
+  kabupatenNamesJson: text("kabupaten_names_json").notNull().default("[]"),
+  kalurahanNamesJson: text("kalurahan_names_json").notNull().default("[]"),
+  osintStatus: text("osint_status").notNull().default("BELUM_DIVERIFIKASI"),
+  actorRole: text("actor_role").notNull().default("operator_diy"),
+  createdAt: text("created_at").notNull(),
+  mode: text("mode").notNull().default("live"),
+});
+
+export type WorldStateRow = typeof worldState.$inferSelect;
+export type WorldEventRow = typeof worldEvents.$inferSelect;
+export type AuditLogRow = typeof auditLogs.$inferSelect;
+export type OrgUnitRow = typeof orgUnits.$inferSelect;
+export type AumAssetRow = typeof aumAssets.$inferSelect;
+export type FictionalPersonnelRow = typeof fictionalPersonnel.$inferSelect;
+export type SimSnapshotRow = typeof simSnapshots.$inferSelect;
+export type LiveCacheRow = typeof liveCache.$inferSelect;
+export type RuleDocumentRow = typeof ruleDocuments.$inferSelect;
+export type GovernanceRuleRow = typeof governanceRules.$inferSelect;
+export type LaneCoordinationRow = typeof laneCoordinations.$inferSelect;
+export type LaneInstructionRow = typeof laneInstructions.$inferSelect;
+export type LaneReportUpRow = typeof laneReportUps.$inferSelect;
+export type QrdDispatchRow = typeof qrdDispatches.$inferSelect;
+export type CommandPostRow = typeof commandPosts.$inferSelect;
+export type VolunteerAssignmentRow = typeof volunteerAssignments.$inferSelect;
+export type FieldReportRow = typeof fieldReports.$inferSelect;
+export type AssessmentRow = typeof assessments.$inferSelect;
+export type SitrepReportRow = typeof sitrepReports.$inferSelect;
+export type HoaxReportRow = typeof hoaxReports.$inferSelect;
+export type MealFeedbackRow = typeof mealFeedbacks.$inferSelect;
+export type LazismuDonationRow = typeof lazismuDonations.$inferSelect;
+export type LazismuDistributionRow = typeof lazismuDistributions.$inferSelect;
+export type LazismuReportRow = typeof lazismuReports.$inferSelect;
+export type OsintSignalRow = typeof osintSignals.$inferSelect;

@@ -1,0 +1,1084 @@
+{
+  "regionId": "diy",
+  "provinceCode": "34",
+  "provinceName": "Daerah Istimewa Yogyakarta",
+  "bbox": [
+    110,
+    -8.21,
+    110.84,
+    -7.54
+  ],
+  "center": [
+    110.37,
+    -7.8
+  ],
+  "totalKabupaten": 5,
+  "totalKapanewon": 78,
+  "dataStatus": "SIMULASI — Koordinat Pendekatan",
+  "sourceMode": "offline_fallback",
+  "attribution": "Batas administratif: HDX COD-AB (CC BY-IGO) · Sungai & koridor: OpenStreetMap (ODbL) · SIMULASI — Koordinat Pendekatan",
+  "kabupaten": [
+    {
+      "code": "3404",
+      "name": "Kabupaten Sleman",
+      "shortName": "Sleman",
+      "population": 1170000,
+      "areaKm2": 574.8,
+      "center": [
+        110.38,
+        -7.69
+      ],
+      "kapanewon": [
+        {
+          "code": "340401",
+          "name": "Cangkringan",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 32400,
+          "corridor": "merapi",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340402",
+          "name": "Pakem",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 39100,
+          "corridor": "merapi",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340403",
+          "name": "Ngaglik",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 112500,
+          "corridor": "merapi",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340404",
+          "name": "Ngemplak",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 67800,
+          "corridor": "merapi",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340405",
+          "name": "Kalasan",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 88900,
+          "corridor": "merapi",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340406",
+          "name": "Turi",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 37900,
+          "corridor": "merapi",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340407",
+          "name": "Tempel",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 56200,
+          "corridor": "merapi",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340408",
+          "name": "Sleman",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 71800,
+          "corridor": "merapi",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340409",
+          "name": "Mlati",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 109400,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340410",
+          "name": "Depok",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 138600,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340411",
+          "name": "Berbah",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 60400,
+          "corridor": "opak_oyo",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340412",
+          "name": "Prambanan",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 55100,
+          "corridor": "opak_oyo",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340413",
+          "name": "Gamping",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 104200,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340414",
+          "name": "Godean",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 74900,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340415",
+          "name": "Moyudan",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 35600,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340416",
+          "name": "Minggir",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 33400,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340417",
+          "name": "Seyegan",
+          "kabupatenCode": "3404",
+          "kabupaten": "Sleman",
+          "population": 51800,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        }
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402",
+      "name": "Kabupaten Bantul",
+      "shortName": "Bantul",
+      "population": 999400,
+      "areaKm2": 506.9,
+      "center": [
+        110.35,
+        -7.92
+      ],
+      "kapanewon": [
+        {
+          "code": "340201",
+          "name": "Pundong",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 36800,
+          "corridor": "opak_oyo",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340202",
+          "name": "Imogiri",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 64900,
+          "corridor": "opak_oyo",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340203",
+          "name": "Kretek",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 31200,
+          "corridor": "opak_oyo",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340204",
+          "name": "Jetis",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 59400,
+          "corridor": "opak_oyo",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340205",
+          "name": "Pleret",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 50300,
+          "corridor": "opak_oyo",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340206",
+          "name": "Bambanglipuro",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 42700,
+          "corridor": "opak_oyo",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340207",
+          "name": "Sanden",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 32500,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340208",
+          "name": "Srandakan",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 31800,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340209",
+          "name": "Pandak",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 53400,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340210",
+          "name": "Bantul",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 67200,
+          "corridor": "opak_oyo",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340211",
+          "name": "Pajangan",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 38900,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340212",
+          "name": "Sewon",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 108500,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340213",
+          "name": "Kasihan",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 114300,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340214",
+          "name": "Banguntapan",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 121600,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340215",
+          "name": "Piyungan",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 56200,
+          "corridor": "opak_oyo",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340216",
+          "name": "Dlingo",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 39800,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340217",
+          "name": "Sedayu",
+          "kabupatenCode": "3402",
+          "kabupaten": "Bantul",
+          "population": 49900,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        }
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3471",
+      "name": "Kota Yogyakarta",
+      "shortName": "Kota Yogyakarta",
+      "population": 419300,
+      "areaKm2": 32.5,
+      "center": [
+        110.37,
+        -7.8
+      ],
+      "kapanewon": [
+        {
+          "code": "347101",
+          "name": "Danurejan",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 21400,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347102",
+          "name": "Gedongtengen",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 19600,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347103",
+          "name": "Gondokusuman",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 42800,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347104",
+          "name": "Gondomanan",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 15100,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347105",
+          "name": "Jetis",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 26700,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347106",
+          "name": "Kotagede",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 34900,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347107",
+          "name": "Kraton",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 21800,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347108",
+          "name": "Mantrijeron",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 35600,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347109",
+          "name": "Mergangsan",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 32400,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347110",
+          "name": "Ngampilan",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 18500,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347111",
+          "name": "Pakualaman",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 10900,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347112",
+          "name": "Tegalrejo",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 37200,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347113",
+          "name": "Umbulharjo",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 74500,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "347114",
+          "name": "Wirobrajan",
+          "kabupatenCode": "3471",
+          "kabupaten": "Kota Yogyakarta",
+          "population": 27900,
+          "corridor": "kota",
+          "dataStatus": "SIMULASI"
+        }
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3401",
+      "name": "Kabupaten Kulon Progo",
+      "shortName": "Kulon Progo",
+      "population": 446800,
+      "areaKm2": 586.3,
+      "center": [
+        110.14,
+        -7.82
+      ],
+      "kapanewon": [
+        {
+          "code": "340101",
+          "name": "Temon",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 28900,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340102",
+          "name": "Wates",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 49200,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340103",
+          "name": "Panjatan",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 39100,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340104",
+          "name": "Galur",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 32700,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340105",
+          "name": "Lendah",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 41600,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340106",
+          "name": "Sentolo",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 50400,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340107",
+          "name": "Pengasih",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 53100,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340108",
+          "name": "Kokap",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 36800,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340109",
+          "name": "Girimulyo",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 25400,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340110",
+          "name": "Nanggulan",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 31200,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340111",
+          "name": "Kalibawang",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 30100,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340112",
+          "name": "Samigaluh",
+          "kabupatenCode": "3401",
+          "kabupaten": "Kulon Progo",
+          "population": 28300,
+          "corridor": "barat",
+          "dataStatus": "SIMULASI"
+        }
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3403",
+      "name": "Kabupaten Gunungkidul",
+      "shortName": "Gunungkidul",
+      "population": 765500,
+      "areaKm2": 1485.4,
+      "center": [
+        110.62,
+        -7.99
+      ],
+      "kapanewon": [
+        {
+          "code": "340301",
+          "name": "Panggang",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 29800,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340302",
+          "name": "Purwosari",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 21600,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340303",
+          "name": "Paliyan",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 33400,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340304",
+          "name": "Saptosari",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 39200,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340305",
+          "name": "Tepus",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 36700,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340306",
+          "name": "Tanjungsari",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 29400,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340307",
+          "name": "Rongkop",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 29900,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340308",
+          "name": "Girisubo",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 25800,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340309",
+          "name": "Semanu",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 58900,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340310",
+          "name": "Ponjong",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 55400,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340311",
+          "name": "Karangmojo",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 56200,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340312",
+          "name": "Wonosari",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 88400,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340313",
+          "name": "Playen",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 61700,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340314",
+          "name": "Patuk",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 34800,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340315",
+          "name": "Gedangsari",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 39600,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340316",
+          "name": "Nglipar",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 33500,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340317",
+          "name": "Ngawen",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 34900,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        },
+        {
+          "code": "340318",
+          "name": "Semin",
+          "kabupatenCode": "3403",
+          "kabupaten": "Gunungkidul",
+          "population": 56300,
+          "corridor": "timur",
+          "dataStatus": "SIMULASI"
+        }
+      ],
+      "dataStatus": "SIMULASI"
+    }
+  ],
+  "kalurahanKoridor": [
+    {
+      "code": "3404012001",
+      "name": "Glagaharjo",
+      "kapanewon": "Cangkringan",
+      "kabupaten": "Sleman",
+      "corridor": "merapi",
+      "river": "Kali Gendol",
+      "population": 4120,
+      "households": 1290,
+      "areaKm2": 7.4,
+      "center": [
+        110.453,
+        -7.582
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3404012002",
+      "name": "Kepuharjo",
+      "kapanewon": "Cangkringan",
+      "kabupaten": "Sleman",
+      "corridor": "merapi",
+      "river": "Kali Gendol",
+      "population": 3850,
+      "households": 1180,
+      "areaKm2": 8.6,
+      "center": [
+        110.445,
+        -7.621
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3404012003",
+      "name": "Umbulharjo",
+      "kapanewon": "Cangkringan",
+      "kabupaten": "Sleman",
+      "corridor": "merapi",
+      "river": "Kali Boyong",
+      "population": 4940,
+      "households": 1520,
+      "areaKm2": 8.2,
+      "center": [
+        110.425,
+        -7.61
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3404012004",
+      "name": "Argomulyo",
+      "kapanewon": "Cangkringan",
+      "kabupaten": "Sleman",
+      "corridor": "merapi",
+      "river": "Kali Gendol",
+      "population": 6780,
+      "households": 2140,
+      "areaKm2": 9.1,
+      "center": [
+        110.458,
+        -7.655
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3404012005",
+      "name": "Wukirsari",
+      "kapanewon": "Cangkringan",
+      "kabupaten": "Sleman",
+      "corridor": "merapi",
+      "river": "Kali Gendol",
+      "population": 9150,
+      "households": 2890,
+      "areaKm2": 11.8,
+      "center": [
+        110.452,
+        -7.688
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3404022001",
+      "name": "Hargobinangun",
+      "kapanewon": "Pakem",
+      "kabupaten": "Sleman",
+      "corridor": "merapi",
+      "river": "Kali Boyong",
+      "population": 8420,
+      "households": 2630,
+      "areaKm2": 12.1,
+      "center": [
+        110.412,
+        -7.596
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3404022002",
+      "name": "Pakembinangun",
+      "kapanewon": "Pakem",
+      "kabupaten": "Sleman",
+      "corridor": "merapi",
+      "river": "Kali Boyong",
+      "population": 6920,
+      "households": 2170,
+      "areaKm2": 7.9,
+      "center": [
+        110.412,
+        -7.65
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3404022003",
+      "name": "Purwobinangun",
+      "kapanewon": "Pakem",
+      "kabupaten": "Sleman",
+      "corridor": "merapi",
+      "river": "Kali Boyong",
+      "population": 7640,
+      "households": 2380,
+      "areaKm2": 10.4,
+      "center": [
+        110.391,
+        -7.648
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402042001",
+      "name": "Trimulyo",
+      "kapanewon": "Jetis",
+      "kabupaten": "Bantul",
+      "corridor": "opak_oyo",
+      "river": "Kali Opak",
+      "population": 14200,
+      "households": 4380,
+      "areaKm2": 6.4,
+      "center": [
+        110.392,
+        -7.883
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402022001",
+      "name": "Kebonagung",
+      "kapanewon": "Imogiri",
+      "kabupaten": "Bantul",
+      "corridor": "opak_oyo",
+      "river": "Kali Opak",
+      "population": 5140,
+      "households": 1620,
+      "areaKm2": 4.1,
+      "center": [
+        110.381,
+        -7.912
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402022002",
+      "name": "Imogiri",
+      "kapanewon": "Imogiri",
+      "kabupaten": "Bantul",
+      "corridor": "opak_oyo",
+      "river": "Kali Opak",
+      "population": 6450,
+      "households": 2010,
+      "areaKm2": 5.2,
+      "center": [
+        110.385,
+        -7.929
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402022003",
+      "name": "Sriharjo",
+      "kapanewon": "Imogiri",
+      "kabupaten": "Bantul",
+      "corridor": "opak_oyo",
+      "river": "Kali Oyo",
+      "population": 8760,
+      "households": 2740,
+      "areaKm2": 7.3,
+      "center": [
+        110.381,
+        -7.948
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402022004",
+      "name": "Selopamioro",
+      "kapanewon": "Imogiri",
+      "kabupaten": "Bantul",
+      "corridor": "opak_oyo",
+      "river": "Kali Oyo",
+      "population": 12840,
+      "households": 4010,
+      "areaKm2": 18.6,
+      "center": [
+        110.414,
+        -7.96
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402012001",
+      "name": "Srihardono",
+      "kapanewon": "Pundong",
+      "kabupaten": "Bantul",
+      "corridor": "opak_oyo",
+      "river": "Kali Opak",
+      "population": 13650,
+      "households": 4260,
+      "areaKm2": 6.9,
+      "center": [
+        110.348,
+        -7.957
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402012002",
+      "name": "Panjangrejo",
+      "kapanewon": "Pundong",
+      "kabupaten": "Bantul",
+      "corridor": "opak_oyo",
+      "river": "Kali Opak",
+      "population": 10120,
+      "households": 3160,
+      "areaKm2": 5.5,
+      "center": [
+        110.346,
+        -7.931
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402012003",
+      "name": "Seloharjo",
+      "kapanewon": "Pundong",
+      "kabupaten": "Bantul",
+      "corridor": "opak_oyo",
+      "river": "Kali Opak",
+      "population": 11580,
+      "households": 3620,
+      "areaKm2": 9.8,
+      "center": [
+        110.345,
+        -7.989
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402032001",
+      "name": "Parangtritis",
+      "kapanewon": "Kretek",
+      "kabupaten": "Bantul",
+      "corridor": "opak_oyo",
+      "river": "Kali Opak",
+      "population": 8910,
+      "households": 2790,
+      "areaKm2": 11.4,
+      "center": [
+        110.307,
+        -8.006
+      ],
+      "dataStatus": "SIMULASI"
+    },
+    {
+      "code": "3402032002",
+      "name": "Tirtohargo",
+      "kapanewon": "Kretek",
+      "kabupaten": "Bantul",
+      "corridor": "opak_oyo",
+      "river": "Kali Opak",
+      "population": 4320,
+      "households": 1350,
+      "areaKm2": 3.9,
+      "center": [
+        110.311,
+        -7.983
+      ],
+      "dataStatus": "SIMULASI"
+    }
+  ]
+}

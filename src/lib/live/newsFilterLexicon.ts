@@ -1,0 +1,992 @@
+/**
+ * Kamus Saringan Berita 2-Tingkat MDIS (Fase N13-1)
+ *
+ * Seluruh entri dinormalisasi (lowercase, tanda baca berlebih dibersihkan)
+ * dan dicocokkan menggunakan pencocokan frasa utuh / batas kata agar bebas
+ * false positive parsial (mis. "rp" tidak pernah cocok dengan "terputus").
+ */
+
+// ---------------------------------------------------------------------------
+// 2.1 Hard Reject (Langsung ditolak -> DITOLAK_NON_KEJADIAN)
+// ---------------------------------------------------------------------------
+
+export const HARD_REJECT_METAPHOR: readonly string[] = [
+  "banjir promo",
+  "banjir diskon",
+  "banjir orderan",
+  "banjir pesanan",
+  "banjir gol",
+  "banjir pujian",
+  "banjir hujatan",
+  "banjir kritikan",
+  "banjir air mata",
+  "banjir darah",
+  "gempa politik",
+  "tsunami politik",
+  "tsunami trofi",
+  "badai cedera",
+  "badai phk",
+  "badai kritik",
+  "kebakaran jenggot",
+  "api semangat",
+  "gunung utang",
+  "longsor harga",
+  "kekeringan ide",
+  "kekeringan gol",
+] as const;
+
+export const HARD_REJECT_CEREMONIAL: readonly string[] = [
+  "simulasi",
+  "simulasi bencana",
+  "gladi",
+  "gladi bersih",
+  "gladi lapang",
+  "apel",
+  "apel siaga",
+  "apel gelar pasukan",
+  "latihan gabungan",
+  "pelatihan",
+  "pelatihan relawan",
+  "workshop",
+  "seminar",
+  "webinar",
+  "bimtek",
+  "fgd",
+  "diklat",
+  "sosialisasi",
+  "sosialisasi kebencanaan",
+  "rakor",
+  "penyuluhan",
+  "jambore",
+  "lomba",
+] as const;
+
+/** Kata anggaran yang menjadi Hard Reject tegas bila muncul di judul TANPA bukti kejadian aktual di judul. */
+export const HARD_REJECT_BUDGET_NO_EVENT: readonly string[] = [
+  "anggaran",
+  "gunakan rp",
+  "apbd",
+  "apbn",
+  "btt",
+  "dana",
+  "rp",
+  "juta",
+  "miliar",
+  "triliun",
+] as const;
+
+/** Khusus `destana`: ditolak hanya jika tidak ada satupun Event Verb atau Impact Cue. */
+export const CONDITIONAL_HARD_REJECT_DESTANA = "destana" as const;
+
+export const HARD_REJECT_ARCHIVE: readonly string[] = [
+  "dari media",
+  "kliping",
+  "mengenang",
+  "peringatan tahunan",
+  "setahun lalu",
+  "dua tahun lalu",
+  "kilas balik",
+  "napak tilas",
+  "sejarah bencana",
+  "dokumenter",
+  "arsip berita",
+  "hasil pemeriksaan",
+  "lhp bpk",
+  "rekapitulasi tahunan",
+  "statistik tahun",
+  "dua dasawarsa gempa",
+] as const;
+
+/** Penghijauan, penanaman pohon, & infrastruktur preventif (non-kejadian bencana aktif). */
+export const HARD_REJECT_PREVENTION_INFRA: readonly string[] = [
+  "penanaman pohon",
+  "menanam pohon",
+  "tanam pohon",
+  "penanaman bibit",
+  "tanam bibit",
+  "penanaman mangrove",
+  "tanam mangrove",
+  "penanaman",
+  "penghijauan",
+  "reboisasi",
+  "konservasi",
+  "normalisasi sungai",
+  "keruk sungai",
+  "pengerukan",
+  "pengerukan sungai",
+  "bersih sungai",
+  "giat bersih",
+  "gotong royong",
+  "kerja bakti",
+  "bangun talud",
+  "pembangunan talud",
+  "perkuat tanggul",
+  "perbaikan drainase",
+  "sumur resapan",
+  "pasang ews",
+  "pemasangan ews",
+] as const;
+
+/** Pencegahan, mitigasi, imbauan umum, kawasan rawan, prakiraan, & seremonial donasi. */
+export const HARD_REJECT_MITIGATION_ADVISORY: readonly string[] = [
+  "cegah",
+  "mencegah",
+  "pencegahan",
+  "cegah longsor",
+  "cegah tanah longsor",
+  "cegah banjir",
+  "cegah karhutla",
+  "cegah kekeringan",
+  "cegah abrasi",
+  "cegah bencana",
+  "mencegah longsor",
+  "mencegah tanah longsor",
+  "mencegah banjir",
+  "mencegah karhutla",
+  "mencegah kekeringan",
+  "pencegahan longsor",
+  "pencegahan banjir",
+  "pencegahan bencana",
+  "antisipasi",
+  "mengantisipasi",
+  "mitigasi",
+  "mitigasi potensi",
+  "siagakan",
+  "bersiaga",
+  "kesiapsiagaan",
+  "perkuat kesiapsiagaan",
+  "perkuat sistem mitigasi",
+  "apel kesiapsiagaan",
+  "budaya tangguh bencana",
+  "upaya menekan",
+  "minimalisir",
+  "kurangi risiko",
+  "mengurangi risiko",
+  "tangkal",
+  "hadapi musim",
+  "imbau",
+  "mengimbau",
+  "imbauan",
+  "ingatkan warga",
+  "minta warga waspada",
+  "waspadai potensi",
+  "rawan longsor",
+  "rawan banjir",
+  "zona merah",
+  "peta rawan",
+  "titik rawan",
+  "prediksi cuaca",
+  "prakiraan cuaca",
+  "potensi hujan",
+  "serahkan donasi",
+  "salurkan donasi",
+  "penyerahan bantuan rumah",
+] as const;
+
+/** Gabungan frasa pencegahan, mitigasi, penghijauan, & imbauan (backward-compatible export). */
+export const HARD_REJECT_PREVENTION: readonly string[] = [
+  ...HARD_REJECT_PREVENTION_INFRA,
+  ...HARD_REJECT_MITIGATION_ADVISORY,
+] as const;
+
+/** Aturan khusus frasa awal judul pencegahan / mitigasi / imbauan (langsung ditolak DITOLAK_MITIGASI_PENCEGAHAN). */
+export const TITLE_PREVENTION_PREFIX_REGEX =
+  /^(?:cegah|mencegah|pencegahan|antisipasi|mengantisipasi|atasi|mengatasi|hadapi|menghadapi|waspada|waspadai|siaga\s+hadapi|mitigasi)\b/i;
+
+/** Konflik / kerusuhan sosial (di luar 12 jenis bencana alam InaRISK/MDMC). */
+export const HARD_REJECT_NON_NATURAL: readonly string[] = [
+  "kerusuhan",
+  "pascakerusuhan",
+  "bentrokan",
+  "tawuran",
+  "demonstrasi ricuh",
+  "unjuk rasa ricuh",
+] as const;
+
+/** Blocklist >= 100 nama negara & kota/wilayah luar negeri (MDIS hanya memetakan bencana wilayah Indonesia & DIY). */
+export const FOREIGN_COUNTRY_TERMS: readonly string[] = [
+  // Asia Selatan & Asia Timur
+  "nepal",
+  "kathmandu",
+  "india",
+  "mumbai",
+  "new delhi",
+  "delhi",
+  "assam",
+  "kerala",
+  "pakistan",
+  "karachi",
+  "lahore",
+  "islamabad",
+  "bangladesh",
+  "dhaka",
+  "sri lanka",
+  "kolombo",
+  "colombo",
+  "maladewa",
+  "maldives",
+  "bhutan",
+  "afghanistan",
+  "kabul",
+  "china",
+  "tiongkok",
+  "beijing",
+  "shanghai",
+  "guangdong",
+  "sichuan",
+  "hunan",
+  "hong kong",
+  "makau",
+  "taiwan",
+  "taipei",
+  "jepang",
+  "japan",
+  "tokyo",
+  "osaka",
+  "kyushu",
+  "hokkaido",
+  "noto",
+  "fukushima",
+  "korea selatan",
+  "south korea",
+  "seoul",
+  "busan",
+  "korea utara",
+  "pyongyang",
+  "mongolia",
+  // Asia Tenggara (non-Indonesia) & Oseania
+  "filipina",
+  "philippines",
+  "manila",
+  "cebu",
+  "luzon",
+  "mindanao",
+  "vietnam",
+  "hanoi",
+  "ho chi minh",
+  "quang ngai",
+  "da nang",
+  "malaysia",
+  "kuala lumpur",
+  "sabah",
+  "sarawak",
+  "johor",
+  "kelantan",
+  "terengganu",
+  "thailand",
+  "bangkok",
+  "chiang mai",
+  "hat yai",
+  "myanmar",
+  "yangon",
+  "mandalay",
+  "kamboja",
+  "cambodia",
+  "phnom penh",
+  "laos",
+  "vientiane",
+  "singapura",
+  "singapore",
+  "brunei",
+  "timor leste",
+  "dili",
+  "papua nugini",
+  "papua new guinea",
+  "port moresby",
+  "australia",
+  "sydney",
+  "melbourne",
+  "queensland",
+  "selandia baru",
+  "new zealand",
+  "auckland",
+  "fiji",
+  "vanuatu",
+  "tonga",
+  // Timur Tengah & Afrika
+  "turki",
+  "turkey",
+  "istanbul",
+  "ankara",
+  "suriah",
+  "syria",
+  "damaskus",
+  "iran",
+  "teheran",
+  "irak",
+  "iraq",
+  "baghdad",
+  "palestina",
+  "palestine",
+  "gaza",
+  "israel",
+  "lebanon",
+  "beirut",
+  "yordania",
+  "jordan",
+  "arab saudi",
+  "saudi arabia",
+  "riyadh",
+  "jeddah",
+  "yaman",
+  "yemen",
+  "oman",
+  "uni emirat arab",
+  "dubai",
+  "abu dhabi",
+  "qatar",
+  "kuwait",
+  "mesir",
+  "egypt",
+  "kairo",
+  "maroko",
+  "morocco",
+  "libya",
+  "aljazair",
+  "tunisia",
+  "sudan",
+  "ethiopia",
+  "kenya",
+  "somalia",
+  "nigeria",
+  "afrika selatan",
+  "south africa",
+  "mozambik",
+  "madagaskar",
+  // Eropa & Rusia
+  "inggris",
+  "britania",
+  "united kingdom",
+  "london",
+  "spanyol",
+  "spain",
+  "madrid",
+  "valencia",
+  "italia",
+  "italy",
+  "roma",
+  "sicilia",
+  "prancis",
+  "france",
+  "paris",
+  "jerman",
+  "germany",
+  "berlin",
+  "belanda",
+  "netherlands",
+  "amsterdam",
+  "belgia",
+  "swiss",
+  "austria",
+  "portugal",
+  "lisbon",
+  "yunani",
+  "greece",
+  "athena",
+  "polandia",
+  "ukraina",
+  "ukraine",
+  "kyiv",
+  "rusia",
+  "russia",
+  "moskow",
+  "moscow",
+  "kamchatka",
+  "norwegia",
+  "swedia",
+  "finlandia",
+  "islandia",
+  // Amerika
+  "amerika serikat",
+  "united states",
+  "california",
+  "los angeles",
+  "texas",
+  "florida",
+  "hawaii",
+  "alaska",
+  "new york",
+  "kanada",
+  "canada",
+  "meksiko",
+  "mexico",
+  "brasil",
+  "brazil",
+  "chili",
+  "chile",
+  "argentina",
+  "kolombia",
+  "colombia",
+  "peru",
+  "ekuador",
+  "ecuador",
+  "venezuela",
+  "kuba",
+  "haiti",
+] as const;
+
+/** Pola regex dinamis untuk aktivitas pencegahan/penghijauan (termasuk angka di tengah, mis. "Tanam 6.260 Pohon"). */
+export const PREVENTION_REGEX_RULES: ReadonlyArray<{
+  label: string;
+  regex: RegExp;
+}> = [
+  {
+    label: "penanaman pohon/bibit",
+    regex:
+      /\b(?:me|pe)?nanam(?:an)?(?:\s+[a-z0-9]+){0,5}\s+(?:pohon|bibit|mangrove|bakau|vetiver)\b/i,
+  },
+  {
+    label: "upaya pencegahan bencana",
+    regex:
+      /\b(?:men)?cegah\s+(?:terjadinya\s+|potensi\s+|ancaman\s+)?(?:bencana|banjir|longsor|tanah\s+longsor|karhutla|kekeringan|abrasi|erupsi)\b/i,
+  },
+  {
+    label: "antisipasi/kesiapsiagaan non-kejadian",
+    regex:
+      /\b(?:meng)?antisipasi\s+(?:terjadinya\s+|potensi\s+|ancaman\s+|dampak\s+)?(?:bencana|banjir|longsor|tanah\s+longsor|karhutla|kekeringan|cuaca\s+ekstrem|erupsi)\b/i,
+  },
+  {
+    label: "peringatan/refleksi tahunan gempa",
+    regex: /\b(?:peringati|peringatan|refleksi)\s+\d+\s+tahun\s+gempa\b/i,
+  },
+];
+
+/**
+ * Daftar kata benda nama bencana yang DILARANG dihitung sebagai Event Verb (anti self-matching bug).
+ */
+export const HAZARD_NOUNS_EXCLUDED_FROM_VERBS: readonly string[] = [
+  "banjir",
+  "longsor",
+  "gempa",
+  "erupsi",
+  "tsunami",
+  "kekeringan",
+  "karhutla",
+  "badai",
+  "angin kencang",
+  "lahar",
+] as const;
+
+/** @deprecated Dipertahankan kosong untuk kompatibilitas impor lama; kata benda bencana tidak lagi masuk EVENT_VERBS. */
+export const AMBIGUOUS_HAZARD_NOUN_VERBS: readonly string[] = [] as const;
+
+export const HARD_REJECT_CORE_PHRASES: readonly string[] = [
+  ...HARD_REJECT_METAPHOR,
+  ...HARD_REJECT_CEREMONIAL,
+  ...HARD_REJECT_ARCHIVE,
+  ...HARD_REJECT_NON_NATURAL,
+] as const;
+
+export const HARD_REJECT_PHRASES: readonly string[] = [
+  ...HARD_REJECT_CORE_PHRASES,
+  ...HARD_REJECT_PREVENTION,
+] as const;
+
+export const BLOCKED_DOMAINS: readonly string[] = [
+  "bpk.go.id",
+  "ppid.",
+  "tokopedia.com",
+  "shopee.co.id",
+  "blibli.com",
+  "bolasport.com",
+  "bola.net",
+  "detik.com/sport",
+  "kompas.com/bola",
+] as const;
+
+// ---------------------------------------------------------------------------
+// 2.2 Soft Penalty (Penalti skor kuat: -3 per kecocokan)
+// ---------------------------------------------------------------------------
+
+export const SOFT_PENALTY_BUDGET: readonly string[] = [
+  "anggaran",
+  "dianggarkan",
+  "alokasi dana",
+  "pagu",
+  "apbd",
+  "apbn",
+  "btt",
+  "belanja tidak terduga",
+  "dpa",
+  "realisasi anggaran",
+  "memperkirakan kebutuhan",
+  "gunakan rp",
+  "rp",
+  "juta",
+  "miliar",
+  "triliun",
+  "tender",
+  "lelang",
+  "pengadaan",
+  "klaim asuransi",
+  "audit",
+] as const;
+
+export const SOFT_PENALTY_POLICY: readonly string[] = [
+  "rapat koordinasi",
+  "rakor",
+  "audiensi",
+  "kunjungan kerja",
+  "kunker",
+  "reses",
+  "perda",
+  "perbup",
+  "pergub",
+  "draf",
+  "rencana aksi",
+  "kajian",
+  "studi",
+  "penelitian",
+  "skripsi",
+  "tesis",
+  "jurnal",
+  "opini",
+  "tajuk",
+  "editorial",
+  "kolom",
+] as const;
+
+export const SOFT_PENALTY_POLITICS: readonly string[] = [
+  "apresiasi",
+  "sindir",
+  "desak",
+  "soroti",
+  "kampanye",
+  "pilkada",
+  "pemilu",
+  "pelantikan",
+  "sertijab",
+  "rekonstruksi selesai",
+  "peresmian jembatan",
+  "serah terima huntap",
+  "renovasi rampung",
+] as const;
+
+export const SOFT_PENALTY_PHRASES: readonly string[] = [
+  ...SOFT_PENALTY_BUDGET,
+  ...SOFT_PENALTY_POLICY,
+  ...SOFT_PENALTY_POLITICS,
+] as const;
+
+// ---------------------------------------------------------------------------
+// 2.3 Event Verbs (Skor +3 per kecocokan — indikator kejadian aktif)
+// ---------------------------------------------------------------------------
+
+export const EVENT_VERBS: readonly string[] = [
+  "melanda",
+  "landa",
+  "menerjang",
+  "terjang",
+  "menghantam",
+  "hantam",
+  "mengguyur",
+  "guyur",
+  "mengguncang",
+  "guncang",
+  "menggetarkan",
+  "merendam",
+  "rendam",
+  "terendam",
+  "menggenangi",
+  "genangi",
+  "membanjiri",
+  "banjiri",
+  "meluap",
+  "menimbun",
+  "menimpa",
+  "jebol",
+  "ambrol",
+  "amblas",
+  "runtuh",
+  "roboh",
+  "robohkan",
+  "merobohkan",
+  "ambruk",
+  "tumbang",
+  "tumbangkan",
+  "menumbangkan",
+  "tersapu",
+  "hanyut",
+  "terseret",
+  "terbakar",
+  "melahap",
+  "membakar",
+  "meletus",
+  "menyemburkan",
+  "memuntahkan",
+  "menggugurkan",
+  "meluncur",
+  "mengering",
+  "menyusut",
+  "menutup akses",
+  "tutup akses",
+  "tutup jalan",
+  "memutus jalur",
+  "mengisolasi",
+  "melumpuhkan",
+] as const;
+
+// ---------------------------------------------------------------------------
+// 2.4 Impact Cues (Skor +3 per kecocokan — dampak manusia, fisik, & darurat)
+// ---------------------------------------------------------------------------
+
+export const IMPACT_CUES_CASUALTY: readonly string[] = [
+  "mengungsi",
+  "pengungsi",
+  "dievakuasi",
+  "evakuasi",
+  "terdampak",
+  "korban jiwa",
+  "meninggal dunia",
+  "meninggal",
+  "tewas",
+  "luka-luka",
+  "luka berat",
+  "luka ringan",
+  "hilang",
+  "dinyatakan hilang",
+  "dilaporkan hilang",
+  "warga hilang",
+  "korban hilang",
+  "orang hilang",
+  "tertimbun",
+  "terjebak",
+  "terseret arus",
+  "terisolir",
+  "terisolasi",
+  "kk terdampak",
+  "jiwa terdampak",
+  "dilarikan ke rs",
+  "sesak napas",
+  "ispa",
+  "krisis air bersih",
+  "antre air bersih",
+  "droping air bersih",
+] as const;
+
+export const IMPACT_CUES_DAMAGE: readonly string[] = [
+  "rumah rusak",
+  "rusak berat",
+  "rusak sedang",
+  "rusak ringan",
+  "atap terbang",
+  "genteng beterbangan",
+  "jembatan putus",
+  "jalan terputus",
+  "jalan putus",
+  "jalan amblas",
+  "tanggul jebol",
+  "talud longsor",
+  "tebing longsor",
+  "pohon tumbang",
+  "tiang listrik roboh",
+  "listrik padam",
+  "sawah terendam",
+  "hektare terbakar",
+  "ketinggian air",
+  "setinggi lutut",
+  "setinggi pinggang",
+  "setinggi dada",
+  "menenggelamkan",
+] as const;
+
+export const IMPACT_CUES_EMERGENCY_OPS: readonly string[] = [
+  "tanggap darurat",
+  "siaga darurat",
+  "posko darurat",
+  "dapur umum didirikan",
+  "tim sar diterjunkan",
+  "operasi sar",
+  "pencarian korban",
+  "trc bpbd di lokasi",
+  "relawan dikerahkan",
+] as const;
+
+export const IMPACT_CUES: readonly string[] = [
+  ...IMPACT_CUES_CASUALTY,
+  ...IMPACT_CUES_DAMAGE,
+  ...IMPACT_CUES_EMERGENCY_OPS,
+] as const;
+
+// ---------------------------------------------------------------------------
+// 2.5 Hazard-Specific Cues (Skor +2 per kecocokan)
+// ---------------------------------------------------------------------------
+
+export const HAZARD_CUES_SEISMIC: readonly string[] = [
+  "magnitudo",
+  "skala mmi",
+  "dirasakan di",
+  "gempa susulan",
+  "episenter",
+  "peringatan tsunami",
+  "gelombang naik",
+  "air laut surut",
+  "tanah bergerak",
+  "tanah ambles",
+  "keluar lumpur",
+  "likuifaksi",
+] as const;
+
+export const HAZARD_CUES_VOLCANO: readonly string[] = [
+  "awan panas guguran",
+  "apg",
+  "kolom abu",
+  "hujan abu",
+  "lava pijar",
+  "lontaran pijar",
+  "guguran lava",
+  "banjir lahar dingin",
+  "lahar hujan",
+  "material vulkanik",
+  "jembatan tertimbun pasir",
+  "status awas",
+  "status siaga level",
+] as const;
+
+export const HAZARD_CUES_FLOOD: readonly string[] = [
+  "debit air naik",
+  "tma",
+  "pintu air siaga",
+  "banjir kiriman",
+  "air bah",
+  "lumpur dan kayu",
+  "pasang maksimum",
+  "gelombang pasang",
+  "abrasi menggerus",
+] as const;
+
+export const HAZARD_CUES_WEATHER: readonly string[] = [
+  "angin puting beliung",
+  "angin kencang",
+  "hujan es",
+  "hujan deras disertai angin",
+  "bibit siklon",
+  "gelombang tinggi",
+  "perahu karam",
+] as const;
+
+export const HAZARD_CUES_DRY_FIRE: readonly string[] = [
+  "titik panas",
+  "hotspot",
+  "kabut asap",
+  "jarak pandang menurun",
+  "kualitas udara berbahaya",
+  "water bombing",
+  "pemadaman api",
+  "sumur mengering",
+  "embung kering",
+  "gagal panen",
+  "puso",
+  "tangki air bersih",
+] as const;
+
+export const HAZARD_SPECIFIC_CUES: readonly string[] = [
+  ...HAZARD_CUES_SEISMIC,
+  ...HAZARD_CUES_VOLCANO,
+  ...HAZARD_CUES_FLOOD,
+  ...HAZARD_CUES_WEATHER,
+  ...HAZARD_CUES_DRY_FIRE,
+] as const;
+
+// ---------------------------------------------------------------------------
+// 2.6 Resolution Cues (Penanda Bencana Sudah Selesai) & Escalation Guard
+// ---------------------------------------------------------------------------
+
+export const RESOLUTION_CUES: readonly string[] = [
+  "banjir surut",
+  "air mulai surut",
+  "sudah surut",
+  "api berhasil dipadamkan",
+  "sudah padam",
+  "kebakaran padam",
+  "operasi sar ditutup",
+  "pencarian dihentikan",
+  "pengungsi kembali ke rumah",
+  "kembali ke rumah masing-masing",
+  "akses jalan kembali normal",
+  "jalur kembali dibuka",
+  "status tanggap darurat dicabut",
+  "masa tanggap darurat berakhir",
+  "kondisi kembali kondusif",
+] as const;
+
+/** Sinyal eskalasi ulang yang membatalkan penutupan (mis. sempat surut lalu meluap kembali). */
+export const ESCALATION_REVERSAL_CUES: readonly string[] = [
+  "kembali meluap",
+  "kembali merendam",
+  "kembali melanda",
+  "kembali meningkat",
+  "banjir susulan",
+  "longsor susulan",
+  "erupsi susulan",
+  "gempa susulan",
+  "semakin meluas",
+  "meluas ke",
+  "gelombang kedua",
+  "kembali membesar",
+] as const;
+
+// ---------------------------------------------------------------------------
+// Helper Normalisasi & Pencocokan Batas Kata / Domain
+// ---------------------------------------------------------------------------
+
+const KNOWN_PUBLISHER_TAIL_REGEX =
+  /\s+(?:-|\||—|–)\s*(?:(?:antara(?:\s+news)?|tribun|kompas|detik|radar|harian|krjogja|kedaulatan\s+rakyat|cnn|cnbc|tempo|republika|liputan6|okezone|sindonews|kumparan|suara|viva|jpnn|metrotv|tvone|bpk|rri|jogjapolitan|beritajogja|starjogja|tugu\s*jogja|mojok|idn\s*times|bisnis|kontan|mediaindonesia|merdeka|jawapos|pikiran\s+rakyat|google\s+news)[^\n]{0,45}|[a-z0-9.-]+\.(?:com|co\.id|id|net|org|go\.id))$/i;
+
+const KNOWN_PUBLISHER_DATELINE_REGEX =
+  /^(?:(?:[a-z\s]{2,28},\s*)?(?:antara(?:\s+news)?(?:\s+[a-z]{2,20})?|kompas\.com|cnn\s+indonesia|detik[a-z]*|tribun[a-z\s]*|radar\s+[a-z]+|harian\s+jogja|krjogja(?:\.com)?|tempo\.co|republika(?:\.co\.id)?|liputan6(?:\.com)?|rri(?:\.co\.id)?|bpk(?:\s+perwakilan\s+[a-z]+)?)\s*(?:-|—|–|:|\|)\s*)/i;
+
+function escapeRegexLiteral(literal: string): string {
+  return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Membersihkan nama media penerbit, dateline redaksi, tag `<source>`, dan domain
+ * dari judul/ringkasan berita sebelum proses geocoding & deteksi negara asing.
+ * Contoh: `"3.915 orang tewas akibat banjir bandang Nepal - ANTARA News Yogyakarta"`
+ * -> `"3.915 orang tewas akibat banjir bandang Nepal"`.
+ */
+export function stripPublisherFromNewsText(
+  raw: string,
+  publisher?: string | null
+): string {
+  if (!raw) return "";
+  let cleaned = raw
+    .replace(/<source\b[^>]*>[\s\S]*?<\/source>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // 1. Potong akhiran eksplisit nama penerbit (mis. " - ANTARA News Yogyakarta" / " | Tribun Jogja")
+  if (publisher && publisher.trim().length >= 2) {
+    const pubEsc = escapeRegexLiteral(publisher.trim());
+    const tailRe = new RegExp(`\\s*(?:-|\\||—|–)\\s*${pubEsc}\\s*$`, "i");
+    cleaned = cleaned.replace(tailRe, "").trim();
+
+    const headRe = new RegExp(`^${pubEsc}\\s*(?:-|—|–|:|\\|)\\s*`, "i");
+    cleaned = cleaned.replace(headRe, "").trim();
+  }
+
+  // 2. Potong akhiran media umum Indonesia (berulang hingga bersih bila berlapis)
+  for (let pass = 0; pass < 2; pass += 1) {
+    const next = cleaned.replace(KNOWN_PUBLISHER_TAIL_REGEX, "").trim();
+    if (next === cleaned) break;
+    cleaned = next;
+  }
+
+  // 3. Potong dateline pembuka redaksi (mis. "ANTARA News Yogyakarta — ...", "YOGYAKARTA, KOMPAS.com - ...")
+  for (let pass = 0; pass < 2; pass += 1) {
+    const next = cleaned.replace(KNOWN_PUBLISHER_DATELINE_REGEX, "").trim();
+    if (next === cleaned) break;
+    cleaned = next;
+  }
+
+  return cleaned.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Menormalisasi teks berita dan frasa kamus:
+ * - lowercase
+ * - memisahkan prefiks mata uang `rp` yang menempel ke angka (mis. `Rp100` -> `rp 100`)
+ * - menghapus tanda baca berlebih menjadi spasi tunggal
+ */
+export function normalizeLexiconText(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/(?<![a-z0-9])rp\.?\s*(?=\d)/g, "rp ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Mencocokkan daftar frasa kamus terhadap teks yang sudah dinormalisasi
+ * menggunakan pencocokan batas kata penuh (`" phrase "`).
+ */
+export function matchLexiconPhrases(
+  normalizedText: string,
+  phrases: readonly string[]
+): string[] {
+  if (!normalizedText) return [];
+  const padded = ` ${normalizedText} `;
+  const matched: string[] = [];
+
+  for (const phrase of phrases) {
+    const normPhrase = normalizeLexiconText(phrase);
+    if (!normPhrase) continue;
+    if (padded.includes(` ${normPhrase} `)) {
+      matched.push(phrase);
+    }
+  }
+
+  return matched;
+}
+
+/**
+ * Mengecek apakah URL atau teks penerbit termasuk `BLOCKED_DOMAINS`.
+ * Mengembalikan entri blacklist yang cocok, atau `null` jika aman.
+ */
+export function isBlockedDomain(
+  urlOrHost?: string | null,
+  publisher?: string | null
+): string | null {
+  const candidates: Array<{ host: string; path: string }> = [];
+
+  const pushUrlCandidate = (raw?: string | null): void => {
+    if (!raw || !raw.trim()) return;
+    const trimmed = raw.trim();
+    try {
+      const parsed = new URL(
+        /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+      );
+      candidates.push({
+        host: parsed.hostname.toLowerCase(),
+        path: parsed.pathname.toLowerCase(),
+      });
+    } catch {
+      const lower = trimmed.toLowerCase();
+      candidates.push({ host: lower, path: "" });
+    }
+  };
+
+  pushUrlCandidate(urlOrHost);
+
+  // Periksa publisher jika menyebut domain terblokir secara eksplisit
+  if (publisher && publisher.includes(".")) {
+    pushUrlCandidate(publisher);
+  }
+
+  for (const { host, path } of candidates) {
+    for (const blocked of BLOCKED_DOMAINS) {
+      const rule = blocked.toLowerCase();
+
+      if (rule.includes("/")) {
+        const slashIdx = rule.indexOf("/");
+        const ruleHost = rule.slice(0, slashIdx);
+        const rulePath = rule.slice(slashIdx); // diawali '/'
+        const hostMatches = host === ruleHost || host.endsWith(`.${ruleHost}`);
+        const pathMatches =
+          path === rulePath || path.startsWith(`${rulePath}/`);
+        if (hostMatches && pathMatches) {
+          return blocked;
+        }
+        continue;
+      }
+
+      if (rule.endsWith(".")) {
+        // Subdomain prefix seperti "ppid."
+        if (host.startsWith(rule) || host.includes(`.${rule}`)) {
+          return blocked;
+        }
+        continue;
+      }
+
+      if (host === rule || host.endsWith(`.${rule}`)) {
+        return blocked;
+      }
+    }
+  }
+
+  return null;
+}

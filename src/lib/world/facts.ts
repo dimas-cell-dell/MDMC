@@ -2,6 +2,7 @@ import { asc } from "drizzle-orm";
 import type { MdisDb } from "@/db";
 import { aumAssets, governanceRules, orgUnits, worldEvents } from "@/db/schema";
 import { hhmmToMinutes, isoToHhmm } from "@/lib/time";
+import { TOUR_INDEX } from "@/lib/tour/index";
 import { getWorldState } from "./clock";
 import { computeFingerprint } from "./fingerprint";
 
@@ -12,28 +13,45 @@ export interface ChapterSpec {
   requiredEventTypes: readonly string[];
 }
 
-export const TOUR_CHAPTER_SPECS: readonly ChapterSpec[] = [
-  { bab: 1, targetTime: "05:30", title: "Hujan lebat di lereng Merapi", requiredEventTypes: ["rain.updated"] },
-  { bab: 2, targetTime: "05:50", title: "Tingkat Siaga MDMC naik", requiredEventTypes: ["siaga.raised"] },
-  { bab: 3, targetTime: "06:05", title: "Aturan disahkan, Pusat mengabari Wilayah", requiredEventTypes: ["koordinasi.sent"] },
-  { bab: 4, targetTime: "06:20", title: "Instruksi siaga lewat jalur pimpinan", requiredEventTypes: ["instruksi.approved"] },
-  { bab: 5, targetTime: "06:51", title: "Ranting bersiap, satu belum menjawab", requiredEventTypes: ["ack.escalated"] },
-  { bab: 6, targetTime: "08:10", title: "Lahar dingin menerjang", requiredEventTypes: ["lahar.detected"] },
-  { bab: 7, targetTime: "08:30", title: "Kaji cepat 3–12 jam", requiredEventTypes: ["asesmen.submitted"] },
-  { bab: 8, targetTime: "09:00", title: "Berapa yang terdampak", requiredEventTypes: ["impact.computed"] },
-  { bab: 9, targetTime: "09:15", title: "Kebutuhan: dari angka ke orang", requiredEventTypes: ["needs.computed"] },
-  { bab: 10, targetTime: "09:30", title: "Kelas Respons C, Poskorda dibentuk", requiredEventTypes: ["kelas.approved", "poskor.drafted"] },
-  { bab: 11, targetTime: "10:00", title: "Unit terdekat bergerak", requiredEventTypes: ["qrd.run"] },
-  { bab: 12, targetTime: "10:40", title: "Hoaks 'Merapi erupsi besar'", requiredEventTypes: ["hoax.detected", "klarifikasi.drafted"] },
-  { bab: 13, targetTime: "11:30", title: "Posyan dibuka di amal usaha", requiredEventTypes: ["poskor.drafted"] },
-  { bab: 14, targetTime: "13:00", title: "Banjir Opak meluas ke Bantul", requiredEventTypes: ["impact.area_added"] },
-  { bab: 15, targetTime: "13:20", title: "Kelas B disahkan PWM, Poskorwil", requiredEventTypes: ["kelas_b.approved", "poskorwil.activated"] },
-  { bab: 16, targetTime: "14:00", title: "Relawan lintas daerah dan ortom", requiredEventTypes: ["relawan.cross_district_requested"] },
-  { bab: 17, targetTime: "15:00", title: "Lazismu dan logistik", requiredEventTypes: ["donasi.received", "lazismu.ledger_recorded"] },
-  { bab: 18, targetTime: "16:30", title: "Suara warga dan kelompok rentan", requiredEventTypes: ["umpanbalik.received", "meal.feedback_queued"] },
-  { bab: 19, targetTime: "19:00", title: "Rapat harian dan SITREP #1", requiredEventTypes: ["rapat.closed", "sitrep.drafted"] },
-  { bab: 20, targetTime: "21:30", title: "Malam: gempa M5,9 dan sinyal putus", requiredEventTypes: ["quake.detected", "radio.script_generated"] },
-];
+/**
+ * Peristiwa dunia yang wajib ada agar sebuah bab berstatus `done`.
+ * Judul dan jam bab TIDAK diketik di sini: keduanya dari `TOUR_INDEX` (N19-1).
+ */
+const REQUIRED_EVENT_TYPES: Readonly<Record<number, readonly string[]>> = {
+  1: ["rain.updated"],
+  2: ["siaga.raised"],
+  3: ["koordinasi.sent"],
+  4: ["instruksi.approved"],
+  5: ["ack.escalated"],
+  6: ["lahar.detected"],
+  7: ["asesmen.submitted"],
+  8: ["impact.computed"],
+  9: ["needs.computed"],
+  10: ["kelas.approved", "poskor.drafted"],
+  11: ["qrd.run"],
+  12: ["hoax.detected", "klarifikasi.drafted"],
+  13: ["poskor.drafted"],
+  14: ["impact.area_added"],
+  15: ["kelas_b.approved", "poskorwil.activated"],
+  16: ["relawan.cross_district_requested"],
+  17: ["donasi.received", "lazismu.ledger_recorded"],
+  18: ["umpanbalik.received", "meal.feedback_queued"],
+  19: ["rapat.closed", "sitrep.drafted"],
+  20: ["quake.detected", "radio.script_generated"],
+};
+
+export const TOUR_CHAPTER_SPECS: readonly ChapterSpec[] = TOUR_INDEX.map((entry) => {
+  const requiredEventTypes = REQUIRED_EVENT_TYPES[entry.bab];
+  if (!requiredEventTypes || requiredEventTypes.length === 0) {
+    throw new Error(`Bab tur ${entry.bab} belum punya daftar peristiwa wajib di facts.ts.`);
+  }
+  return {
+    bab: entry.bab,
+    targetTime: entry.waktu,
+    title: entry.judul,
+    requiredEventTypes,
+  };
+});
 
 export interface ChapterFactsResult {
   bab: number;

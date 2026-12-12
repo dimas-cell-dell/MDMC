@@ -1,9 +1,14 @@
 import type { RoleId } from "@/lib/auth/roles";
+import { requireTourIndexEntry, tourBabUntukModul, type TourModulId } from "./index";
+import { fillLines, type TourFacts } from "./narration";
+
+/** `formatFactValue` kini hidup di `narration.ts`; diekspor ulang agar impor lama tetap berlaku. */
+export { formatFactValue } from "./narration";
 
 export const TOUR_BROADCAST_CHANNEL = "mdis-tour-presenter-v1" as const;
 
 export interface TourModuleNode {
-  id: string;
+  id: TourModulId;
   label: string;
   shortLabel: string;
   route: string;
@@ -14,23 +19,23 @@ export interface TourModuleNode {
 }
 
 export const TOUR_MODULES_14: readonly TourModuleNode[] = [
-  { id: "peta", label: "Peta DIY & Sungai", shortLabel: "Peta", route: "/", x: 34, y: 36, chapters: [1, 14] },
-  { id: "siaga", label: "Tingkat Siaga BMKG", shortLabel: "Siaga", route: "/siaga", x: 94, y: 24, chapters: [2] },
-  { id: "aturan", label: "Pustaka Aturan", shortLabel: "Aturan", route: "/aturan", x: 158, y: 24, chapters: [3] },
-  { id: "jalur", label: "Dua Jalur & Eskalasi", shortLabel: "Jalur", route: "/jalur", x: 222, y: 24, chapters: [3, 4, 5, 15] },
-  { id: "field", label: "Laporan Lapangan", shortLabel: "Field", route: "/field", x: 286, y: 36, chapters: [6] },
-  { id: "asesmen", label: "Asesmen I–X", shortLabel: "Asesmen", route: "/asesmen", x: 326, y: 82, chapters: [7] },
-  { id: "dampak", label: "Dampak & Bahaya", shortLabel: "Dampak", route: "/dampak", x: 268, y: 92, chapters: [8, 14] },
-  { id: "kebutuhan", label: "Kebutuhan 7 Bencana", shortLabel: "Kebutuhan", route: "/kebutuhan", x: 204, y: 92, chapters: [9] },
-  { id: "kelas", label: "Kelas Respons C/B/A", shortLabel: "Kelas", route: "/kelas-respons", x: 140, y: 92, chapters: [10, 15] },
-  { id: "qrd", label: "QRD & Sinyal Putus", shortLabel: "QRD", route: "/qrd", x: 76, y: 92, chapters: [11, 20] },
-  { id: "posko", label: "Poskor/Posyan/Relawan", shortLabel: "Posko", route: "/posko", x: 42, y: 148, chapters: [10, 13, 15, 16] },
-  { id: "lazismu", label: "Lazismu & Logistik", shortLabel: "Lazismu", route: "/lazismu", x: 128, y: 156, chapters: [17] },
-  { id: "meal", label: "Hoaks & MEAL (FIKIH)", shortLabel: "MEAL", route: "/meal", x: 214, y: 156, chapters: [12, 18] },
-  { id: "sitrep", label: "Rapat & SITREP A–L", shortLabel: "SITREP", route: "/sitrep", x: 300, y: 148, chapters: [19] },
+  { id: "peta", label: "Peta DIY & Sungai", shortLabel: "Peta", route: "/", x: 34, y: 36, chapters: tourBabUntukModul("peta") },
+  { id: "siaga", label: "Tingkat Siaga BMKG", shortLabel: "Siaga", route: "/siaga", x: 94, y: 24, chapters: tourBabUntukModul("siaga") },
+  { id: "aturan", label: "Pustaka Aturan", shortLabel: "Aturan", route: "/aturan", x: 158, y: 24, chapters: tourBabUntukModul("aturan") },
+  { id: "jalur", label: "Dua Jalur & Eskalasi", shortLabel: "Jalur", route: "/jalur", x: 222, y: 24, chapters: tourBabUntukModul("jalur") },
+  { id: "field", label: "Laporan Lapangan", shortLabel: "Field", route: "/field", x: 286, y: 36, chapters: tourBabUntukModul("field") },
+  { id: "asesmen", label: "Asesmen I–X", shortLabel: "Asesmen", route: "/asesmen", x: 326, y: 82, chapters: tourBabUntukModul("asesmen") },
+  { id: "dampak", label: "Dampak & Bahaya", shortLabel: "Dampak", route: "/dampak", x: 268, y: 92, chapters: tourBabUntukModul("dampak") },
+  { id: "kebutuhan", label: "Kebutuhan 7 Bencana", shortLabel: "Kebutuhan", route: "/kebutuhan", x: 204, y: 92, chapters: tourBabUntukModul("kebutuhan") },
+  { id: "kelas", label: "Kelas Respons C/B/A", shortLabel: "Kelas", route: "/kelas-respons", x: 140, y: 92, chapters: tourBabUntukModul("kelas") },
+  { id: "qrd", label: "QRD & Sinyal Putus", shortLabel: "QRD", route: "/qrd", x: 76, y: 92, chapters: tourBabUntukModul("qrd") },
+  { id: "posko", label: "Poskor/Posyan/Relawan", shortLabel: "Posko", route: "/posko", x: 42, y: 148, chapters: tourBabUntukModul("posko") },
+  { id: "lazismu", label: "Lazismu & Logistik", shortLabel: "Lazismu", route: "/lazismu", x: 128, y: 156, chapters: tourBabUntukModul("lazismu") },
+  { id: "meal", label: "Hoaks & MEAL (FIKIH)", shortLabel: "MEAL", route: "/meal", x: 214, y: 156, chapters: tourBabUntukModul("meal") },
+  { id: "sitrep", label: "Rapat & SITREP A–L", shortLabel: "SITREP", route: "/sitrep", x: 300, y: 148, chapters: tourBabUntukModul("sitrep") },
 ] as const;
 
-export const TOUR_CONSTELLATION_EDGES: ReadonlyArray<readonly [string, string]> = [
+export const TOUR_CONSTELLATION_EDGES: ReadonlyArray<readonly [TourModulId, TourModulId]> = [
   ["peta", "siaga"],
   ["siaga", "aturan"],
   ["aturan", "jalur"],
@@ -82,7 +87,9 @@ export interface TourMobileSplitConfig {
 
 export interface TourChapterConfig {
   bab: number;
+  /** Jam dunia bab; diturunkan dari `TOUR_INDEX` (jangan diketik di sini). */
   targetTime: string;
+  /** Judul bab; diturunkan dari `TOUR_INDEX` (jangan diketik di sini). */
   title: string;
   roleId: RoleId;
   secondaryRoleId?: RoleId;
@@ -100,14 +107,14 @@ export interface TourChapterConfig {
   mobileSplit?: TourMobileSplitConfig;
 }
 
-export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
+/** Badan bab: seluruh isi bab selain judul/jam/modul (yang berasal dari `TOUR_INDEX`). */
+type TourChapterBody = Omit<TourChapterConfig, "targetTime" | "title" | "moduleIds">;
+
+const TOUR_CHAPTER_BODIES: readonly TourChapterBody[] = [
   {
     bab: 1,
-    targetTime: "05:30",
-    title: "Hujan lebat di lereng Merapi",
     roleId: "operator_diy",
     screenLabel: "Peta DIY + Pemantauan Koridor",
-    moduleIds: ["peta"],
     steps: [
       {
         route: "/?mode=simulasi",
@@ -129,11 +136,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 2,
-    targetTime: "05:50",
-    title: "Tingkat Siaga MDMC naik",
     roleId: "ketua_mdmc_diy",
     screenLabel: "/siaga",
-    moduleIds: ["siaga"],
     steps: [
       {
         route: "/siaga",
@@ -155,12 +159,9 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 3,
-    targetTime: "06:05",
-    title: "Aturan disahkan, Pusat mengabari Wilayah",
     roleId: "admin_pusat",
     secondaryRoleId: "operator_pusat",
     screenLabel: "/aturan → /jalur",
-    moduleIds: ["aturan", "jalur"],
     steps: [
       {
         route: "/aturan",
@@ -188,11 +189,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 4,
-    targetTime: "06:20",
-    title: "Instruksi siaga lewat jalur pimpinan",
     roleId: "pimpinan_pwm",
     screenLabel: "/jalur",
-    moduleIds: ["jalur"],
     steps: [
       {
         route: "/jalur",
@@ -214,11 +212,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 5,
-    targetTime: "06:51",
-    title: "Ranting bersiap, satu belum menjawab",
     roleId: "prm_glagaharjo",
     screenLabel: "/jalur",
-    moduleIds: ["jalur"],
     steps: [
       {
         route: "/jalur",
@@ -240,12 +235,9 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 6,
-    targetTime: "08:10",
-    title: "Lahar dingin menerjang",
     roleId: "relawan_sleman",
     secondaryRoleId: "koordinator_sleman",
     screenLabel: "/field",
-    moduleIds: ["field"],
     steps: [
       {
         route: "/field",
@@ -267,11 +259,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 7,
-    targetTime: "08:30",
-    title: "Kaji cepat 3–12 jam",
     roleId: "operator_sleman",
     screenLabel: "/asesmen",
-    moduleIds: ["asesmen"],
     steps: [
       {
         route: "/asesmen?tab=VIII",
@@ -294,11 +283,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 8,
-    targetTime: "09:00",
-    title: "Berapa yang terdampak",
     roleId: "operator_sleman",
     screenLabel: "/dampak",
-    moduleIds: ["dampak"],
     steps: [
       {
         route: "/dampak",
@@ -321,11 +307,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 9,
-    targetTime: "09:15",
-    title: "Kebutuhan: dari angka ke orang",
     roleId: "operator_sleman",
     screenLabel: "/kebutuhan (3 Tab)",
-    moduleIds: ["kebutuhan"],
     steps: [
       {
         route: "/kebutuhan",
@@ -349,11 +332,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 10,
-    targetTime: "09:30",
-    title: "Kelas Respons C, Poskorda dibentuk",
     roleId: "pimpinan_pdm_sleman",
     screenLabel: "/kelas-respons",
-    moduleIds: ["kelas", "posko"],
     steps: [
       {
         route: "/kelas-respons",
@@ -375,11 +355,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 11,
-    targetTime: "10:00",
-    title: "Unit terdekat bergerak",
     roleId: "operator_sleman",
     screenLabel: "/qrd",
-    moduleIds: ["qrd"],
     steps: [
       {
         route: "/qrd",
@@ -400,11 +377,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 12,
-    targetTime: "10:40",
-    title: "Hoaks \"Merapi erupsi besar\"",
     roleId: "operator_sleman",
     screenLabel: "/meal (Data-Informasi)",
-    moduleIds: ["meal"],
     steps: [
       {
         route: "/meal?tab=hoax",
@@ -426,11 +400,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 13,
-    targetTime: "11:30",
-    title: "Posyan dibuka di amal usaha",
     roleId: "operator_sleman",
     screenLabel: "/posko (Posyan)",
-    moduleIds: ["posko"],
     steps: [
       {
         route: "/posko?tab=posyan",
@@ -452,11 +423,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 14,
-    targetTime: "13:00",
-    title: "Banjir Opak meluas ke Bantul",
     roleId: "operator_bantul",
     screenLabel: "/dampak (Peta & Gabungan DIY)",
-    moduleIds: ["peta", "dampak"],
     steps: [
       {
         route: "/dampak",
@@ -479,11 +447,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 15,
-    targetTime: "13:20",
-    title: "Kelas B disahkan PWM, Poskorwil",
     roleId: "pimpinan_pwm",
     screenLabel: "/kelas-respons → /jalur",
-    moduleIds: ["kelas", "posko", "jalur"],
     steps: [
       {
         route: "/kelas-respons",
@@ -506,11 +471,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 16,
-    targetTime: "14:00",
-    title: "Relawan lintas daerah dan ortom",
     roleId: "ketua_mdmc_diy",
     screenLabel: "/posko (Relawan)",
-    moduleIds: ["posko"],
     steps: [
       {
         route: "/posko?tab=relawan",
@@ -532,12 +494,9 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 17,
-    targetTime: "15:00",
-    title: "Lazismu dan logistik",
     roleId: "lazismu_diy",
     secondaryRoleId: "logistik_bantul",
     screenLabel: "/lazismu",
-    moduleIds: ["lazismu"],
     steps: [
       {
         route: "/lazismu",
@@ -559,11 +518,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 18,
-    targetTime: "16:30",
-    title: "Suara warga dan kelompok rentan",
     roleId: "koordinator_sleman",
     screenLabel: "/meal",
-    moduleIds: ["meal"],
     steps: [
       {
         route: "/meal",
@@ -584,12 +540,9 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 19,
-    targetTime: "19:00",
-    title: "Rapat harian dan SITREP #1",
     roleId: "ketua_mdmc_diy",
     secondaryRoleId: "pimpinan_pwm",
     screenLabel: "/sitrep",
-    moduleIds: ["sitrep"],
     steps: [
       {
         route: "/sitrep",
@@ -612,11 +565,8 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
   },
   {
     bab: 20,
-    targetTime: "21:30",
-    title: "Malam: gempa M5,9 dan sinyal putus",
     roleId: "operator_diy",
     screenLabel: "/qrd (Mode Sinyal Putus & Radio)",
-    moduleIds: ["qrd"],
     steps: [
       {
         route: "/qrd?scenario=gempa_bantul&comms=sinyal_putus",
@@ -637,6 +587,20 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
     keyTakeaway: "Sistem tetap berguna di kondisi darurat paling ekstrem saat internet padam.",
   },
 ] as const;
+
+/**
+ * Bab tur utuh: badan bab (peran, langkah, templat, pil fakta) digabung dengan
+ * judul/jam/modul dari indeks tunggal `TOUR_INDEX` (N19-1) — tak ada judul ganda.
+ */
+export const TOUR_CHAPTERS: readonly TourChapterConfig[] = TOUR_CHAPTER_BODIES.map((body) => {
+  const entry = requireTourIndexEntry(body.bab);
+  return {
+    ...body,
+    targetTime: entry.waktu,
+    title: entry.judul,
+    moduleIds: entry.modul,
+  };
+});
 
 export const TOUR_CHAPTER_CAUSE_EFFECT: Record<number, TourCauseEffect> = {
   1: {
@@ -763,71 +727,18 @@ export function getTourChapter(bab: number): TourChapterConfig | undefined {
   return TOUR_CHAPTERS.find((c) => c.bab === bab);
 }
 
-export function formatFactValue(
-  key: string,
-  value: string | number | boolean | string[],
-  hintFormat?: "number" | "idr" | "pct" | "text"
-): string {
-  if (Array.isArray(value)) {
-    return value.join(", ");
-  }
-  if (typeof value === "boolean") {
-    return value ? "Ya" : "Tidak";
-  }
-  if (typeof value === "number") {
-    if (hintFormat === "idr" || key.toLowerCase().includes("cashidr")) {
-      return `Rp ${value.toLocaleString("id-ID")}`;
-    }
-    if (hintFormat === "pct") {
-      return `${value.toLocaleString("id-ID")}%`;
-    }
-    return value.toLocaleString("id-ID");
-  }
-  return value;
-}
-
 /**
  * Merender templat narasi dari facts.ts (AGENTS.md §4.5 — Satu Dunia, Satu Angka).
  * ATURAN MUTLAK:
  * - Placeholder yang nilainya tidak tersedia, undefined, NaN, atau string kosong
  *   TIDAK BOLEH tampil sebagai 0, NaN, undefined, atau "..."; seluruh baris ditahan.
+ * Sejak N19-1 mesin penahanannya satu: `fillLines` pada `narration.ts`.
  */
 export function renderNarrativeLines(
   templates: readonly string[],
-  facts: Record<string, string | number | boolean | string[]>
+  facts: TourFacts
 ): string[] {
-  const placeholderRegex = /\{\{([a-zA-Z0-9_.-]+)\}\}/g;
-  const output: string[] = [];
-
-  for (const tpl of templates) {
-    let missingAny = false;
-    const rendered = tpl.replace(placeholderRegex, (_match, rawKey: string) => {
-      const val = facts[rawKey];
-      if (val === undefined || val === null) {
-        missingAny = true;
-        return "";
-      }
-      if (typeof val === "number" && (Number.isNaN(val) || !Number.isFinite(val))) {
-        missingAny = true;
-        return "";
-      }
-      if (typeof val === "string" && (val.trim().length === 0 || val.trim() === "...")) {
-        missingAny = true;
-        return "";
-      }
-      if (Array.isArray(val) && val.length === 0) {
-        missingAny = true;
-        return "";
-      }
-      return formatFactValue(rawKey, val);
-    });
-
-    if (!missingAny && rendered.trim().length > 0) {
-      output.push(rendered);
-    }
-  }
-
-  return output;
+  return fillLines(templates, facts).lines;
 }
 
 /** Protokol pesan postMessage antara Stage.tsx (parent) dan TourStageBridge (iframe) */

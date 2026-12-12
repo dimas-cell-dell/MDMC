@@ -51,6 +51,7 @@ import {
 import { AnimatedCounter } from "@/components/animations/AnimatedCounter";
 import { useTourNarrator } from "@/hooks/useTourNarrator";
 import { getTourNarration } from "@/lib/tour/narrationScripts";
+import { TOUR_RINGKASAN } from "@/lib/tour/index";
 import { NARRATOR_RATE_OPTIONS, type NarratorRate } from "@/lib/tour/narrator";
 import { Constellation } from "./Constellation";
 import { Stage, type StageStepSettledInfo } from "./Stage";
@@ -300,7 +301,7 @@ export function Player({
       setSettledStepKey("");
 
       const targetChapter = getTourChapter(nextBab) ?? TOUR_CHAPTERS[0]!;
-      const targetTime = nextView === "summary" ? "22:00" : targetChapter.targetTime;
+      const targetTime = nextView === "summary" ? TOUR_RINGKASAN.waktu : targetChapter.targetTime;
 
       try {
         if (forceReset) {
@@ -553,8 +554,8 @@ export function Player({
       type: "tour:state",
       view,
       bab: currentBab,
-      title: view === "summary" ? 'Ringkasan "Hari ini di MDMC DIY"' : chapter.title,
-      targetTime: view === "summary" ? "22:00" : chapter.targetTime,
+      title: view === "summary" ? TOUR_RINGKASAN.judul : chapter.title,
+      targetTime: view === "summary" ? TOUR_RINGKASAN.waktu : chapter.targetTime,
       worldTime,
       hhmm: formatHhmm(worldTime),
       roleId: activeStep.roleId,
@@ -961,17 +962,17 @@ export function Player({
             className="shrink-0 rounded-md bg-gradient-to-r from-[#10B981] to-[#06B6D4] px-2 py-0.5 font-mono text-[10.5px] font-black text-slate-950"
           >
             {view === "summary"
-              ? "RINGKASAN · 22:00"
+              ? `RINGKASAN · ${TOUR_RINGKASAN.waktu}`
               : `BAB ${chapter.bab} / 20`}
           </span>
           <h1
             key={`${view}-${chapter.bab}`}
             data-testid="tour-chapter-title"
             className="truncate text-xs font-extrabold text-white transition-all duration-300 ease-out animate-mdis-fade-up"
-            title={view === "summary" ? 'Ringkasan "Hari ini di MDMC DIY"' : chapter.title}
+            title={view === "summary" ? TOUR_RINGKASAN.judul : chapter.title}
           >
             {view === "summary"
-              ? 'Ringkasan "Hari ini di MDMC DIY"'
+              ? TOUR_RINGKASAN.judul
               : chapter.title}
           </h1>
           <span

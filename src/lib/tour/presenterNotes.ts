@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { formatWaktuTitik, getTourIndexEntry } from "./index";
 
 export interface PresenterChapterNote {
   bab: number;
@@ -92,10 +93,13 @@ export function parsePresenterNotesMarkdown(raw: string): PresenterNotesDocument
     const peran = cleanMarkdown(metaMatch?.[1] ?? "");
     const layar = cleanMarkdown(metaMatch?.[2] ?? "");
 
+    // Judul dan jam bab berasal dari indeks tunggal (N19-1); heading markdown hanya cadangan.
+    const indexEntry = getTourIndexEntry(bab);
+
     chapters.push({
       bab,
-      timeLabel,
-      title: chTitle,
+      timeLabel: indexEntry ? formatWaktuTitik(indexEntry.waktu) : timeLabel,
+      title: indexEntry ? indexEntry.judul : chTitle,
       peran,
       layar,
       katakan: extractField(body, "Katakan"),

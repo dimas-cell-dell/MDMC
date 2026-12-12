@@ -17,7 +17,11 @@ import {
   formatFactValue,
   type PresenterChannelMessage,
 } from "@/lib/tour/chapters";
+import { requireTourIndexEntry } from "@/lib/tour/index";
 import type { PresenterNotesDocument } from "@/lib/tour/presenterNotes";
+
+/** Keadaan awal sebelum Player menyiarkan status: bab 1 dari indeks tunggal tur (N19-1). */
+const BAB_PERTAMA = requireTourIndexEntry(1);
 
 export interface NotesProps {
   initialNotes: PresenterNotesDocument;
@@ -46,9 +50,9 @@ export function Notes({ initialNotes }: NotesProps) {
     connected: false,
     view: "chapter",
     bab: 1,
-    title: initialNotes.chapters[0]?.title ?? "Hujan lebat di lereng Merapi",
-    targetTime: "05:30",
-    hhmm: "05:30",
+    title: initialNotes.chapters[0]?.title ?? BAB_PERTAMA.judul,
+    targetTime: BAB_PERTAMA.waktu,
+    hhmm: BAB_PERTAMA.waktu,
     roleId: "operator_diy",
     playing: false,
     speed: 1,

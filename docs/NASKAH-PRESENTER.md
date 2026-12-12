@@ -95,7 +95,7 @@ Format setiap bab: **Katakan** (naskah lisan), **Tunjukkan** (elemen yang disoro
 - **Tunjukkan:** Tabel kriteria, rasio kecukupan daerah, `<DasarAturan />`, dan draf SK Poskorda berwatermark `DRAF · SIMULASI`.
 - **Pesan Kunci:** Penentuan skala objektif dan langsung menghasilkan dokumen administratif siap tanda tangan.
 
-### Bab 11 · 10.00 — Unit terdekat bergerak (QRD)
+### Bab 11 · 10.00 — Unit terdekat bergerak
 - **Peran:** `operator_sleman` · **Layar:** QRD
 - **Katakan:** "Mesin **Quick Response Dispatch** menghitung unit Muhammadiyah terdekat—MDMC, RS PKU, AUM, dan ortom—berdasarkan jarak dan estimasi waktu tempuh dalam hitungan detik. Panel *Mengapa unit ini?* menjelaskan alasannya, lalu draf **Surat Tugas** relawan langsung terbit."
 - **Tunjukkan:** Daftar unit terurut waktu tempuh, panel *"Mengapa unit ini?"*, dan draf Surat Tugas.

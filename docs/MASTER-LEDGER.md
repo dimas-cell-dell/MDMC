@@ -7,7 +7,7 @@
 
 ## Kartu Aktif
 
-**`N19-1`** — Track A (Tur 20 Bab setara GAMADA). Lampiran terikat: `prompt_fase_n19_tur_20_bab_gaya_gamada_satu_daerah.md` (L1).
+**`N19-2`** — Track A (Tur 20 Bab setara GAMADA): pembuka sinematik, poster bab dingin, laci aksesibel, mode poster terdegradasi. Lampiran terikat: `prompt_fase_n19_tur_20_bab_gaya_gamada_satu_daerah.md` (L1, G1–G3, G19, G20).
 
 ---
 
@@ -67,9 +67,9 @@ Status: `BELUM` · `SEDANG` · `SELESAI` · `DITUNDA`. Kolom *Unit*/*E2E* = tota
 
 | Kartu | Status | Commit | Unit lulus | E2E lulus | Sidik jejak | Catatan / Deviasi |
 |---|---|---|---|---|---|---|
-| `M-0` Orientasi, baseline, buku besar | SELESAI | (lihat `git log`: `chore(m-0)`) | 235 | 36 | =B | Baseline merah (2 akar masalah) diperbaiki; lihat `DEVIATIONS.md`. |
+| `M-0` Orientasi, baseline, buku besar | SELESAI | `c83e654` | 235 | 36 | =B | Baseline merah (2 akar masalah) diperbaiki; lihat `DEVIATIONS.md`. |
 | **Track A — Tur 20 Bab (L1)** | | | | | | |
-| `N19-1` Audit, spesifikasi 20 bab, indeks tunggal | BELUM | | | | | |
+| `N19-1` Audit, spesifikasi 20 bab, indeks tunggal | SELESAI | (lihat `git log`: `feat(n19-1)`) | 265 | 36 (tidak dijalankan ulang; kartu V1) | =B | `TOUR_INDEX` + `narration.ts` (`hasFacts`/`fillText`/`renderNarasi`) + `audit:tour` (26 selector, 0 hilang). Dua salinan judul ganda ditemukan & dihapus (`Notes.tsx`, PDF). Lihat `DEVIATIONS.md` N19-1. |
 | `N19-2` Pembuka, poster bab, pemilih bab | BELUM | | | | | |
 | `N19-3` Pemutar 38/62, bottom sheet, kontrol, progres | BELUM | | | | | |
 | `N19-4` Narasi berfakta, suara/subtitel, DSL, Jejak Data | BELUM | | | | | |

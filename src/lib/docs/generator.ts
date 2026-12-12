@@ -32,6 +32,7 @@ import { generateSitrepDraft } from "@/lib/engines/sitrep";
 import { computeScenarioImpactsAt } from "@/lib/world/scenario";
 import { getTourSummary, getWorldOperationalFacts } from "@/lib/world/facts";
 import { isoToHhmm } from "@/lib/time";
+import { tourChronologyLines } from "@/lib/tour/index";
 
 export const DOC_WATERMARK = "DRAF · SIMULASI" as const;
 
@@ -1352,18 +1353,8 @@ export async function generateRingkasanHariTwoPagePdf(
     gapAfter: 5,
   });
 
-  const chronologyLines = [
-    "05:30 Bab 1 Hujan lereng Merapi -> 05:50 Bab 2 Siaga Internal MDMC (Sleman Oranye, Bantul Kuning)",
-    "06:05 Bab 3 Pustaka Aturan & Koordinasi PP->DIY -> 06:20 Bab 4 Instruksi PWM->PDM->PCM->PRM",
-    "06:51 Bab 5 Eskalasi tanda terima >= 30 mnt -> 08:10 Bab 6 Lahar Kali Gendol/Boyong & Laporan Lapangan",
-    "08:30 Bab 7 Asesmen I-X (Bag. VIII AUM) & Lapor Naik -> 09:00 Bab 8 Estimasi Dampak Sleman (±20%)",
-    "09:15 Bab 9 Kebutuhan 7 Bencana (10 Kompetensi, 4 SPM, Fasilitas) -> 09:30 Bab 10 Kelas C & Poskorda",
-    "10:00 Bab 11 QRD unit terdekat <= 5 dtk -> 10:40 Bab 12 Klarifikasi Hoaks Merapi Data-Informasi",
-    "11:30 Bab 13 Posyan di AUM aman (<= 2 kalurahan, psikososial 8-20) -> 13:00 Bab 14 Banjir Opak Bantul",
-    "13:20 Bab 15 Kelas B PWM DIY, Poskorwil, & Asistensi PP -> 14:00 Bab 16 Relawan Lintas PDM/Ortom (3 syarat)",
-    "15:00 Bab 17 Lazismu OMOR & Laporan Publik Harian -> 16:30 Bab 18 Suara Warga MEAL & Fikih Kebencanaan",
-    "19:00 Bab 19 Rapat Harian & SITREP #1 A-L/WA -> 21:30 Bab 20 Gempa M5,9 Bantul & Mode Sinyal Putus (Radio)",
-  ];
+  // Judul dan jam bab dari indeks tunggal tur (N19-1) agar PDF tak punya judul ganda.
+  const chronologyLines = tourChronologyLines();
   for (const row of chronologyLines) {
     y2 = drawParagraph(page2, y2, `- ${row}`, { size: 8.5, indent: 4, gapAfter: 2.5 });
   }

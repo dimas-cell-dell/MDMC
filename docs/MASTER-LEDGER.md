@@ -1,0 +1,98 @@
+# MASTER-LEDGER — Buku Besar Master Run N19–N24
+
+> Memori resmi **Master Run** (`prompt_master_n19_n24_eksekusi_berkelanjutan.md`). Diperbarui **setelah setiap kartu**.
+> Saat memulai atau melanjutkan sesi (`lanjut`): baca `AGENTS.md` → `PROGRESS.md` → berkas ini → lampiran track aktif, lalu mulai dari **kartu pertama yang bukan `SELESAI`/`DITUNDA`**.
+
+---
+
+## Kartu Aktif
+
+**`N19-1`** — Track A (Tur 20 Bab setara GAMADA). Lampiran terikat: `prompt_fase_n19_tur_20_bab_gaya_gamada_satu_daerah.md` (L1).
+
+---
+
+## Baseline (diukur nyata pada 2026-12-12, sebelum kartu `N19-1`)
+
+| Metrik | Nilai |
+|---|---|
+| `check:static` | 0 pelanggaran determinisme & pagar Windows |
+| Tes unit | **51 file / 233 tes lulus** (+1 file / 2 tes penjaga sidik jejak `m0-fingerprint-baseline.test.ts` di `M-0` ⇒ **52 file / 235 tes**) |
+| Tes E2E Playwright | **15 berkas / 36 tes lulus** (4,1 menit) |
+| `npm.cmd run verify` | **exit 0**, total 5,81 menit |
+| Build (`next build`) | 65 halaman statis dibuat; sukses |
+| JS awal beranda (First Load JS) | `/` = **583 kB** (rute 32,5 kB) · `/tur` = **588 kB** (rute 161 B) · `/tur/notes` = 116 kB · bersama semua rute = 103 kB |
+| Sidik jejak dunia (`seed=2026`, `22:00`) | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` (**39 event**), dijaga `tests/unit/m0-fingerprint-baseline.test.ts` |
+| Durasi total tur pada 1× | **belum terukur** — tur lama berjalan dengan dwell 4 dtk/langkah atau menunggu narasi suara; anggaran 7–10 menit (D4) dicetak oleh tes unit baru di `N19-3` |
+| Commit baseline pohon kerja (N12–N18) | `72eb789` |
+
+### Cara menjalankan verifikasi (terisolasi dari server pengguna)
+
+Server `next start` milik pengguna dapat berjalan di port 3000 dan mengunci `data/mdis.db`. Agen **tidak** menghentikannya; verifikasi memakai berkas DB dan port terpisah:
+
+```powershell
+$env:MDIS_DB_URL='file:./data/verify.db'; $env:MDIS_E2E_PORT='3101'; npm.cmd run db:reset
+$env:MDIS_DB_URL='file:./data/verify.db'; $env:MDIS_E2E_PORT='3101'; npm.cmd run verify
+```
+
+Tingkat verifikasi (`§4.3`): **V1** = tes baru + `check:static` + seluruh `test:unit` (termasuk penjaga sidik jejak); **V2** = V1 + Playwright terarah + `no-dead-buttons.spec.ts`; **V3** = `verify` penuh di titik periksa akhir track.
+
+---
+
+## Keputusan Default yang Diambil (`§11`)
+
+| Kode | Keputusan |
+|---|---|
+| D1 | Ringkasan tur = **layar penutup setelah Bab 20**; 20 bab isi tetap (terkunci `AGENTS.md` §4.10 & tes). |
+| D2 | Ambang usia berita aktif 72 jam (dapat dikonfigurasi). |
+| D3 | Target filter berita: presisi ≥ 0,95; recall ≥ 0,85; 0 *false positive* kategori bukan-bencana-alam/metafora/seremonial. |
+| D4 | Durasi tur pada 1×: 7–10 menit; pangkas `wait`, bukan isi. |
+| D5 | Penyimpanan produksi: `opsDb` `libsql://` bila env ada; selain itu file lokal + spanduk "Penyimpanan sementara" di Vercel. |
+| D6 | Notifikasi: kotak keluar + Web Push; Telegram/WhatsApp opsional via env; default `DRY_RUN`; hanya dengan persetujuan penerima. |
+| D7 | Kedaluwarsa registri sumber daya 72 jam → kembali `unknown`. |
+| D8 | LLM tidak wajib; mesin aturan deterministik jalur utama; adaptor LLM opsional default mati. |
+| D9 | Sumber yang tak terbukti dapat diakses tanpa API key → `tidak_tersedia` (jangan mengarang URL/data). |
+| D10 | Dependensi baru hanya JS murni bila benar-benar perlu; dicatat di `DEVIATIONS.md`; dilarang native. |
+| D11 | Kartu gagal 3 putaran akar-masalah → versi minimal aman + `DITUNDA` + catatan. |
+| D12 | Bahasa UI Indonesia; tidak menambah EN. |
+
+### Keputusan tambahan Master Run (dicatat saat eksekusi)
+
+- **E1 (`M-0`)** Verifikasi agen memakai port `3101` dan `data/verify.db` (lihat atas) agar tidak mengganggu server pengguna di port 3000. Detail: `docs/DEVIATIONS.md` → "Master Run N19–N24 — Kartu `M-0`".
+
+---
+
+## Daftar Kartu
+
+Status: `BELUM` · `SEDANG` · `SELESAI` · `DITUNDA`. Kolom *Unit*/*E2E* = total tes lulus **pada akhir kartu**. Sidik jejak "=B" berarti identik dengan baseline.
+
+| Kartu | Status | Commit | Unit lulus | E2E lulus | Sidik jejak | Catatan / Deviasi |
+|---|---|---|---|---|---|---|
+| `M-0` Orientasi, baseline, buku besar | SELESAI | (lihat `git log`: `chore(m-0)`) | 235 | 36 | =B | Baseline merah (2 akar masalah) diperbaiki; lihat `DEVIATIONS.md`. |
+| **Track A — Tur 20 Bab (L1)** | | | | | | |
+| `N19-1` Audit, spesifikasi 20 bab, indeks tunggal | BELUM | | | | | |
+| `N19-2` Pembuka, poster bab, pemilih bab | BELUM | | | | | |
+| `N19-3` Pemutar 38/62, bottom sheet, kontrol, progres | BELUM | | | | | |
+| `N19-4` Narasi berfakta, suara/subtitel, DSL, Jejak Data | BELUM | | | | | |
+| `N19-5` Ambil alih/resume, presenter, konstelasi, ringkasan | BELUM | | | | | |
+| `N19-6` Regresi penuh track A (titik periksa) | BELUM | | | | | |
+| **Track B — Berita Akurat & Sumber Kaya (L2)** | | | | | | |
+| `N20-1` … `N20-6` | BELUM | | | | | Diperinci saat track dimulai. |
+| **Track C — Kesiapan Produksi (L3)** | | | | | | |
+| `N21-1` … `N21-6` | BELUM | | | | | Diperinci saat track dimulai. |
+| **Track D — Hidrologi, Pascabencana, Latihan, Uji Pengguna (L4)** | | | | | | |
+| `N22-1` … `N22-5` | BELUM | | | | | Diperinci saat track dimulai. |
+| **Track E — Adopsi Fitur Satu Daerah** | | | | | | |
+| `N23-1` Briefing pagi & Tanya Data (`/briefing`) | BELUM | | | | | |
+| `N23-2` Rapat → Notulen & Koordinasi (`/rapat`) | BELUM | | | | | |
+| `N23-3` Laporan Warga suara & foto (`/laporan-warga`) | BELUM | | | | | |
+| `N23-4` Palet perintah, misi terpandu, cerita modul (`/bantuan`) | BELUM | | | | | |
+| **Track F — Integrasi & Penutupan** | | | | | | |
+| `N24-1` Uji "Hari Penuh" & tinjauan `DITUNDA` | BELUM | | | | | |
+| `N24-2` Audit mutu (keamanan, a11y, performa, luring, privasi) | BELUM | | | | | |
+| `N24-3` Dokumentasi akhir, regresi penuh, laporan | BELUM | | | | | |
+
+---
+
+## Catatan Titik Periksa Track
+
+*(diisi di akhir setiap track: hasil V3, jumlah tes, sidik jejak, durasi tur)*

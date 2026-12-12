@@ -26,6 +26,8 @@ Jika pengguna mengetik pesan singkat **`lanjut`**, **`lanjut,`**, **`Lanjut`**, 
    - Tutup laporan dengan ringkasan hasil verifikasi nyata (jumlah tes lulus, status build, dan nilai metrik wajib) serta kalimat penutup:
      > *"Sesi [N] selesai dan `PROGRESS.md` sudah diperbarui. Silakan buka **Chat Baru** lalu ketik **`lanjut`** untuk memulai Sesi [N+1]."*
 
+**Pengecualian Master Run:** selama `docs/MASTER-LEDGER.md` memuat kartu belum selesai dan pemilik proyek telah menyetujui `prompt_master_n19_n24_eksekusi_berkelanjutan.md`, agen melanjutkan ke kartu berikutnya tanpa berhenti di gerbang ⛔; seluruh aturan lain tetap berlaku.
+
 ---
 
 ## 2. Lingkungan Kerja & Pagar Teknis Windows (PowerShell)

@@ -14,7 +14,7 @@
 |---|---|
 | **Status Proyek** | `FASE N18 SELESAI 100% — Sesi 1–9 + Fase R-UX + N12–N18 Lulus Penuh (Persistensi Live, 4 Sumber Otoritas, Upgrade Peta Radar, & Direktori Bencana)` |
 | **Sesi Terakhir Selesai** | `Fase N18 Selesai Penuh (N18-1: Persistensi live_incidents & live_incident_timeline, 4 Sumber Otoritas BNPB/PVMBG/VAAC/ShakeMap, & API ISPU · N18-2: Clustering Nasional, Search Lokal Luring + FlyTo, Filter Periode, Layer VAAC, Panel ISPU Mutually Exclusive, Cek Jarak GPS, & ShakeMap Drawer · N18-3: Halaman /kejadian, /kejadian/[id], /gunung-api, /sumber-data, 3 API Live Baru, Dropdown Direktori Navbar, & ShakeMap /dampak · N18-4: 3 Tes E2E n18-directory-and-radar.spec.ts + Audit 21 Rute 0 Tombol Mati + npm.cmd run verify Lulus 100%)` |
-| **Sesi Berikutnya (Aktif)** | **`SELESAI — Seluruh Fase Sesi 1–9 + R-UX + N12–N18 Lulus 100% (Siap Demo Pimpinan MDMC PP & Pilot DIY)`** |
+| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (baca seksi "Master Run N19–N24" di bawah). Fase Sesi 1–9 + R-UX + N12–N18 tetap lulus 100%.`** |
 | **Commit Terakhir** | `PENDING-GIT` *(git CLI belum terpasang di host Windows; lihat `docs/DEVIATIONS.md` — target pesan `N18-3`: `feat(n18-3): add /kejadian directory, /kejadian/[id] timeline, /gunung-api, and /sumber-data pages` · `N18-4`: `feat(n18-4): e2e verification for Phase N18 directory, radar upgrades, and progress update`)* |
 | **Sidik Jejak Dunia (`seed=2026`, `22:00`)** | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` *(39 event, identik secara byte pasca Fase N18 penuh)* |
 | **Total Tes Unit Lulus** | `233` *(51 file uji — termasuk 6 tes `n18-sources-and-persistence.test.ts`, 3 tes `n18-map-search-and-gps.test.ts`, & 5 tes `n18-directory-pages.test.ts`)* |
@@ -273,6 +273,26 @@
 - [x] **`N18-5 (Hotfix UX Peta & Feed Live)`** Upgrade Pin Teardrop Taktis Berikon (Nasional & DIY), Responsivitas Hover/Klik Penuh (Pin, Klaster, Gunung Api, Poligon VAAC), Koneksi Endpoint Live Resmi **Darwin VAAC BoM** (`POST /aviation/php/process.php` → kerucut prediksi abu `+6h/+12h/+18h` + arah angin `MOV` + kartu drawer VAAC) & **PVMBG MAGMA ESDM** (`GET /v1/gunung-api/tingkat-aktivitas` → 27 pin gunung api aktif Level II–IV di peta), serta Penyederhanaan Panel Layer & Pil Periode Mengambang (`LIVE / 6J / 24J / 7H / 30H`)
   - **Verifikasi Wajib:** `npm.cmd run verify` keluar dengan kode `0` (`check:static` 0 pelanggaran + `51` file / `233` tes unit lulus + `next build` `91` rute sukses + `15` berkas / `36` tes E2E Playwright lulus + `dead=0` dari `451` tombol di `21` rute + `fingerprint` identik `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920`) + verifikasi langsung `http://localhost:3000/api/v1/live/incidents?refresh=1` (`vaac_status=live`, `3` buletin aktif Semeru/Ibu/Dukono lengkap `+6h/+12h/+18h`, `pvmbg_status=live`, `27` gunung api aktif Level II–III).
   - **Commit:** `PENDING-GIT` *(target: `fix(n18-5): tactical teardrop hazard pins, live Darwin VAAC ash plumes +6h/+12h/+18h, PVMBG volcano markers, and floating period bar`)*
+
+---
+
+## Master Run N19–N24 — Tur GAMADA · Berita Akurat · Produksi · Hidrologi/Pascabencana · Satu Daerah → MDMC · Integrasi
+
+> Spesifikasi: `prompt_master_n19_n24_eksekusi_berkelanjutan.md` (+ lampiran L1–L4). Memori operasional: **`docs/MASTER-LEDGER.md`** (sumber kebenaran status kartu; bagian ini disalin ringkas agar protokol `lanjut` standar tetap bekerja). Pengecualian gerbang ⛔ berlaku (`AGENTS.md` §1).
+> **Baseline (2026-12-12):** `check:static` 0 pelanggaran · `233` tes unit (+2 penjaga sidik jejak) · `36` tes E2E · `verify` exit 0 (5,81 mnt) · sidik jejak `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` (39 event) · JS awal `/` 583 kB · commit baseline `72eb789`.
+
+- [x] **`M-0`** Orientasi, baseline terverifikasi, buku besar, pengecualian gerbang
+- [ ] **`N19-1`** Audit tur GAMADA, spesifikasi 20 bab, indeks tunggal
+- [ ] **`N19-2`** Pembuka sinematik, poster bab, laci bab, mode poster terdegradasi
+- [ ] **`N19-3`** Pemutar 38/62, bottom sheet ponsel, kontrol, progres 20 segmen
+- [ ] **`N19-4`** Narasi berfakta 20 bab, suara/subtitel, DSL langkah, Jejak Data
+- [ ] **`N19-5`** Ambil alih/resume, presenter, konstelasi, ringkasan penutup
+- [ ] **`N19-6`** Regresi penuh Track A (titik periksa)
+- [ ] **`N20-1`…`N20-6`** Track B — berita akurat & sumber kaya (L2)
+- [ ] **`N21-1`…`N21-6`** Track C — kesiapan produksi (L3)
+- [ ] **`N22-1`…`N22-5`** Track D — hidrologi, pascabencana, latihan, uji pengguna (L4)
+- [ ] **`N23-1`** Briefing pagi Ketua MDMC & Tanya Data · [ ] **`N23-2`** Rapat → Notulen · [ ] **`N23-3`** Laporan Warga · [ ] **`N23-4`** Palet perintah & misi terpandu
+- [ ] **`N24-1`** Uji "Hari Penuh" · [ ] **`N24-2`** Audit mutu · [ ] **`N24-3`** Dokumentasi akhir & regresi penuh
 
 ---
 

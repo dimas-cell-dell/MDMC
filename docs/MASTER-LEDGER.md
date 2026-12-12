@@ -7,7 +7,7 @@
 
 ## Kartu Aktif
 
-**`N19-3`** — Track A (Tur 20 Bab setara GAMADA): pemutar dua kolom 38/62, bottom sheet ponsel, kontrol & pintasan (perbaikan `Ctrl/Alt/Meta` dan Spasi pada tombol), progres 20 segmen `progressbar`, jam besar, `aria-live`, anggaran durasi. Lampiran terikat: `prompt_fase_n19_tur_20_bab_gaya_gamada_satu_daerah.md` (L1, kartu `N19-3`).
+**`N19-4`** — Track A (Tur 20 Bab setara GAMADA): narasi berfakta 20 bab (`body ≤ 60 kata`, `happened[]`, `caps[]`), DSL langkah bertipe dengan `fb`, satu sumber teks untuk tampil/TTS/subtitel, kontrol Suara/Volume/Subtitel, benang cerita + Jejak Data (Bab 19), kait uji (`doneLog/fillsLog/fallbackLog/state/summary()`), `audit:tour` 0 kait hilang, serta penyelarasan waktu nyata bab dengan anggaran durasi. Lampiran terikat: `prompt_fase_n19_tur_20_bab_gaya_gamada_satu_daerah.md` (L1, kartu `N19-4`).
 
 ---
 
@@ -22,7 +22,7 @@
 | Build (`next build`) | 65 halaman statis dibuat; sukses |
 | JS awal beranda (First Load JS) | `/` = **583 kB** (rute 32,5 kB) · `/tur` = **588 kB** (rute 161 B) · `/tur/notes` = 116 kB · bersama semua rute = 103 kB |
 | Sidik jejak dunia (`seed=2026`, `22:00`) | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` (**39 event**), dijaga `tests/unit/m0-fingerprint-baseline.test.ts` |
-| Durasi total tur pada 1× | **belum terukur** — tur lama berjalan dengan dwell 4 dtk/langkah atau menunggu narasi suara; anggaran 7–10 menit (D4) dicetak oleh tes unit baru di `N19-3` |
+| Durasi total tur pada 1× | **belum terukur** — tur lama berjalan dengan dwell 4 dtk/langkah atau menunggu narasi suara; anggaran 7–10 menit (D4) dicetak oleh tes unit baru di `N19-3` → **terukur di `N19-3`: 516 dtk (8 mnt 36 dtk)** dari anggaran `durasi.ts`; durasi nyata (jam virtual) disejajarkan di `N19-4` dan diukur ulang di `N19-6` |
 | Commit baseline pohon kerja (N12–N18) | `72eb789` |
 
 ### Cara menjalankan verifikasi (terisolasi dari server pengguna)
@@ -73,8 +73,8 @@ Status: `BELUM` · `SEDANG` · `SELESAI` · `DITUNDA`. Kolom *Unit*/*E2E* = tota
 | `M-0` Orientasi, baseline, buku besar | SELESAI | `c83e654` | 235 | 36 | =B | Baseline merah (2 akar masalah) diperbaiki; lihat `DEVIATIONS.md`. |
 | **Track A — Tur 20 Bab (L1)** | | | | | | |
 | `N19-1` Audit, spesifikasi 20 bab, indeks tunggal | SELESAI | `2b7539f` | 265 | 36 (tidak dijalankan ulang; kartu V1) | =B | `TOUR_INDEX` + `narration.ts` (`hasFacts`/`fillText`/`renderNarasi`) + `audit:tour` (26 selector, 0 hilang). Dua salinan judul ganda ditemukan & dihapus (`Notes.tsx`, PDF). Lihat `DEVIATIONS.md` N19-1. |
-| `N19-2` Pembuka, poster bab, pemilih bab | SELESAI | (lihat `git log`: `feat(n19-2)`) | 318 | 32 terarah lulus (11 baru + 21 terdampak: `no-dead-buttons` 23 rute/555 tombol/0 mati, `radar-ux`, `n15`, `n16`, `tur-*`); total suite kini 16 berkas / 47 tes | =B | `TourEntry` (pembuka/poster/pemutar malas), `ChapterDrawer` dialog aksesibel, `DegradedStage`, bendera URL `tourFlags`. First Load JS `/tur` **589,7 → 135,5 kB**; beranda +0,7 kB (peta chunk runtime). `/tur/21` kini → `/tur`. Lihat `DEVIATIONS.md` N19-2 (12 butir). |
-| `N19-3` Pemutar 38/62, bottom sheet, kontrol, progres | BELUM | | | | | |
+| `N19-2` Pembuka, poster bab, pemilih bab | SELESAI | `66c1ba3` | 318 | 32 terarah lulus (11 baru + 21 terdampak: `no-dead-buttons` 23 rute/555 tombol/0 mati, `radar-ux`, `n15`, `n16`, `tur-*`); total suite kini 16 berkas / 47 tes | =B | `TourEntry` (pembuka/poster/pemutar malas), `ChapterDrawer` dialog aksesibel, `DegradedStage`, bendera URL `tourFlags`. First Load JS `/tur` **589,7 → 135,5 kB**; beranda +0,7 kB (peta chunk runtime). `/tur/21` kini → `/tur`. Lihat `DEVIATIONS.md` N19-2 (12 butir). |
+| `N19-3` Pemutar 38/62, bottom sheet, kontrol, progres | SELESAI | (lihat `git log`: `feat(n19-3)`) | 369 (65 berkas; +7 berkas/+51 tes) | 41 terarah lulus (9 baru `n19-player-responsif` + 32 terdampak: `n19-tour-gamada`, `n15`, `n16`, `tur-*`, `radar-ux`, `no-dead-buttons` 24 rute/550 tombol/0 mati); total suite kini 17 berkas / 56 tes | =B | `Player` 3 tata letak (38/62, tablet, ponsel + `BottomSheet`), `BigClock`, progres 20 segmen `progressbar`, `resolveTourShortcut`, `playbackRegistry` (jeda ⇒ 0 sumber daya), `aria-live`. Anggaran durasi tercetak: **516 dtk (8 mnt 36 dtk) → "Mulai tur (±9 menit)"**. Beranda 585,4 kB (netral vs N19-2). `tur-lompat-bab` langkah 4 ditambah tunggu `tour-spotlight-box` (jam bab kini dipasang lebih dulu, G11). INP diukur di `N19-6`. Lihat `DEVIATIONS.md` N19-3 (17 butir). |
 | `N19-4` Narasi berfakta, suara/subtitel, DSL, Jejak Data | BELUM | | | | | |
 | `N19-5` Ambil alih/resume, presenter, konstelasi, ringkasan | BELUM | | | | | |
 | `N19-6` Regresi penuh track A (titik periksa) | BELUM | | | | | |

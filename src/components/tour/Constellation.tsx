@@ -6,6 +6,7 @@ import {
   TOUR_CONSTELLATION_EDGES,
   TOUR_MODULES_14,
 } from "@/lib/tour/chapters";
+import { constellationAnnouncement, litModuleIds } from "@/lib/tour/constellation";
 
 export interface ConstellationProps {
   currentBab: number;
@@ -25,14 +26,9 @@ export function Constellation({
     isSummary ? TOUR_MODULES_14.map((m) => m.id) : (activeChapter?.moduleIds ?? [])
   );
 
-  const litSet = new Set<string>();
-  for (const ch of TOUR_CHAPTERS) {
-    if (isSummary || ch.bab <= currentBab) {
-      for (const modId of ch.moduleIds) {
-        litSet.add(modId);
-      }
-    }
-  }
+  // Daftar menyala kumulatif satu-satunya (`lib/tour/constellation.ts`): dock, chip ponsel, dan
+  // padanan teks pembaca layar membaca angka yang sama (G9/G16).
+  const litSet = new Set<string>(litModuleIds(currentBab, isSummary));
 
   if (variant === "dock") {
     return (
@@ -45,6 +41,9 @@ export function Constellation({
           className="shrink-0 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-200"
         >
           {litSet.size} / {TOUR_MODULES_14.length} modul
+        </span>
+        <span data-testid="tour-constellation-sr" className="sr-only">
+          {constellationAnnouncement(litSet.size)}
         </span>
         <div className="flex items-center gap-1 overflow-x-auto">
           {TOUR_MODULES_14.map((mod) => {

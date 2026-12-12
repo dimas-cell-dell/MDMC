@@ -334,6 +334,41 @@ body {
   animation: none !important;
 }
 
+/*
+ * Pemutar Tur 20 Bab responsif (N19-3, G4/G7) — hanya `transform` yang berubah.
+ * Jarum BigClock berputar lewat transform; bottom sheet ponsel memakai tiga posisi CSS
+ * (`peek` ±120 px, `half` ≈ 50 dvh, `full`). `%` pada translateY = tinggi sheet itu sendiri,
+ * sehingga `calc(100% - X)` meninggalkan tepat X piksel terlihat.
+ */
+.mdis-clock-hand {
+  transform-box: view-box;
+  transform-origin: 60px 60px;
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-sheet {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.tour-sheet[data-snap="full"] {
+  transform: translateY(0);
+}
+
+.tour-sheet[data-snap="half"] {
+  transform: translateY(calc(100% - min(100%, max(216px, 50vh))));
+}
+
+.tour-sheet[data-snap="peek"] {
+  transform: translateY(calc(100% - 120px));
+}
+
+@supports (height: 100dvh) {
+  .tour-sheet[data-snap="half"] {
+    transform: translateY(calc(100% - min(100%, max(216px, 50dvh))));
+  }
+}
+
 /* Hormati preferensi pengurangan gerak pengguna (WCAG 2.1 AA) */
 @media (prefers-reduced-motion: reduce) {
   .mdis-opener-dot,
@@ -354,7 +389,9 @@ body {
   }
 
   .mdis-bento-card,
-  .mdis-stage-curtain {
+  .mdis-stage-curtain,
+  .mdis-clock-hand,
+  .tour-sheet {
     transition: none !important;
   }
 

@@ -95,7 +95,7 @@ export function DegradedStage({
             aria-disabled="true"
             aria-describedby="tour-takeover-reason"
             onClick={() => alasanRef.current?.focus()}
-            className="inline-flex min-h-8 cursor-not-allowed items-center gap-1 rounded-md bg-slate-700 px-2.5 py-1 text-[10.5px] font-bold text-slate-300"
+            className="inline-flex min-h-8 cursor-not-allowed items-center gap-1 rounded-md bg-slate-700 px-2.5 py-1 text-[10.5px] font-bold text-slate-300 max-sm:min-h-11 max-sm:px-3"
           >
             <Hand className="h-3 w-3" aria-hidden="true" />
             Ambil Alih Layar
@@ -103,7 +103,7 @@ export function DegradedStage({
           <Link
             href={step.route}
             data-testid="tour-open-full-route"
-            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10.5px] font-medium text-slate-200 hover:bg-slate-800"
+            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10.5px] font-medium text-slate-200 hover:bg-slate-800 max-sm:min-h-11 max-sm:px-3"
           >
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
             Buka modul penuh

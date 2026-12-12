@@ -28,6 +28,12 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
     simulasi: true,
   },
   {
+    path: "/tur/12?play=1",
+    name: "Tur 20 Bab — Pemutar (desktop)",
+    ready: "tour-player-root",
+    simulasi: true,
+  },
+  {
     path: "/tur/ringkasan",
     name: "Ringkasan Akhir Hari 22:00",
     ready: "tour-summary-panel",

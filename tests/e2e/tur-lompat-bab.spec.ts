@@ -59,6 +59,9 @@ test.describe("S-11 Lompat Bab Deterministik (/tur/14 -> /tur/1 & Sidik Jejak Id
     await page.keyboard.press("l");
     await page.getByTestId("drawer-bab-1").click();
     await expect(page.getByTestId("tour-world-clock")).toContainText("05:30");
+    // N19-3 (G11): label jam bab dipasang segera, sebelum dunia siap, sehingga jam bukan lagi tanda
+    // kesiapan. Panggung Bab 1 baru (sorotan terlihat) menandakan dunia sudah disiapkan ulang.
+    await expect(page.getByTestId("tour-spotlight-box")).toBeVisible();
     const fp1Second = (
       await page.getByTestId("tour-fingerprint").innerText()
     ).trim();

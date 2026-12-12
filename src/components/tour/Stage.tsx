@@ -326,7 +326,7 @@ export function Stage({
             type="button"
             data-testid="tour-takeover-btn"
             onClick={onToggleTakeover}
-            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[10.5px] font-bold transition ${
+            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[10.5px] font-bold transition max-sm:min-h-11 max-sm:px-3 ${
               takeover
                 ? "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
                 : "bg-amber-400 text-slate-950 hover:bg-amber-300"
@@ -348,7 +348,7 @@ export function Stage({
           <Link
             href={step.route}
             data-testid="tour-open-full-route"
-            className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10.5px] font-medium text-slate-200 hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10.5px] font-medium text-slate-200 hover:bg-slate-800 max-sm:min-h-11 max-sm:px-3"
           >
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
             Penuh
@@ -370,7 +370,7 @@ export function Stage({
             type="button"
             data-testid="tour-resume-btn"
             onClick={onToggleTakeover}
-            className="inline-flex items-center gap-1 rounded bg-slate-950 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-300 hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded bg-slate-950 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-300 hover:bg-slate-800 max-sm:min-h-11 max-sm:px-3"
           >
             <Sparkles className="h-3 w-3" aria-hidden="true" />
             Kembali ke Tur Otomatis

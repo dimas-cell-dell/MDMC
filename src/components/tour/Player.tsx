@@ -46,7 +46,13 @@ import {
 import { AnimatedCounter } from "@/components/animations/AnimatedCounter";
 import { useTourNarrator } from "@/hooks/useTourNarrator";
 import { getTourNarration } from "@/lib/tour/narrationScripts";
-import { TOUR_RINGKASAN, TOUR_TOTAL_BAB, isTourModulId, type TourModulId } from "@/lib/tour/index";
+import {
+  TOUR_JUDUL_UTAMA,
+  TOUR_RINGKASAN,
+  TOUR_TOTAL_BAB,
+  isTourModulId,
+  type TourModulId,
+} from "@/lib/tour/index";
 import { NARRATOR_RATE_OPTIONS, type NarratorRate } from "@/lib/tour/narrator";
 import { markSeen, readTourSession, writeTourSession } from "@/lib/tour/session";
 import {
@@ -56,16 +62,38 @@ import {
   tourAutoStart,
   tourDwellOverrideMs,
 } from "@/lib/tour/tourFlags";
+import { useChapterClock } from "@/hooks/useChapterClock";
+import { useTourLayout } from "@/hooks/useTourLayout";
+import { constellationAnnouncement, litModuleCount } from "@/lib/tour/constellation";
+import { TOUR_DURASI_BAB_DETIK } from "@/lib/tour/durasi";
+import {
+  SHEET_PEEK_PX,
+  defaultSnapForPlaying,
+  snapAfterEscape,
+  type SheetSnap,
+  type TourLayout,
+} from "@/lib/tour/layout";
+import {
+  playbackResourceCount,
+  playbackResourceKinds,
+  registerPlaybackResource,
+} from "@/lib/tour/playbackRegistry";
+import { chapterFillFraction, progressValueText } from "@/lib/tour/progress";
+import { describeShortcutTarget, resolveTourShortcut } from "@/lib/tour/shortcuts";
+import { BigClock } from "./BigClock";
+import { BottomSheet } from "./BottomSheet";
 import { ChapterDrawer } from "./ChapterDrawer";
+import { ChapterList } from "./ChapterList";
+import { ChapterProgress } from "./ChapterProgress";
 import { Constellation } from "./Constellation";
 import { DegradedStage } from "./DegradedStage";
+import { SheetPeekRow } from "./SheetPeekRow";
+import { SpeedGroup, type SpeedOption } from "./SpeedGroup";
 import { Stage, type StageStepSettledInfo } from "./Stage";
 import { Summary } from "./Summary";
 import { TourLiveGuard } from "./TourLiveGuard";
 import { useTourLiveGuard } from "./useTourLiveGuard";
 import { VolunteerMobileSplit } from "./VolunteerMobileSplit";
-
-type SpeedOption = 0.75 | 1 | 1.5;
 
 interface AuditEntry {
   id: number;
@@ -84,6 +112,13 @@ declare global {
       currentBab: number;
       view: "chapter" | "summary";
       fingerprint: string;
+      /** Tur sedang memutar (bukan jeda). */
+      playing: boolean;
+      layout: TourLayout;
+      sheetSnap: SheetSnap;
+      /** Pewaktu/loop/pendengar khusus-pemutaran yang masih hidup (G10: harus 0 saat jeda). */
+      readonly playbackResources: number;
+      readonly playbackKinds: string[];
     };
   }
 }
@@ -156,6 +191,16 @@ export function Player({
   const [narrationFinishedKey, setNarrationFinishedKey] = useState<string>("");
   const [seenBabs, setSeenBabs] = useState<number[]>([]);
 
+  // Tata letak responsif (G4): desktop 38/62, tablet strip narasi, ponsel bottom sheet 3 posisi.
+  const layout = useTourLayout();
+  const [sheetSnap, setSheetSnap] = useState<SheetSnap>(() =>
+    defaultSnapForPlaying(autoStart ?? tourAutoStart(flags))
+  );
+  // Pengumuman pembaca layar (G9): perubahan bab sekali, takarir paling banyak 1 per 5 detik.
+  const [chapterAnnouncement, setChapterAnnouncement] = useState<string>("");
+  const [captionAnnouncement, setCaptionAnnouncement] = useState<string>("");
+  const lastCaptionAtRef = useRef<number>(0);
+
   const drawerToggleRef = useRef<HTMLButtonElement | null>(null);
   const drawerOpenRef = useRef<boolean>(false);
   drawerOpenRef.current = drawerOpen;
@@ -203,9 +248,11 @@ export function Player({
   const degradeActive = degradeModulId !== null;
 
   const defaultMobileSplitConfig = TOUR_MOBILE_SPLIT_CHAPTERS[chapter.bab];
+  // Simulasi HP Relawan hanya untuk layar lebar; di ponsel sungguhan stage + bottom sheet sudah ringkas.
   const isMobileSplitActive =
     view === "chapter" &&
     !degradeActive &&
+    layout !== "phone" &&
     (mobileSplitOverride !== null
       ? mobileSplitOverride
       : Boolean(defaultMobileSplitConfig));
@@ -222,6 +269,36 @@ export function Player({
     () => getTourNarration(activeNarrationKey),
     [activeNarrationKey]
   );
+
+  // Jam virtual bab → isian segmen aktif (G6/G10). Jam hanya berjalan saat tur memutar DAN panggung
+  // siap, sehingga waktu muat modul tidak memakan waktu bab dan jeda membekukan progres.
+  const clockRate = flags.rate ?? speed;
+  const clockRunning =
+    playing &&
+    !takeover &&
+    !blackout &&
+    view === "chapter" &&
+    !preparing &&
+    preparedTargetKey === targetKey &&
+    settledStepKey === activeStepKey;
+  const chapterElapsedMs = useChapterClock({
+    running: clockRunning,
+    rate: clockRate,
+    resetKey: targetKey,
+  });
+  const babDurasiDetik = TOUR_DURASI_BAB_DETIK[currentBab] ?? 0;
+  const getChapterFraction = useCallback(
+    () => chapterFillFraction(chapterElapsedMs(), babDurasiDetik),
+    [chapterElapsedMs, babDurasiDetik]
+  );
+  // G11 (transisi → setClock → prepareThrough): label jam bab dipasang segera, sebelum dunia siap.
+  const displayHhmm =
+    view === "summary"
+      ? TOUR_RINGKASAN.waktu
+      : preparedTargetKey === targetKey
+        ? formatHhmm(worldTime)
+        : chapter.targetTime;
+  const litModules = litModuleCount(currentBab, view === "summary");
 
   // Tanda ✓ pada laci: sesi dibaca setelah dipasang; bab dihitung "sudah tampil" begitu dunianya siap.
   useEffect(() => {
@@ -401,8 +478,18 @@ export function Player({
       currentBab,
       view,
       fingerprint,
+      playing,
+      layout,
+      sheetSnap,
+      // Pengambil hidup: selalu membaca registri saat ini (bukan salinan saat render).
+      get playbackResources() {
+        return playbackResourceCount();
+      },
+      get playbackKinds() {
+        return playbackResourceKinds();
+      },
     };
-  }, [fallbacks, completedSteps, currentBab, view, fingerprint]);
+  }, [fallbacks, completedSteps, currentBab, view, fingerprint, playing, layout, sheetSnap]);
 
   const goToChapter = useCallback(
     (bab: number, opts: { reset?: boolean; keepPlaying?: boolean } = {}) => {
@@ -536,11 +623,15 @@ export function Player({
     const baseMs = shouldWaitVoice
       ? 650
       : dwellOverrideMs ?? (speed === 0.75 ? 6000 : speed === 1.5 ? 2200 : 4000);
+    const releaseTimer = registerPlaybackResource("autoplay-timer");
     const timer = setTimeout(() => {
       handleNext(true);
     }, baseMs);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      releaseTimer();
+    };
   }, [
     playing,
     takeover,
@@ -695,85 +786,182 @@ export function Player({
     });
   }, [currentBab]);
 
-  // Pintasan keyboard (Spasi, ←/→, M, L, P, F, B, R, Esc)
+  const togglePlay = useCallback(() => {
+    setTakeover(false);
+    setPlaying((p) => {
+      const next = !p;
+      if (!next) {
+        narratorStop();
+      }
+      return next;
+    });
+  }, [narratorStop]);
+
+  const toggleTakeover = useCallback(() => {
+    setTakeover((prev) => {
+      const next = !prev;
+      if (next) setPlaying(false);
+      return next;
+    });
+  }, []);
+
+  // Daftar bab: laci dialog di desktop/tablet, posisi `full` bottom sheet di ponsel.
+  const toggleChapterList = useCallback(() => {
+    if (layout === "phone") {
+      setSheetSnap((snap) => (snap === "full" ? "peek" : "full"));
+    } else {
+      setDrawerOpen((o) => !o);
+    }
+  }, [layout]);
+
+  // Pintasan keyboard (G5): Spasi, ←/→, L, P, F, B, R, V, C, M, Esc. Keputusan boleh/tidaknya
+  // (input, panggung, Ctrl/Alt/Meta, Spasi pada tombol, panah di radiogroup, laci terbuka) ada di
+  // `resolveTourShortcut` yang diuji unit.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
+      const action = resolveTourShortcut({
+        key: e.key,
+        code: e.code,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        metaKey: e.metaKey,
+        target: describeShortcutTarget(e.target instanceof Element ? e.target : null),
+        drawerOpen: drawerOpenRef.current,
+      });
+      if (action === null) return;
 
-      // Selama laci bab (dialog modal) terbuka, pintasan pemutar tidak boleh bergerak di belakangnya.
-      if (drawerOpenRef.current && e.key !== "Escape" && e.key !== "l" && e.key !== "L") {
-        return;
-      }
-
-      if (e.code === "Space") {
-        e.preventDefault();
-        setTakeover(false);
-        setPlaying((p) => {
-          const next = !p;
-          if (!next) {
-            narratorStop();
-          }
-          return next;
-        });
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        handlePrev();
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        handleNext(false);
-      } else if (e.key === "v" || e.key === "V") {
-        e.preventDefault();
-        narrator.toggleEnabled();
-      } else if (e.key === "c" || e.key === "C") {
-        e.preventDefault();
-        narrator.toggleSubtitle();
-      } else if (e.key === "m" || e.key === "M") {
-        e.preventDefault();
-        toggleMobileSplit();
-      } else if (e.key === "l" || e.key === "L") {
-        e.preventDefault();
-        setDrawerOpen((o) => !o);
-      } else if (e.key === "p" || e.key === "P") {
-        e.preventDefault();
-        openPresenterWindow();
-      } else if (e.key === "f" || e.key === "F") {
-        e.preventDefault();
-        toggleFullscreen();
-      } else if (e.key === "b" || e.key === "B") {
-        e.preventDefault();
-        setBlackout((b) => !b);
-      } else if (e.key === "r" || e.key === "R") {
-        e.preventDefault();
-        handleReplayCurrent();
-      } else if (e.key === "Escape") {
-        setBlackout(false);
-        setDrawerOpen(false);
-        setAuditOpen(false);
+      switch (action) {
+        case "togglePlay":
+          e.preventDefault();
+          togglePlay();
+          break;
+        case "prev":
+          e.preventDefault();
+          handlePrev();
+          break;
+        case "next":
+          e.preventDefault();
+          handleNext(false);
+          break;
+        case "voice":
+          e.preventDefault();
+          narrator.toggleEnabled();
+          break;
+        case "captions":
+          e.preventDefault();
+          narrator.toggleSubtitle();
+          break;
+        case "mobileSplit":
+          e.preventDefault();
+          if (layout !== "phone") toggleMobileSplit();
+          break;
+        case "toggleDrawer":
+          e.preventDefault();
+          toggleChapterList();
+          break;
+        case "presenter":
+          e.preventDefault();
+          openPresenterWindow();
+          break;
+        case "fullscreen":
+          e.preventDefault();
+          toggleFullscreen();
+          break;
+        case "blackout":
+          e.preventDefault();
+          setBlackout((b) => !b);
+          break;
+        case "replay":
+          e.preventDefault();
+          handleReplayCurrent();
+          break;
+        case "escape":
+          setBlackout(false);
+          setDrawerOpen(false);
+          setAuditOpen(false);
+          setSheetSnap((snap) => snapAfterEscape(snap));
+          break;
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    layout,
+    togglePlay,
     handlePrev,
     handleNext,
     toggleMobileSplit,
+    toggleChapterList,
     openPresenterWindow,
     toggleFullscreen,
     handleReplayCurrent,
-    narratorStop,
     narrator.toggleEnabled,
     narrator.toggleSubtitle,
   ]);
+
+  // Posisi bottom sheet (G4): memutar → `peek` (panggung penuh); jeda → `half`; ambil alih → `peek`.
+  useEffect(() => {
+    setSheetSnap(takeover ? "peek" : defaultSnapForPlaying(playing));
+  }, [playing, takeover]);
+
+  // Jeda otomatis saat tab tersembunyi (G10). Pendengar hanya hidup selama memutar dan
+  // terdaftar di registri sumber daya putar agar "jeda ⇒ 0 pendengar tur" dapat dibuktikan.
+  useEffect(() => {
+    if (!playing || typeof document === "undefined") return;
+    const release = registerPlaybackResource("visibility-pause");
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        narratorStop();
+        setPlaying(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      release();
+    };
+  }, [playing, narratorStop]);
+
+  // Pengumuman perubahan bab untuk pembaca layar (G9): judul + kalimat pertama, sekali per bab.
+  useEffect(() => {
+    const kalimatPertama = activeNarrationScript.sentences[0] ?? "";
+    const judul = progressValueText({ view, bab: view === "summary" ? TOUR_TOTAL_BAB : currentBab });
+    setChapterAnnouncement(kalimatPertama ? `${judul}. ${kalimatPertama}` : judul);
+  }, [targetKey, view, currentBab, activeNarrationScript]);
+
+  // Takarir untuk pembaca layar: paling banyak satu per 5 detik, dan hanya saat suara narator mati
+  // (bila suara menyala, kalimat yang sama sudah dibacakan oleh narator).
+  const currentCaption = narrator.currentSentence;
+  useEffect(() => {
+    if (!currentCaption || narrator.enabled) return;
+    const sejak = performance.now() - lastCaptionAtRef.current;
+    const umumkan = () => {
+      lastCaptionAtRef.current = performance.now();
+      setCaptionAnnouncement(currentCaption);
+    };
+    if (sejak >= 5000) {
+      umumkan();
+      return;
+    }
+    const timer = window.setTimeout(umumkan, 5000 - sejak);
+    return () => window.clearTimeout(timer);
+  }, [currentCaption, narrator.enabled]);
+
+  // Memilih bab dari daftar sheet ponsel: fokus kembali ke pegangan karena daftar menutup.
+  const focusSheetHandle = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[data-testid="tour-sheet-handle"]')?.focus();
+    });
+  }, []);
+
+  // Lompat ke bab dengan berhenti memutar (laci, segmen, konstelasi, daftar sheet).
+  const pickBab = useCallback(
+    (bab: number) => {
+      goToChapter(bab, { keepPlaying: false });
+    },
+    [goToChapter]
+  );
 
   const narrativeLines = useMemo(() => {
     if (!chapterFacts) return [];
@@ -821,11 +1009,219 @@ export function Player({
     return <TourLiveGuard onActivate={activateSimulation} />;
   }
 
+  // ---- Potongan JSX bersama: ketiga tata letak (desktop/tablet/ponsel) memakai isi yang sama ----
+
+  // Isi panel panggung: Ringkasan, penyelarasan dunia, poster terdegradasi, atau Stage iframe.
+  const stageContent =
+    view === "summary" ? (
+      preparing || preparedTargetKey !== targetKey ? (
+        <div className="flex h-full flex-col items-center justify-center rounded-xl border border-slate-700/80 bg-[#0B1222] p-6 text-xs text-slate-300">
+          <Loader2 className="mb-2 h-6 w-6 animate-spin text-emerald-400" />
+          Menyiapkan Ringkasan Akhir Hari ({TOUR_RINGKASAN.waktu} WIB)...
+        </div>
+      ) : (
+        <Summary onRestartTour={handleRestartFromBeginning} onJumpToChapter={pickBab} />
+      )
+    ) : preparing || preparedTargetKey !== targetKey ? (
+      <div
+        data-testid="tour-stage-preparing"
+        className="flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-[#060A13] p-6 text-center text-xs text-slate-300 transition-opacity duration-300"
+      >
+        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 font-mono text-[11px] font-extrabold text-emerald-200">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300" />
+          BAB {chapter.bab} / 20 · {chapter.targetTime} WIB
+        </span>
+        <div className="text-sm font-extrabold text-white">{chapter.title}</div>
+        <div className="text-[11px] text-slate-400">
+          Menyelaraskan dunia simulasi ke pukul {chapter.targetTime} WIB...
+        </div>
+      </div>
+    ) : degradeModulId !== null ? (
+      <DegradedStage
+        bab={chapter.bab}
+        babTitle={chapter.title}
+        babTime={chapter.targetTime}
+        modulId={degradeModulId}
+        step={activeStep}
+        stepKey={activeStepKey}
+        pills={degradedPills}
+        forced
+        onStepSettled={handleStepSettled}
+      />
+    ) : (
+      <Stage
+        step={activeStep}
+        stepKey={activeStepKey}
+        chapterNumber={chapter.bab}
+        chapterTitle={chapter.title}
+        chapterTime={chapter.targetTime}
+        nextStepRoute={nextStepRoute}
+        takeover={takeover}
+        onToggleTakeover={toggleTakeover}
+        onStepSettled={handleStepSettled}
+      />
+    );
+
+  // Tiga baris Pemicu → Aksi di Sistem → Dampak Keputusan ("Yang terjadi"); `allLit` melewati animasi bertahap.
+  const causeRowDefs = [
+    {
+      step: 1 as const,
+      label: "Pemicu",
+      text: causeEffect.trigger,
+      activeClass: "border-amber-400/60 bg-amber-400/15 text-amber-100",
+      numClass: "bg-amber-400 text-slate-950",
+    },
+    {
+      step: 2 as const,
+      label: "Aksi di Sistem",
+      text: causeEffect.systemAction,
+      activeClass: "border-cyan-400/60 bg-cyan-500/15 text-cyan-100",
+      numClass: "bg-cyan-400 text-slate-950",
+    },
+    {
+      step: 3 as const,
+      label: "Dampak Keputusan",
+      text: causeEffect.decisionImpact,
+      activeClass: "border-emerald-400/60 bg-emerald-500/15 text-emerald-100",
+      numClass: "bg-emerald-400 text-slate-950",
+    },
+  ];
+  const renderCauseRows = (allLit: boolean) => (
+    <div className="space-y-1 text-[10.5px]">
+      {causeRowDefs.map((row) => {
+        const lit = allLit || causeStepPhase >= row.step;
+        return (
+          <div
+            key={row.step}
+            className={`flex items-start gap-2 rounded-lg border px-2 py-1 transition-all duration-300 ${
+              lit ? row.activeClass : "border-slate-800 bg-slate-900/50 text-slate-400"
+            }`}
+          >
+            <span
+              className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full font-mono text-[9.5px] font-black ${
+                lit ? row.numClass : "bg-slate-800 text-slate-400"
+              }`}
+            >
+              {row.step}
+            </span>
+            <div className="min-w-0 leading-snug">
+              <span className="font-extrabold">{row.label}: </span>
+              <span>{row.text}</span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  // Narasi ringkas (100% dari facts.ts); placeholder belum tersedia tidak pernah tampil sebagai 0/NaN.
+  const narrativeBody = preparing ? (
+    <div className="flex items-center gap-2 text-slate-400">
+      <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" />
+      Menyiapkan fakta dunia pukul {chapter.targetTime} WIB...
+    </div>
+  ) : narrativeLines.length > 0 ? (
+    narrativeLines.map((line, i) => <p key={i}>{line}</p>)
+  ) : (
+    <p className="text-slate-400">Menunggu fakta dunia simulasi tersedia untuk bab ini.</p>
+  );
+
+  // KPI mini 2×2 (AnimatedCounter sinkron facts.ts).
+  const factPillsNode =
+    visibleFactPills.length > 0 ? (
+      <div data-testid="tour-facts-pills" className="shrink-0 grid grid-cols-2 gap-1.5">
+        {visibleFactPills.map((pill) => (
+          <div
+            key={pill.key}
+            data-testid={`tour-fact-pill-${pill.key}`}
+            className="rounded-lg border border-emerald-500/30 bg-[#131C31]/90 px-2.5 py-1.5"
+          >
+            <div className="text-[9.5px] font-semibold uppercase tracking-wide text-slate-400 truncate">
+              {pill.label}
+            </div>
+            <div className="text-xs font-extrabold text-emerald-200 truncate">
+              {pill.numericVal !== null && pill.format !== "text" ? (
+                <AnimatedCounter
+                  value={pill.numericVal}
+                  prefix={
+                    pill.format === "idr" || pill.key.toLowerCase().includes("cashidr")
+                      ? "Rp "
+                      : ""
+                  }
+                  suffix={pill.format === "pct" ? "%" : pill.suffix}
+                  decimals={Number.isInteger(pill.numericVal) ? 0 : 2}
+                />
+              ) : (
+                pill.display
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : null;
+
+  // Jejak horizontal jam dunia + kecepatan di panel kiri desktop (G5/G7).
+  const clockSpeedRow = (
+    <div className="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-slate-700/80 bg-[#0B1222]/95 px-2.5 py-1.5">
+      <BigClock hhmm={displayHhmm} />
+      <SpeedGroup value={speed} onChange={setSpeed} />
+    </div>
+  );
+
+  // Tombol ⏯ (header desktop = teks, peek ponsel = ikon): di Ringkasan memutar ulang dari Bab 1.
+  const handlePlayPausePress = () => {
+    if (view === "summary") {
+      setTakeover(false);
+      handleRestartFromBeginning();
+    } else {
+      togglePlay();
+    }
+  };
+
+  const takeoverLabel = takeover ? "Lanjutkan Tur" : "Ambil Alih Layar";
+  const sheetTitle = view === "summary" ? TOUR_RINGKASAN.judul : chapter.title;
+  const stageRegionPaddingStyle = { bottom: SHEET_PEEK_PX } as const;
+
   return (
     <div
       data-testid="tour-player-root"
+      data-layout={layout}
       className="mdis-command-bg relative flex h-screen w-screen flex-col overflow-hidden"
+      style={{ height: "100dvh" }}
     >
+      {/* Tautan lompat ke kontrol tur (G5) — hanya tampak saat berfokus */}
+      <a
+        href="#tour-controls"
+        data-testid="tour-skip-link"
+        onClick={(event) => {
+          event.preventDefault();
+          const target = document.getElementById("tour-controls");
+          const pertama = target?.querySelector<HTMLElement>("button:not([disabled]), a[href]");
+          (pertama ?? target)?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-emerald-400 focus:px-3 focus:py-2 focus:text-sm focus:font-bold focus:text-slate-950"
+      >
+        Ke kontrol tur
+      </a>
+
+      {/* Wilayah pengumuman pembaca layar (G9): judul + kalimat pertama saat bab berganti; takarir ≤ 1 per 5 detik */}
+      <div
+        data-testid="tour-live-chapter"
+        className="sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {chapterAnnouncement}
+      </div>
+      <div
+        data-testid="tour-live-caption"
+        className="sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {captionAnnouncement}
+      </div>
+
       {/* Blackout Overlay (Tombol B) */}
       {blackout && (
         <div
@@ -860,7 +1256,71 @@ export function Player({
         restoreFocusRef={drawerToggleRef}
       />
 
-      {/* TOP BAR PRESISI (h-12 / 48px) */}
+      {/* TOP BAR PONSEL (≤ 639 px, G4): hanya Peta, penanda bab/jam, suara, dan takarir — kontrol utama di bottom sheet */}
+      {layout === "phone" ? (
+        <header
+          data-testid="tour-top-bar"
+          className="flex h-12 shrink-0 items-center gap-1.5 border-b border-slate-800/90 bg-[#060A13]/95 px-2 backdrop-blur-md"
+        >
+          <Link
+            href="/?mode=simulation"
+            data-testid="tour-exit-to-map"
+            aria-label="Keluar ke Peta"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-amber-400/50 bg-amber-400/15 text-amber-200 hover:bg-amber-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <span
+            data-testid="tour-chapter-indicator"
+            className="shrink-0 rounded-md bg-gradient-to-r from-[#10B981] to-[#06B6D4] px-2 py-0.5 font-mono text-[10.5px] font-black text-slate-950"
+          >
+            {view === "summary" ? "RINGKASAN" : `BAB ${chapter.bab} / 20`}
+          </span>
+          <span
+            data-testid="tour-world-clock"
+            className="shrink-0 rounded border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200"
+          >
+            {displayHhmm} WIB
+          </span>
+          <h1 data-testid="tour-chapter-title" className="sr-only">
+            {sheetTitle}
+          </h1>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              data-testid="tour-voice-toggle"
+              aria-pressed={narrator.enabled}
+              aria-label={narrator.enabled ? "Bisukan suara narator" : "Nyalakan suara narator"}
+              onClick={() => narrator.toggleEnabled()}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300 ${
+                narrator.enabled
+                  ? "border-cyan-400 bg-cyan-400 text-slate-950"
+                  : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              {narrator.enabled ? (
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <VolumeX className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              data-testid="tour-subtitle-toggle"
+              aria-pressed={narrator.subtitleVisible}
+              aria-label={narrator.subtitleVisible ? "Sembunyikan takarir" : "Tampilkan takarir"}
+              onClick={() => narrator.toggleSubtitle()}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300 ${
+                narrator.subtitleVisible
+                  ? "border-amber-400 bg-amber-400 text-slate-950"
+                  : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              <Captions className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+      ) : (
       <header
         data-testid="tour-top-bar"
         className="h-12 shrink-0 flex items-center justify-between gap-2 border-b border-slate-800/90 bg-[#060A13]/95 px-3 backdrop-blur-md"
@@ -890,7 +1350,7 @@ export function Player({
             className="shrink-0 inline-flex items-center gap-1 rounded border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200"
           >
             <Clock className="h-3 w-3" aria-hidden="true" />
-            {formatHhmm(worldTime)} WIB
+            {displayHhmm} WIB
           </span>
           <span className="hidden 2xl:inline-flex shrink-0 items-center gap-1 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300">
             <UserCheck className="h-3 w-3 text-emerald-400" aria-hidden="true" />
@@ -899,38 +1359,26 @@ export function Player({
           </span>
         </div>
 
-        {/* Tengah: Progress Bar 20 Segmen Interaktif */}
-        <div
-          data-testid="tour-segment-progress"
-          role="group"
-          aria-label="Progres interaktif 20 bab tur"
-          className="hidden md:flex flex-1 max-w-[220px] xl:max-w-[280px] 2xl:max-w-[340px] items-center gap-0.5 px-1"
-        >
-          {TOUR_CHAPTERS.map((ch) => {
-            const isActive = view === "chapter" && currentBab === ch.bab;
-            const isDone = view === "summary" || ch.bab < currentBab;
-            return (
-              <button
-                key={ch.bab}
-                type="button"
-                data-testid={`tour-segment-${ch.bab}`}
-                aria-label={`Lompat ke Bab ${ch.bab}: ${ch.title}`}
-                title={`Bab ${ch.bab} (${ch.targetTime}) — ${ch.title}`}
-                onClick={() => goToChapter(ch.bab, { keepPlaying: false })}
-                className={`h-2.5 flex-1 rounded-sm transition-all ${
-                  isActive
-                    ? "bg-gradient-to-r from-[#10B981] to-[#06B6D4] shadow-[0_0_8px_rgba(16,185,129,0.8)] scale-y-125"
-                    : isDone
-                      ? "bg-emerald-500/75 hover:bg-emerald-400"
-                      : "bg-slate-700/80 hover:bg-slate-500"
-                }`}
-              />
-            );
-          })}
+        {/* Tengah: Progres 20 segmen — bilah role=progressbar (isian mengikuti jam virtual bab) + 20 tombol lompat bab */}
+        <div className="hidden md:flex flex-1 max-w-[220px] xl:max-w-[280px] 2xl:max-w-[340px] items-center px-1">
+          <ChapterProgress
+            className="w-full"
+            current={currentBab}
+            view={view}
+            interactive
+            onSelect={pickBab}
+            running={clockRunning}
+            getFraction={getChapterFraction}
+            resetKey={targetKey}
+          />
         </div>
 
         {/* Kanan: Kontrol Pemutar Ringkas */}
-        <div className="flex shrink-0 items-center gap-1 text-[11px]">
+        <div
+          id="tour-controls"
+          tabIndex={-1}
+          className="flex shrink-0 items-center gap-1 text-[11px] outline-none"
+        >
           <div className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900 p-0.5">
             <button
               type="button"
@@ -986,28 +1434,6 @@ export function Player({
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Kecepatan Tur"
-            className="hidden xl:inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[10px]"
-          >
-            {([0.75, 1, 1.5] as const).map((sp) => (
-              <button
-                key={sp}
-                type="button"
-                data-testid={`tour-speed-${sp}`}
-                onClick={() => setSpeed(sp)}
-                className={`rounded px-1.5 py-0.5 font-mono font-bold transition ${
-                  speed === sp
-                    ? "bg-cyan-400 text-slate-950"
-                    : "text-slate-300 hover:bg-slate-800"
-                }`}
-              >
-                {sp}×
-              </button>
-            ))}
           </div>
 
           {/* Kontrol Narasi Suara Otomatis (TTS id-ID) & Subtitle Sinkron (N16-2) */}
@@ -1219,10 +1645,189 @@ export function Player({
           </Link>
         </div>
       </header>
+      )}
 
       {/* MAIN STAGE PRESISI (flex-1 min-h-0, 100% Zero Page Scroll) */}
       <main className="relative flex-1 min-h-0 overflow-hidden">
-        {isMobileSplitActive ? (
+        {layout === "phone" ? (
+          /* PONSEL (≤ 639 px): panggung penuh di atas bottom sheet 3 posisi (peek/half/full) */
+          <div
+            data-testid="tour-player-grid"
+            className="relative h-full min-h-0 w-full overflow-hidden"
+          >
+            {/* Panggung menyisakan tinggi peek sehingga toast/Ambil Alih tidak pernah tertutup sheet */}
+            <section
+              data-tour-stage
+              data-testid="tour-phone-stage"
+              className="absolute inset-x-0 top-0 overflow-hidden p-1.5"
+              style={stageRegionPaddingStyle}
+            >
+              {stageContent}
+            </section>
+
+            <BottomSheet
+              id="tour-controls"
+              snap={sheetSnap}
+              onSnapChange={setSheetSnap}
+              peek={
+                <>
+                  <SheetPeekRow
+                    view={view}
+                    bab={currentBab}
+                    hhmm={displayHhmm}
+                    title={sheetTitle}
+                    playing={playing}
+                    litCount={litModules}
+                    canNext={view !== "summary"}
+                    onTogglePlay={handlePlayPausePress}
+                    onNext={() => handleNext(false)}
+                    onOpenList={() => setSheetSnap("full")}
+                  />
+                  <ChapterProgress
+                    className="mt-1.5"
+                    current={currentBab}
+                    view={view}
+                    interactive={false}
+                    running={clockRunning}
+                    getFraction={getChapterFraction}
+                    resetKey={targetKey}
+                  />
+                  <span data-testid="tour-constellation-sr" className="sr-only">
+                    {constellationAnnouncement(litModules)}
+                  </span>
+                </>
+              }
+              half={
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      data-testid="tour-prev-btn"
+                      onClick={handlePrev}
+                      disabled={view === "chapter" && currentBab === 1 && stepIdx === 0}
+                      aria-label="Bab sebelumnya"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300"
+                    >
+                      <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    <SpeedGroup value={speed} onChange={setSpeed} touch />
+                    <button
+                      type="button"
+                      data-testid="tour-replay-btn"
+                      onClick={handleReplayCurrent}
+                      aria-label="Ulangi bab saat ini"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300"
+                    >
+                      <RotateCcw className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {view === "chapter" && (
+                    <section
+                      data-testid="tour-cause-effect-card"
+                      aria-label="Yang terjadi"
+                      className="rounded-xl border border-slate-700/80 bg-[#0D1526]/95 p-2.5"
+                    >
+                      <h2 className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                        <span>Yang terjadi</span>
+                        <span className="rounded bg-amber-400/20 px-1.5 text-[9px] text-amber-200">
+                          {activeRoleInfo.jabatan}
+                        </span>
+                      </h2>
+                      {renderCauseRows(true)}
+                    </section>
+                  )}
+
+                  <div
+                    data-testid="tour-narrative-box"
+                    className="space-y-1.5 text-[12.5px] leading-snug text-slate-200"
+                  >
+                    {view === "summary" ? (
+                      <p>
+                        Semua {TOUR_TOTAL_BAB} bab selesai pukul {TOUR_RINGKASAN.waktu} WIB. Gunakan
+                        panel di atas untuk mengunduh PDF atau meninjau Kesiapan Pilot.
+                      </p>
+                    ) : (
+                      narrativeBody
+                    )}
+                  </div>
+
+                  {view === "chapter" && factPillsNode}
+
+                  <button
+                    type="button"
+                    data-testid="tour-sheet-takeover-btn"
+                    onClick={toggleTakeover}
+                    disabled={view === "summary"}
+                    className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-3 text-xs font-extrabold text-slate-950 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300 ${
+                      takeover ? "bg-emerald-500 hover:bg-emerald-400" : "bg-amber-400 hover:bg-amber-300"
+                    }`}
+                  >
+                    {takeover ? (
+                      <Play className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Hand className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {takeoverLabel}
+                  </button>
+
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-300">
+                    <span
+                      data-testid="tour-fallbacks-badge"
+                      className={`inline-flex shrink-0 items-center rounded border px-1.5 py-1 font-mono font-bold ${
+                        fallbacks === 0
+                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                          : "border-rose-500/50 bg-rose-500/20 text-rose-200"
+                      }`}
+                    >
+                      fb:
+                      <span data-testid="tour-fallbacks-count" className="ml-0.5">
+                        {fallbacks}
+                      </span>
+                    </span>
+                    <code
+                      data-testid="tour-fingerprint"
+                      title={fingerprint}
+                      className="min-w-0 flex-1 truncate font-mono text-[9.5px] text-slate-400"
+                    >
+                      {fingerprint}
+                    </code>
+                    <button
+                      type="button"
+                      data-testid="tour-restart-btn"
+                      onClick={handleRestartFromBeginning}
+                      className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 px-3 font-semibold text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300"
+                    >
+                      {view === "summary" ? "Putar ulang Bab 1" : "Awal"}
+                    </button>
+                  </div>
+                </div>
+              }
+              full={
+                <div className="pt-1">
+                  <h2 className="mb-2 text-xs font-bold text-white">
+                    Pilih bab — {TOUR_JUDUL_UTAMA}
+                  </h2>
+                  <ChapterList
+                    onPickBab={(bab) => {
+                      pickBab(bab);
+                      setSheetSnap("half");
+                      focusSheetHandle();
+                    }}
+                    onPickRingkasan={() => {
+                      goToSummary(false);
+                      setSheetSnap("half");
+                      focusSheetHandle();
+                    }}
+                    currentBab={view === "chapter" ? currentBab : null}
+                    ringkasanActive={view === "summary"}
+                    seen={seenBabs}
+                  />
+                </div>
+              }
+            />
+          </div>
+        ) : isMobileSplitActive ? (
           <div
             data-testid="tour-player-grid"
             className="h-full min-h-0 w-full overflow-hidden"
@@ -1286,14 +1891,60 @@ export function Player({
               />
             )}
           </div>
-        ) : (
-          /* Mode Standar Compact 32% Kiri / 68% Kanan */
+        ) : layout === "tablet" ? (
+          /* TABLET (640–1023 px): strip narasi di atas + `<details>` "Yang terjadi", panggung penuh di bawah */
           <div
             data-testid="tour-player-grid"
-            className="grid h-full min-h-0 grid-cols-1 gap-2.5 overflow-hidden p-2.5 lg:grid-cols-[32%_68%]"
+            className="flex h-full min-h-0 flex-col gap-2 overflow-hidden p-2"
           >
-            {/* PANEL KIRI (32%): Cause-Effect 3 Langkah, Narasi Compact, KPI 2x2, & Sidik Jejak */}
+            <section
+              data-testid="tour-tablet-strip"
+              className="shrink-0 space-y-2 rounded-xl border border-slate-700/80 bg-[#0B1222]/95 p-2.5"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <BigClock hhmm={displayHhmm} />
+                <SpeedGroup value={speed} onChange={setSpeed} />
+              </div>
+              <div
+                data-testid="tour-narrative-box"
+                className="max-h-24 space-y-1.5 overflow-y-auto text-[12px] leading-snug text-slate-200"
+              >
+                {view === "summary" ? (
+                  <p>
+                    Semua {TOUR_TOTAL_BAB} bab selesai pukul {TOUR_RINGKASAN.waktu} WIB. Gunakan
+                    panel di bawah untuk mengunduh PDF atau meninjau Kesiapan Pilot.
+                  </p>
+                ) : (
+                  narrativeBody
+                )}
+              </div>
+              {view === "chapter" && (
+                <details
+                  data-testid="tour-happened-details"
+                  className="rounded-lg border border-slate-700/70 bg-slate-900/60"
+                >
+                  <summary className="flex min-h-11 cursor-pointer items-center px-2.5 text-[11px] font-bold text-cyan-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-300">
+                    Yang terjadi
+                  </summary>
+                  <div data-testid="tour-cause-effect-card" className="px-2.5 pb-2">
+                    {renderCauseRows(true)}
+                  </div>
+                </details>
+              )}
+            </section>
+            <section data-tour-stage className="min-h-0 flex-1 overflow-hidden">
+              {stageContent}
+            </section>
+          </div>
+        ) : (
+          /* DESKTOP (≥ 1024 px): narasi ±38% kiri / panggung ±62% kanan */
+          <div
+            data-testid="tour-player-grid"
+            className="grid h-full min-h-0 grid-cols-1 gap-2.5 overflow-hidden p-2.5 lg:grid-cols-[38%_62%]"
+          >
+            {/* PANEL KIRI (38%): Jam Besar + Kecepatan, Cause-Effect 3 Langkah, Narasi Compact, KPI 2x2, & Sidik Jejak */}
             <aside className="flex h-full min-h-0 flex-col justify-between gap-2 overflow-hidden">
+              {clockSpeedRow}
               <div className="flex flex-1 min-h-0 flex-col gap-2 overflow-hidden">
                 {view === "summary" ? (
                   <section className="mdis-glass-card rounded-xl p-3.5 space-y-2.5">
@@ -1341,60 +1992,7 @@ export function Player({
                         </span>
                       </div>
 
-                      <div className="space-y-1 text-[10.5px]">
-                        {(
-                          [
-                            {
-                              step: 1 as const,
-                              label: "Pemicu",
-                              text: causeEffect.trigger,
-                              activeClass:
-                                "border-amber-400/60 bg-amber-400/15 text-amber-100",
-                              numClass: "bg-amber-400 text-slate-950",
-                            },
-                            {
-                              step: 2 as const,
-                              label: "Aksi di Sistem",
-                              text: causeEffect.systemAction,
-                              activeClass:
-                                "border-cyan-400/60 bg-cyan-500/15 text-cyan-100",
-                              numClass: "bg-cyan-400 text-slate-950",
-                            },
-                            {
-                              step: 3 as const,
-                              label: "Dampak Keputusan",
-                              text: causeEffect.decisionImpact,
-                              activeClass:
-                                "border-emerald-400/60 bg-emerald-500/15 text-emerald-100",
-                              numClass: "bg-emerald-400 text-slate-950",
-                            },
-                          ] as const
-                        ).map((row) => {
-                          const lit = causeStepPhase >= row.step;
-                          return (
-                            <div
-                              key={row.step}
-                              className={`flex items-start gap-2 rounded-lg border px-2 py-1 transition-all duration-300 ${
-                                lit
-                                  ? row.activeClass
-                                  : "border-slate-800 bg-slate-900/50 text-slate-400"
-                              }`}
-                            >
-                              <span
-                                className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full font-mono text-[9.5px] font-black ${
-                                  lit ? row.numClass : "bg-slate-800 text-slate-400"
-                                }`}
-                              >
-                                {row.step}
-                              </span>
-                              <div className="min-w-0 leading-snug">
-                                <span className="font-extrabold">{row.label}: </span>
-                                <span>{row.text}</span>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                      {renderCauseRows(false)}
                     </section>
 
                     {/* 2. Ringkasan Narasi Compact (100% dari facts.ts) */}
@@ -1403,18 +2001,7 @@ export function Player({
                         data-testid="tour-narrative-box"
                         className="flex-1 min-h-0 overflow-y-auto space-y-1.5 text-[11.5px] leading-snug text-slate-200 pr-0.5"
                       >
-                        {preparing ? (
-                          <div className="flex items-center gap-2 text-slate-400">
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" />
-                            Menyiapkan fakta dunia pukul {chapter.targetTime} WIB...
-                          </div>
-                        ) : narrativeLines.length > 0 ? (
-                          narrativeLines.map((line, i) => <p key={i}>{line}</p>)
-                        ) : (
-                          <p className="text-slate-400">
-                            Menunggu fakta dunia simulasi tersedia untuk bab ini.
-                          </p>
-                        )}
+                        {narrativeBody}
                       </div>
 
                       {/* Pesan Kunci Pimpinan Ringkas */}
@@ -1428,45 +2015,7 @@ export function Player({
                     </section>
 
                     {/* 3. KPI Mini 2×2 (AnimatedCounter sinkron facts.ts) */}
-                    {visibleFactPills.length > 0 && (
-                      <div
-                        data-testid="tour-facts-pills"
-                        className="shrink-0 grid grid-cols-2 gap-1.5"
-                      >
-                        {visibleFactPills.map((pill) => (
-                          <div
-                            key={pill.key}
-                            data-testid={`tour-fact-pill-${pill.key}`}
-                            className="rounded-lg border border-emerald-500/30 bg-[#131C31]/90 px-2.5 py-1.5"
-                          >
-                            <div className="text-[9.5px] font-semibold uppercase tracking-wide text-slate-400 truncate">
-                              {pill.label}
-                            </div>
-                            <div className="text-xs font-extrabold text-emerald-200 truncate">
-                              {pill.numericVal !== null && pill.format !== "text" ? (
-                                <AnimatedCounter
-                                  value={pill.numericVal}
-                                  prefix={
-                                    pill.format === "idr" ||
-                                    pill.key.toLowerCase().includes("cashidr")
-                                      ? "Rp "
-                                      : ""
-                                  }
-                                  suffix={
-                                    pill.format === "pct" ? "%" : pill.suffix
-                                  }
-                                  decimals={
-                                    Number.isInteger(pill.numericVal) ? 0 : 2
-                                  }
-                                />
-                              ) : (
-                                pill.display
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    {factPillsNode}
                   </>
                 )}
               </div>
@@ -1554,66 +2103,8 @@ export function Player({
             </aside>
 
             {/* PANEL KANAN (68%): Stage Iframe Same-Origin + Spotlight ATAU Summary 22:00 */}
-            <section className="h-full min-h-0 overflow-hidden">
-              {view === "summary" ? (
-                preparing || preparedTargetKey !== targetKey ? (
-                  <div className="flex h-full flex-col items-center justify-center rounded-xl border border-slate-700/80 bg-[#0B1222] p-6 text-xs text-slate-300">
-                    <Loader2 className="mb-2 h-6 w-6 animate-spin text-emerald-400" />
-                    Menyiapkan Ringkasan Akhir Hari (22:00 WIB)...
-                  </div>
-                ) : (
-                  <Summary
-                    onRestartTour={handleRestartFromBeginning}
-                    onJumpToChapter={(bab) => goToChapter(bab, { keepPlaying: false })}
-                  />
-                )
-              ) : preparing || preparedTargetKey !== targetKey ? (
-                <div
-                  data-testid="tour-stage-preparing"
-                  className="flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-[#060A13] p-6 text-center text-xs text-slate-300 transition-opacity duration-300"
-                >
-                  <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 font-mono text-[11px] font-extrabold text-emerald-200">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300" />
-                    BAB {chapter.bab} / 20 · {chapter.targetTime} WIB
-                  </span>
-                  <div className="text-sm font-extrabold text-white">
-                    {chapter.title}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    Menyelaraskan dunia simulasi ke pukul {chapter.targetTime} WIB...
-                  </div>
-                </div>
-              ) : degradeModulId !== null ? (
-                <DegradedStage
-                  bab={chapter.bab}
-                  babTitle={chapter.title}
-                  babTime={chapter.targetTime}
-                  modulId={degradeModulId}
-                  step={activeStep}
-                  stepKey={activeStepKey}
-                  pills={degradedPills}
-                  forced
-                  onStepSettled={handleStepSettled}
-                />
-              ) : (
-                <Stage
-                  step={activeStep}
-                  stepKey={activeStepKey}
-                  chapterNumber={chapter.bab}
-                  chapterTitle={chapter.title}
-                  chapterTime={chapter.targetTime}
-                  nextStepRoute={nextStepRoute}
-                  takeover={takeover}
-                  onToggleTakeover={() => {
-                    setTakeover((prev) => {
-                      const next = !prev;
-                      if (next) setPlaying(false);
-                      return next;
-                    });
-                  }}
-                  onStepSettled={handleStepSettled}
-                />
-              )}
+            <section data-tour-stage className="h-full min-h-0 overflow-hidden">
+              {stageContent}
             </section>
           </div>
         )}
@@ -1622,13 +2113,16 @@ export function Player({
           <div
             data-testid="tour-subtitle-bar"
             data-narration-bab={String(activeNarrationKey)}
-            role="status"
-            aria-live="polite"
-            className={`pointer-events-none absolute bottom-2 z-25 right-3 ${
-              isMobileSplitActive
-                ? "left-3 lg:left-[calc(38%+12px)]"
-                : "left-3 lg:left-[calc(32%+14px)]"
+            className={`pointer-events-none absolute z-25 left-3 right-3 ${
+              layout === "phone" ? "" : "bottom-2"
+            } ${
+              layout !== "desktop"
+                ? ""
+                : isMobileSplitActive
+                  ? "lg:left-[calc(38%+12px)]"
+                  : "lg:left-[calc(38%+14px)]"
             }`}
+            style={layout === "phone" ? { bottom: SHEET_PEEK_PX + 8 } : undefined}
           >
             <div className="pointer-events-auto mx-auto flex max-w-4xl items-center gap-2.5 rounded-xl border border-cyan-400/40 bg-[#060A13]/92 px-3 py-1.5 text-slate-100 shadow-2xl backdrop-blur-md">
               <div className="flex shrink-0 items-center gap-1.5">
@@ -1680,7 +2174,7 @@ export function Player({
                   onClick={() => narrator.setSubtitleVisible(false)}
                   aria-label="Sembunyikan subtitle"
                   title="Sembunyikan Subtitle (C)"
-                  className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-white transition"
+                  className="hidden rounded p-0.5 text-slate-400 transition hover:bg-slate-800 hover:text-white sm:inline-flex"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -1690,7 +2184,8 @@ export function Player({
         )}
       </main>
 
-      {/* BOTTOM DOCK PRESISI (h-10 / 40px): Konstelasi 14 Modul + Shortcut Keyboard */}
+      {/* BOTTOM DOCK PRESISI (h-10 / 40px): Konstelasi 14 Modul + Shortcut Keyboard — di ponsel diganti chip pada bottom sheet */}
+      {layout !== "phone" && (
       <footer
         data-testid="tour-bottom-dock"
         className="h-10 shrink-0 flex items-center justify-between gap-3 border-t border-slate-800/90 bg-[#060A13]/95 px-3 text-[10px]"
@@ -1729,6 +2224,7 @@ export function Player({
           </span>
         </div>
       </footer>
+      )}
     </div>
   );
 }

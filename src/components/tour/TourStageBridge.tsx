@@ -128,6 +128,16 @@ export function TourStageBridge() {
         return;
       }
 
+      if (data.type === "stage:cursor") {
+        // Presenter (G15): kursor di dalam iframe ikut disembunyikan saat pemutar diam.
+        if (data.hidden) {
+          document.documentElement.setAttribute("data-tour-cursor", "hidden");
+        } else {
+          document.documentElement.removeAttribute("data-tour-cursor");
+        }
+        return;
+      }
+
       if (data.type === "spotlight:clear") {
         clearHighlight();
         return;
@@ -285,15 +295,40 @@ export function TourStageBridge() {
       }
     };
 
+    // Sentuhan pengunjung (G13): hanya input TEPERCAYA (bukan klik sintetis skrip tur) yang menjeda tur.
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!event.isTrusted) return;
+      postToParent({ type: "stage:interact" });
+    };
+
+    // Aktivitas pointer (G15): kursor yang disembunyikan presenter muncul lagi; pemutar diberi tahu
+    // (dibatasi ≤ 1 pesan per 250 ms) agar pewaktu diamnya diulang.
+    let lastActivityAt = 0;
+    const handlePointerMove = (event: PointerEvent) => {
+      if (!event.isTrusted) return;
+      if (document.documentElement.hasAttribute("data-tour-cursor")) {
+        document.documentElement.removeAttribute("data-tour-cursor");
+      }
+      const now = performance.now();
+      if (now - lastActivityAt < 250) return;
+      lastActivityAt = now;
+      postToParent({ type: "stage:activity" });
+    };
+
     window.addEventListener("message", handleMessage);
     window.addEventListener("scroll", emitActiveRect, { passive: true });
     window.addEventListener("resize", emitActiveRect);
+    window.addEventListener("pointerdown", handlePointerDown, true);
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
 
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener("message", handleMessage);
       window.removeEventListener("scroll", emitActiveRect);
       window.removeEventListener("resize", emitActiveRect);
+      window.removeEventListener("pointerdown", handlePointerDown, true);
+      window.removeEventListener("pointermove", handlePointerMove);
+      document.documentElement.removeAttribute("data-tour-cursor");
       clearHighlight();
     };
   }, [isTourStage, pathname, searchParams, activeRole.id]);

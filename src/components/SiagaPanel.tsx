@@ -44,9 +44,10 @@ const TIME_PRESETS = [
 ] as const;
 
 export function SiagaPanel() {
-  const { apiFetch, isTourStage } = useMdis();
+  const { apiFetch, isTourStage, isTourHandoff } = useMdis();
+  // Panggung tur dan "Penuh" dari tur mengikuti jam dunia; kunjungan biasa mulai dari titik 05:45.
   const [selectedAt, setSelectedAt] = useState<string>(() =>
-    isTourStage ? "" : "05:45"
+    isTourStage || isTourHandoff ? "" : "05:45"
   );
   const [data, setData] = useState<SiagaApiResponse | null>(null);
   const [loading, setLoading] = useState(true);

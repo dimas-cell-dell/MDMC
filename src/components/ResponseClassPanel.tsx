@@ -48,9 +48,10 @@ const CHECKPOINTS = [
 ] as const;
 
 export function ResponseClassPanel() {
-  const { activeRole, apiFetch, isTourStage } = useMdis();
+  const { activeRole, apiFetch, isTourStage, isTourHandoff } = useMdis();
+  // Panggung tur dan "Penuh" dari tur mengikuti jam dunia; kunjungan biasa mulai dari titik 09:30.
   const [selectedAt, setSelectedAt] = useState<string>(() =>
-    isTourStage ? "" : "09:30"
+    isTourStage || isTourHandoff ? "" : "09:30"
   );
   const [data, setData] = useState<KelasResponsApiResponse | null>(null);
   const [loading, setLoading] = useState(true);

@@ -16,6 +16,7 @@ import {
 } from "docx";
 import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
 import type { MdisDb } from "@/db";
+import { eskalasiSkalaLine } from "@/lib/docs/eskalasiSkala";
 import {
   computeNeedsProfile,
   loadAvailableCapacityFromDb,
@@ -33,6 +34,7 @@ import { computeScenarioImpactsAt } from "@/lib/world/scenario";
 import { getTourSummary, getWorldOperationalFacts } from "@/lib/world/facts";
 import { isoToHhmm } from "@/lib/time";
 import { tourChronologyLines } from "@/lib/tour/index";
+import { RINGKASAN_KEYS, formatRingkasan, ringkasanMeta } from "@/lib/tour/ringkasan";
 
 export const DOC_WATERMARK = "DRAF · SIMULASI" as const;
 
@@ -1090,7 +1092,6 @@ export async function generateRingkasanHariTwoPagePdf(
     return y - (opts.gapAfter ?? 4);
   };
 
-  const comb = opFacts.combinedImpact;
   const sleman = opFacts.slemanImpact;
   const bantul = opFacts.bantulImpact;
 
@@ -1141,38 +1142,16 @@ export async function generateRingkasanHariTwoPagePdf(
     { size: 7.8, bold: true, color: rgb(0.2, 0.25, 0.33), gapAfter: 10 }
   );
 
-  // Kotak KPI 4 kolom Halaman 1
-  const kpiCards = [
-    {
-      title: "TERDAMPAK GABUNGAN",
-      value: comb ? `${comb.affectedPeople.toLocaleString("id-ID")} jiwa` : "Belum tercatat",
-      sub: comb ? `${comb.kalurahanCount} kalurahan (${comb.areaKm2} km2)` : "SIMULASI",
-    },
-    {
-      title: "PENGUNGSI GABUNGAN",
-      value: comb ? `${comb.displacedPeople.toLocaleString("id-ID")} jiwa` : "Belum tercatat",
-      sub: comb ? `Luka ${comb.injuredPeople} | Rentan ${comb.vulnerableTotal.toLocaleString("id-ID")}` : "SIMULASI",
-    },
-    {
-      title: "KELAS RESPONS MDMC",
-      value: `KELAS ${opFacts.activeResponseClass}`,
-      sub: "Internal MDMC (usulan)",
-    },
-    {
-      title: "DONASI LAZISMU DIY",
-      value: opFacts.lazismu
-        ? `Rp ${opFacts.lazismu.donasiCashIdr.toLocaleString("id-ID")}`
-        : "Belum tercatat",
-      sub: opFacts.lazismu
-        ? `${opFacts.lazismu.donasiNaturaPackages} paket | LPPK: ${opFacts.lazismu.auditLppkStatus}`
-        : "SIMULASI",
-    },
-  ];
-
-  const cardGap = 8;
-  const cardW = (contentWidth - cardGap * 3) / 4;
-  const cardH = 54;
-  kpiCards.forEach((card, idx) => {
+  // Enam angka Ringkasan Hari (N19-5): satu sumber `getTourSummary().ringkasan`, sama dengan layar
+  // Ringkasan dan lembar cetak. Angka yang belum ada ditahan ("menunggu data"), tidak pernah 0.
+  const ringkasanByKey = new Map(summary.ringkasan.map((item) => [item.key, item]));
+  const cardGap = 6;
+  const cardW = (contentWidth - cardGap * (RINGKASAN_KEYS.length - 1)) / RINGKASAN_KEYS.length;
+  const cardH = 62;
+  const cardTextWidth = cardW - 12;
+  RINGKASAN_KEYS.forEach((key, idx) => {
+    const item = ringkasanByKey.get(key);
+    const meta = ringkasanMeta(key);
     const cx = marginX + idx * (cardW + cardGap);
     page1.drawRectangle({
       x: cx,
@@ -1183,29 +1162,46 @@ export async function generateRingkasanHariTwoPagePdf(
       borderColor: rgb(0.78, 0.84, 0.9),
       borderWidth: 0.8,
     });
-    page1.drawText(sanitizePdfText(card.title), {
+    wrapLines(sanitizePdfText(meta.label), 19)
+      .slice(0, 2)
+      .forEach((line, lineIdx) => {
+        page1.drawText(line, {
+          x: cx + 6,
+          y: y1 - 12 - lineIdx * 8,
+          size: 6.4,
+          font: fontBold,
+          color: rgb(0.35, 0.42, 0.5),
+        });
+      });
+    const valueText = sanitizePdfText(item ? formatRingkasan(item) : "menunggu data");
+    let valueSize = item ? 11 : 7.5;
+    while (valueSize > 6.5 && fontBold.widthOfTextAtSize(valueText, valueSize) > cardTextWidth) {
+      valueSize -= 0.5;
+    }
+    page1.drawText(valueText, {
       x: cx + 6,
-      y: y1 - 14,
-      size: 6.8,
+      y: y1 - 38,
+      size: valueSize,
       font: fontBold,
-      color: rgb(0.35, 0.42, 0.5),
+      color: item ? rgb(0.06, 0.14, 0.24) : rgb(0.45, 0.5, 0.58),
     });
-    page1.drawText(sanitizePdfText(card.value), {
-      x: cx + 6,
-      y: y1 - 30,
-      size: 10.5,
-      font: fontBold,
-      color: rgb(0.06, 0.14, 0.24),
-    });
-    page1.drawText(sanitizePdfText(card.sub), {
-      x: cx + 6,
-      y: y1 - 44,
-      size: 7,
-      font: fontRegular,
-      color: rgb(0.35, 0.42, 0.5),
-    });
+    if (item && item.format === "angka") {
+      page1.drawText(sanitizePdfText(meta.satuan), {
+        x: cx + 6,
+        y: y1 - 52,
+        size: 7,
+        font: fontRegular,
+        color: rgb(0.35, 0.42, 0.5),
+      });
+    }
   });
-  y1 -= cardH + 14;
+  y1 -= cardH + 8;
+  y1 = drawParagraph(
+    page1,
+    y1,
+    `Kelas Respons aktif: KELAS ${opFacts.activeResponseClass} - Internal MDMC (usulan). Enam angka di atas sama dengan layar Ringkasan dan lembar cetak (satu dunia, satu angka).`,
+    { size: 8, bold: true, color: rgb(0.2, 0.25, 0.33), gapAfter: 8 }
+  );
 
   y1 = drawParagraph(page1, y1, "1. PEMISAHAN STATUS INTERNAL VS STATUS RESMI & DAMPAK WILAYAH", {
     size: 10.5,
@@ -1287,12 +1283,8 @@ export async function generateRingkasanHariTwoPagePdf(
     "- Dua Jalur Persyarikatan: MDMC hanya mengirim Koordinasi (PP <-> PWM <-> PDM); Instruksi hanya diterbitkan Pimpinan (PWM -> PDM -> PCM -> PRM). Upaya lembaga menerbitkan instruksi ditolak HTTP 422. Keterlambatan tanda terima >= 30 menit dieksalasi otomatis ke induk penerima.",
     { indent: 4, gapAfter: 4 }
   );
-  y1 = drawParagraph(
-    page1,
-    y1,
-    `- Eskalasi Skala: 09:30 Kelas C (Daerah Sleman, rasio daerah 93% -> Poskorda disetujui PDM Sleman) naik 13:20 menjadi Kelas B (Wilayah DIY, 2 kabupaten, rasio daerah 75%, rasio wilayah 100% -> Poskorwil disetujui PWM DIY + koordinasi tawaran asistensi ke MDMC PP).`,
-    { indent: 4, gapAfter: 4 }
-  );
+  // Jam, rasio, jumlah kabupaten, dan unit penyetuju diambil dari peristiwa dunia (N19-5, §4.5).
+  y1 = drawParagraph(page1, y1, eskalasiSkalaLine(opFacts.eskalasi), { indent: 4, gapAfter: 4 });
   drawParagraph(
     page1,
     y1,

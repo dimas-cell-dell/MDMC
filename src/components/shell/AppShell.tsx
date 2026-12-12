@@ -1,10 +1,25 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import React, { Suspense, useEffect } from "react";
+import dynamic from "next/dynamic";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useMdis } from "./MdisProvider";
 import { Navbar } from "@/components/Navbar";
 import { TourStageBridge } from "@/components/tour/TourStageBridge";
+
+// Pil "Kembali ke tur" dimuat dinamis (G22): hanya diunduh bila URL memuat `?from=tur-…`, sehingga
+// JS awal halaman biasa (termasuk beranda) tidak bertambah.
+const TourReturnPillLazy = dynamic(
+  () => import("@/components/tour/TourReturnPill").then((m) => m.TourReturnPill),
+  { ssr: false }
+);
+
+function TourReturnGate() {
+  const searchParams = useSearchParams();
+  const from = searchParams.get("from");
+  if (from === null || !from.startsWith("tur-")) return null;
+  return <TourReturnPillLazy />;
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { isTourStage } = useMdis();
@@ -85,6 +100,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </footer>
       )}
+
+      <Suspense fallback={null}>
+        <TourReturnGate />
+      </Suspense>
     </div>
   );
 }

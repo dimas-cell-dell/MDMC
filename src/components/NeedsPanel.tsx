@@ -107,7 +107,9 @@ function isValidHazard(raw: string | null): raw is HazardType {
 }
 
 export function NeedsPanel() {
-  const { isTourStage } = useMdis();
+  const { isTourStage, isTourHandoff } = useMdis();
+  // Panggung tur dan "Penuh" dari tur mengikuti dunia simulasi (bukan skenario Live/bawaan).
+  const followsWorld = isTourStage || isTourHandoff;
   const { isLive, modeHydrated } = useAppMode();
   const searchParams = useSearchParams();
   const urlHazard = searchParams.get("hazard");
@@ -132,7 +134,7 @@ export function NeedsPanel() {
   // Konteks target QRD & daftar insiden Live
   const [activeIncidentId, setActiveIncidentId] = useState<string | null>(null);
   const [activeDataMode, setActiveDataMode] = useState<"live" | "simulation">(() =>
-    urlModeParam === "simulation" || isTourStage ? "simulation" : "live"
+    urlModeParam === "simulation" || followsWorld ? "simulation" : "live"
   );
   const [activeSourceLabel, setActiveSourceLabel] = useState<string | null>(null);
   const [activeCoords, setActiveCoords] = useState<[number, number]>(
@@ -157,7 +159,7 @@ export function NeedsPanel() {
   const [error, setError] = useState<string | null>(null);
 
   const isEffectiveLive =
-    !isTourStage &&
+    !followsWorld &&
     (urlModeParam === "live" ||
       (isLive && urlModeParam !== "simulation" && !urlIncidentId?.startsWith("sim_")));
 
@@ -438,7 +440,7 @@ export function NeedsPanel() {
   );
 
   useEffect(() => {
-    if (isTourStage) {
+    if (followsWorld) {
       setLiveIncidents([]);
       void loadScenarioPreset("world");
       return;
@@ -545,7 +547,7 @@ export function NeedsPanel() {
       cancelled = true;
     };
   }, [
-    isTourStage,
+    followsWorld,
     modeHydrated,
     isEffectiveLive,
     urlIncidentId,

@@ -12,7 +12,7 @@
  * jabatan; tokoh benang cerita hanya `{{storyName}}` (nama fiktif dari personel dunia).
  * Judul bab diturunkan dari `TOUR_INDEX`, bukan diketik.
  */
-import { requireTourIndexEntry, TOUR_TOTAL_BAB } from "./index";
+import { requireTourIndexEntry, TOUR_RINGKASAN, TOUR_TOTAL_BAB } from "./index";
 import type { TourNarasi } from "./narration";
 
 interface NarasiBody {
@@ -391,6 +391,31 @@ export const TOUR_NARASI: Readonly<Record<number, TourNarasi>> = {
       "Kanal radio {{radioChannel}} · komunikasi {{quakeCommsStatus}}",
     ],
   }),
+};
+
+/**
+ * Narasi penutup (Ringkasan 22:00, N19-5). Aturan sama dengan bab: `body` ≤ 60 kata, ≥ 2 kalimat
+ * tanpa placeholder (aman bagi suara dan poster), angka hanya `{{kunci}}` dari enam angka
+ * Ringkasan (`ringkasan.ts` → `getTourSummary().ringkasan`). Tak ada digit yang diketik.
+ */
+export const TOUR_RINGKASAN_NARASI: TourNarasi = {
+  title: TOUR_RINGKASAN.judul,
+  body:
+    "Malam tiba dan hari simulasi di MDMC DIY berakhir. " +
+    "Semua angka berasal dari satu dunia yang sama. " +
+    "Tercatat {{sumLapangan}} laporan lapangan diverifikasi, {{sumWarga}} warga terdampak, dan {{sumPengungsi}} warga mengungsi. " +
+    "MDMC mengirim {{sumKoordinasi}} koordinasi dan mengklarifikasi {{sumHoaks}} hoaks, sementara Lazismu mencatat {{sumCashIdr}}. " +
+    "Semuanya berlabel simulasi, silakan coba sendiri.",
+  happened: [
+    "Enam angka hari ini dihitung dari satu dunia simulasi.",
+    "Layar, lembar cetak, dan PDF memakai angka yang sama.",
+    "Setiap modul bisa dicoba sendiri tanpa tur.",
+  ],
+  caps: [
+    "{{sumLapangan}} laporan lapangan diverifikasi",
+    "{{sumWarga}} warga terdampak · {{sumPengungsi}} mengungsi (perkiraan)",
+    "{{sumKoordinasi}} koordinasi · {{sumHoaks}} hoaks diklarifikasi · {{sumCashIdr}} (fiktif)",
+  ],
 };
 
 export function getNarasi(bab: number): TourNarasi {

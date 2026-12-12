@@ -449,7 +449,9 @@ export type StageToIframeMessage =
       selector?: string;
       top?: number;
       timeoutMs?: number;
-    };
+    }
+  /** Presenter (N19-5): sembunyikan/tampilkan kursor di dalam iframe panggung. */
+  | { type: "stage:cursor"; hidden: boolean };
 
 export interface SpotlightRect {
   top: number;
@@ -479,7 +481,11 @@ export type IframeToStageMessage =
       action: "click" | "scroll" | "type" | "exists";
       ok: boolean;
       selector?: string;
-    };
+    }
+  /** Sentuhan pengunjung (pointerdown tepercaya) di dalam panggung → tur dijeda (N19-5, G13). */
+  | { type: "stage:interact" }
+  /** Aktivitas pointer di dalam panggung (dibatasi laju) → kursor presenter muncul lagi (G15). */
+  | { type: "stage:activity" };
 
 /** Protokol BroadcastChannel antara Player.tsx dan Notes.tsx */
 export type PresenterChannelMessage =

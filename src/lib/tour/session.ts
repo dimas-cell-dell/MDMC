@@ -69,6 +69,23 @@ export function markSeen(session: TourSession, bab: number): TourSession {
   return { ...session, seen: [...session.seen, bab].sort((a, b) => a - b) };
 }
 
+/**
+ * Menyimpan posisi & laju terakhir (N19-5) tanpa menghapus `seen`.
+ * Bab tak valid → null; laju dijepit ke 0,75–16; NaN/≤0 → null.
+ */
+export function withPosition(
+  session: TourSession,
+  bab: number | null,
+  rate: number | null
+): TourSession {
+  const nextBab = bab !== null && isBab(bab) ? bab : null;
+  const nextRate =
+    rate !== null && Number.isFinite(rate) && rate > 0
+      ? Math.min(TOUR_RATE_MAX, Math.max(TOUR_RATE_MIN, rate))
+      : null;
+  return { ...session, bab: nextBab, rate: nextRate };
+}
+
 export function readTourSession(): TourSession {
   if (typeof window === "undefined") return emptyTourSession();
   try {

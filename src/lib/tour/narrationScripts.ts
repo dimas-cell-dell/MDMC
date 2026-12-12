@@ -1,5 +1,5 @@
 import { TOUR_RINGKASAN, TOUR_TOTAL_BAB, requireTourIndexEntry } from "./index";
-import { getNarasi } from "./narasiBab";
+import { getNarasi, TOUR_RINGKASAN_NARASI } from "./narasiBab";
 import { placeholderKeys, splitNarrationSentences } from "./narration";
 
 /** `splitNarrationSentences` kini hidup di `narration.ts`; diekspor ulang agar impor lama tetap berlaku. */
@@ -40,6 +40,13 @@ function posterSentences(bab: number): readonly string[] {
   );
 }
 
+/** Kalimat "aman-poster" Ringkasan 22:00: kalimat `body` `TOUR_RINGKASAN_NARASI` tanpa placeholder (N19-5). */
+function posterSummarySentences(): readonly string[] {
+  return splitNarrationSentences(TOUR_RINGKASAN_NARASI.body).filter(
+    (sentence) => placeholderKeys(sentence).length === 0
+  );
+}
+
 function buildChapterScripts(): Record<number, TourNarrationEntry> {
   const out: Record<number, TourNarrationEntry> = {};
   for (let bab = 1; bab <= TOUR_TOTAL_BAB; bab += 1) {
@@ -49,18 +56,15 @@ function buildChapterScripts(): Record<number, TourNarrationEntry> {
 }
 
 /**
- * Naskah Narasi Suara Otomatis (TTS id-ID) untuk 20 Bab (diturunkan dari narasi berfakta)
- * + Ringkasan 22:00 (naskah statis; ditulis ulang pada kartu N19-5). Tak ada angka dinamis
- * yang diketik di sini (AGENTS.md §4.5): angka hanya tampil lewat `narasiBab.ts` + `facts.ts`.
+ * Naskah Narasi Suara Otomatis (TTS id-ID) untuk 20 Bab dan Ringkasan 22:00 — keduanya
+ * diturunkan dari narasi berfakta (`narasiBab.ts`; Ringkasan: `TOUR_RINGKASAN_NARASI`). Tak ada
+ * angka dinamis yang diketik di sini (AGENTS.md §4.5): angka hanya tampil lewat `narasiBab.ts` + `facts.ts`.
  */
 export const TOUR_NARRATION_SCRIPTS: Readonly<
   Record<TourNarrationKey, TourNarrationEntry>
 > = {
   ...buildChapterScripts(),
-  summary: buildSummaryEntry([
-    "Pukul sepuluh malam. Seluruh dua puluh bab simulasi satu hari di MDMC DIY telah selesai dijalankan secara deterministik.",
-    "Seluruh angka di layar, laporan SITREP, dan dokumen PDF dua halaman berasal dari satu sumber fakta terpusat dengan sidik jejak terverifikasi, siap menjadi pijakan pilot DIY menuju tiga puluh delapan PWM di seluruh Indonesia.",
-  ]),
+  summary: buildSummaryEntry(posterSummarySentences()),
 };
 
 export function getTourNarration(key: TourNarrationKey): TourNarrationEntry {

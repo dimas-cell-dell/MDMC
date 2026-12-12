@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { useMdis } from "@/components/shell/MdisProvider";
 import { ROLE_MAP } from "@/lib/auth/roles";
+import { isoToHhmm } from "@/lib/time";
 import type { ChapterFactsResult } from "@/lib/world/facts";
 import {
   TOUR_BROADCAST_CHANNEL,
@@ -52,6 +53,7 @@ import {
   type TourModulId,
 } from "@/lib/tour/index";
 import { JEJAK_TOTAL } from "@/lib/tour/jejak";
+import { TOUR_RINGKASAN_NARASI } from "@/lib/tour/narasiBab";
 import {
   fillText,
   isUsableFactValue,
@@ -69,7 +71,8 @@ import {
   NARRATOR_RATE_OPTIONS,
   type NarratorRate,
 } from "@/lib/tour/narrator";
-import { markSeen, readTourSession, writeTourSession } from "@/lib/tour/session";
+import { ringkasanFacts } from "@/lib/tour/ringkasan";
+import { markSeen, readTourSession, withPosition, writeTourSession } from "@/lib/tour/session";
 import {
   isChapterDegraded,
   parseTourFlags,
@@ -104,14 +107,14 @@ import { Constellation } from "./Constellation";
 import { DegradedStage } from "./DegradedStage";
 import { JejakData } from "./JejakData";
 import { SheetPeekRow } from "./SheetPeekRow";
-import { SpeedGroup, type SpeedOption } from "./SpeedGroup";
+import { SPEED_OPTIONS, SpeedGroup, type SpeedOption } from "./SpeedGroup";
 import {
   STAGE_READY_TIMEOUT_MS,
   Stage,
   type StageStepDoneInfo,
   type StageStepSettledInfo,
 } from "./Stage";
-import { Summary } from "./Summary";
+import { Summary, type TourSummaryApiResponse } from "./Summary";
 import { TourLiveGuard } from "./TourLiveGuard";
 import { useTourLiveGuard } from "./useTourLiveGuard";
 import { VolunteerMobileSplit } from "./VolunteerMobileSplit";
@@ -166,6 +169,12 @@ export interface TourMetricsSummary {
   state: TourMetricsState;
 }
 
+/** Seed dunia tur (AGENTS.md §4.6): seed yang sama + jam dunia yang sama → sidik jejak yang sama. */
+const TOUR_WORLD_SEED = 2026;
+
+/** Kursor presenter disembunyikan setelah sekian ms tanpa aktivitas (G15). */
+const PRESENTER_CURSOR_IDLE_MS = 2000;
+
 /** `bab-8-r0-s1` → `{ targetKey: "bab-8-r0", bab: 8, step: 1 }`; Ringkasan/lainnya → `null`. */
 function parseStepKey(stepKey: string): { targetKey: string; bab: number; step: number } | null {
   const m = /^(bab-(\d+)-r\d+)-s(\d+)$/.exec(stepKey);
@@ -194,6 +203,11 @@ export function Player({
   autoStart,
 }: PlayerProps) {
   const { apiFetch } = useMdis();
+  // `apiFetch` berganti identitas setiap peran aktif berubah (mis. cookie peran terbaca sesaat
+  // setelah pemutar terpasang). Persiapan dunia memakai ref agar pergantian itu tidak memicu
+  // persiapan ulang (dan world/reset kedua) — penting bagi `?resume=1` ("Kembali ke tur", G13).
+  const apiFetchRef = useRef(apiFetch);
+  apiFetchRef.current = apiFetch;
   const searchParams = useSearchParams();
   // Penjaga Mode Live dipakai bersama pembuka/poster (N19-2): satu keputusan untuk seluruh tur.
   const {
@@ -230,8 +244,18 @@ export function Player({
   const [replayNonce, setReplayNonce] = useState<number>(0);
 
   const [playing, setPlaying] = useState<boolean>(autoStart ?? tourAutoStart(flags));
-  const [speed, setSpeed] = useState<SpeedOption>(1);
+  // `?resume=1` (Kembali ke tur): laju terakhir dari sesi dipulihkan bila cocok dengan salah satu pilihan.
+  const [speed, setSpeed] = useState<SpeedOption>(() => {
+    if (!flags.resume || flags.rate !== null) return 1;
+    const stored = readTourSession().rate;
+    return SPEED_OPTIONS.find((option) => option === stored) ?? 1;
+  });
   const [takeover, setTakeover] = useState<boolean>(false);
+  // Presenter (G15): `?present=1` / tombol P — kolom narasi ±30%, kursor sembunyi setelah 2 dtk diam.
+  const [presenter, setPresenter] = useState<boolean>(flags.present);
+  const [cursorHidden, setCursorHidden] = useState<boolean>(false);
+  // Sentuhan pengunjung di panggung menjeda tur dan memunculkan chip "Lanjutkan tur" (G13).
+  const [interactPaused, setInteractPaused] = useState<boolean>(false);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [blackout, setBlackout] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -258,6 +282,9 @@ export function Player({
   const [worldTime, setWorldTime] = useState<string>("2026-12-07T05:30:00+07:00");
   const [fingerprint, setFingerprint] = useState<string>("-");
   const [chapterFacts, setChapterFacts] = useState<ChapterFactsResult | null>(null);
+  // Data layar Ringkasan (`/api/v1/tour/summary`): dimuat pemutar agar narasi, layar, cetak, dan PDF
+  // memakai enam angka yang sama (N19-5).
+  const [summaryData, setSummaryData] = useState<TourSummaryApiResponse | null>(null);
   const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
   const [narrationFinishedKey, setNarrationFinishedKey] = useState<string>("");
   const [seenBabs, setSeenBabs] = useState<number[]>([]);
@@ -278,6 +305,11 @@ export function Player({
   const loadGenRef = useRef<number>(0);
   const prevBabRef = useRef<number>(0);
   const needsResetRef = useRef<boolean>(true);
+  // `?resume=1`: persiapan pertama tidak mengulang langkah dunia bila dunia sudah berada di jam bab.
+  const resumePendingRef = useRef<boolean>(flags.resume);
+  // Presenter yang meminta layar penuh menutupnya lagi saat presenter dimatikan.
+  const presenterRef = useRef<boolean>(flags.present);
+  const presenterFullscreenRef = useRef<boolean>(false);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const targetKeyRef = useRef<string>("");
   // Log metrik uji (G21): ref agar tidak memicu render; dibaca hidup lewat `window.__MDIS_TOUR_METRICS__`.
@@ -349,16 +381,22 @@ export function Player({
     view === "chapter" && chapterFacts !== null && chapterFacts.bab === chapter.bab
       ? chapterFacts.facts
       : null;
+  // Ringkasan 22:00 memakai narasi penutup berfakta dari enam angka `getTourSummary().ringkasan`.
+  const summaryFacts = useMemo<TourFacts | null>(
+    () => (view === "summary" && summaryData !== null ? ringkasanFacts(summaryData.ringkasan) : null),
+    [view, summaryData]
+  );
+  const activeNarasi = view === "summary" ? TOUR_RINGKASAN_NARASI : chapter.narasi;
+  const activeNarasiFacts = view === "summary" ? summaryFacts : factsForChapter;
   const narasiTerisi = useMemo(
-    () => renderNarasi(chapter.narasi, factsForChapter ?? {}),
-    [chapter.narasi, factsForChapter]
+    () => renderNarasi(activeNarasi, activeNarasiFacts ?? {}),
+    [activeNarasi, activeNarasiFacts]
   );
   // Kalimat yang dibacakan = kalimat body terisi; bila seluruhnya tertahan → naskah poster
   // (kalimat body tanpa placeholder) agar suara tak pernah membaca placeholder atau angka kosong.
-  const spokenSentences: readonly string[] =
-    view === "chapter" && !narasiTerisi.waiting
-      ? narasiTerisi.sentences
-      : activeNarrationScript.sentences;
+  const spokenSentences: readonly string[] = !narasiTerisi.waiting
+    ? narasiTerisi.sentences
+    : activeNarrationScript.sentences;
   const spokenSentencesRef = useRef<readonly string[]>(spokenSentences);
   spokenSentencesRef.current = spokenSentences;
   const storyName =
@@ -429,15 +467,13 @@ export function Player({
     setSeenBabs((prev) =>
       prev.includes(currentBab) ? prev : [...prev, currentBab].sort((a, b) => a - b)
     );
-    writeTourSession(markSeen(readTourSession(), currentBab));
-  }, [view, preparing, preparedTargetKey, targetKey, currentBab]);
+    // Posisi & laju terakhir ikut disimpan (G13) agar "Kembali ke tur" (`?resume=1`) melanjutkan
+    // bab yang sama pada laju yang sama.
+    writeTourSession(withPosition(markSeen(readTourSession(), currentBab), currentBab, clockRate));
+  }, [view, preparing, preparedTargetKey, targetKey, currentBab, clockRate]);
 
   // Trigger Narasi Suara & Subtitle sinkron saat bab/ringkasan siap
-  const {
-    speakChapter: narratorSpeakChapter,
-    speakSentences: narratorSpeakSentences,
-    stop: narratorStop,
-  } = narrator;
+  const { speakSentences: narratorSpeakSentences, stop: narratorStop } = narrator;
   useEffect(() => {
     setNarrationFinishedKey("");
     if (!guardChecked || isBlockedByLiveMode || preparing) {
@@ -451,25 +487,19 @@ export function Player({
       narratorStop();
       return;
     }
-    // Bab dibacakan dari kalimat body yang sudah terisi fakta (sama dengan kotak narasi dan
-    // subtitel); Ringkasan memakai naskah statis. Dibaca lewat ref: fakta yang diperbarui tidak
-    // mengulang bacaan di tengah kalimat.
-    if (view === "summary") {
-      narratorSpeakChapter("summary");
-    } else {
-      narratorSpeakSentences(spokenSentencesRef.current, activeNarrationKey);
-    }
+    // Bab dan Ringkasan dibacakan dari kalimat body yang sudah terisi fakta (sama dengan kotak
+    // narasi dan subtitel). Dibaca lewat ref: fakta yang diperbarui tidak mengulang bacaan di
+    // tengah kalimat.
+    narratorSpeakSentences(spokenSentencesRef.current, activeNarrationKey);
   }, [
     guardChecked,
     isBlockedByLiveMode,
     preparing,
     preparedTargetKey,
     targetKey,
-    view,
     activeNarrationKey,
     blackout,
     takeover,
-    narratorSpeakChapter,
     narratorSpeakSentences,
     narratorStop,
   ]);
@@ -528,16 +558,43 @@ export function Player({
       const targetTime = nextView === "summary" ? TOUR_RINGKASAN.waktu : targetChapter.targetTime;
 
       try {
-        if (forceReset) {
-          await apiFetch("/api/v1/world/reset", {
+        let doReset = forceReset;
+        // `?resume=1` ("Kembali ke tur", G13): bila dunia sudah berada di jam bab ini, langkah dunia
+        // tidak diulang (tanpa world/reset). Selain itu persiapan biasa. Hanya sekali per pemutar.
+        if (doReset && resumePendingRef.current && nextView === "chapter") {
+          // Penanda baru dilepas setelah persiapan SELESAI (di bawah): persiapan yang tersusul
+          // persiapan lain tidak boleh menghabiskan kesempatan melewati reset.
+          try {
+            const stateRes = await fetch("/api/v1/world/state", { cache: "no-store" });
+            if (stateRes.ok) {
+              const st = (await stateRes.json()) as {
+                seed?: number;
+                currentTime?: string;
+                eventCount?: number;
+              };
+              if (
+                st.seed === TOUR_WORLD_SEED &&
+                typeof st.currentTime === "string" &&
+                (st.eventCount ?? 0) > 0 &&
+                isoToHhmm(st.currentTime) === targetTime
+              ) {
+                doReset = false;
+              }
+            }
+          } catch {
+            // Galat jaringan: lanjut dengan persiapan penuh (reset + maju).
+          }
+        }
+        if (doReset) {
+          await apiFetchRef.current("/api/v1/world/reset", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ seed: 2026 }),
+            body: JSON.stringify({ seed: TOUR_WORLD_SEED }),
           });
         }
         if (loadGenRef.current !== gen) return;
 
-        const advRes = await apiFetch("/api/v1/world/advance", {
+        const advRes = await apiFetchRef.current("/api/v1/world/advance", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ to: targetTime }),
@@ -553,12 +610,15 @@ export function Player({
           if (advBody.fingerprint) setFingerprint(advBody.fingerprint);
         }
 
-        const [factsRes, fpRes, auditRes] = await Promise.all([
+        const [factsRes, fpRes, auditRes, summaryRes] = await Promise.all([
           nextView === "chapter"
             ? fetch(`/api/v1/tour/facts/${nextBab}`, { cache: "no-store" })
             : fetch("/api/v1/tour/facts/20", { cache: "no-store" }),
           fetch("/api/v1/world/fingerprint", { cache: "no-store" }),
           fetch("/api/v1/world/audit?since=0", { cache: "no-store" }),
+          nextView === "summary"
+            ? fetch("/api/v1/tour/summary", { cache: "no-store" })
+            : Promise.resolve(null),
         ]);
 
         if (loadGenRef.current !== gen) return;
@@ -569,6 +629,11 @@ export function Player({
             setChapterFacts(fBody);
             setWorldTime(fBody.worldTime);
           }
+        }
+
+        if (summaryRes !== null && summaryRes.ok) {
+          const sBody = (await summaryRes.json()) as TourSummaryApiResponse;
+          if (sBody.ok) setSummaryData(sBody);
         }
 
         if (fpRes.ok) {
@@ -583,6 +648,7 @@ export function Player({
 
         prevBabRef.current = nextView === "summary" ? 21 : nextBab;
         needsResetRef.current = false;
+        resumePendingRef.current = false;
         setPreparedTargetKey(keyForTarget);
       } finally {
         if (loadGenRef.current === gen) {
@@ -590,7 +656,7 @@ export function Player({
         }
       }
     },
-    [apiFetch]
+    []
   );
 
   useEffect(() => {
@@ -1105,6 +1171,89 @@ export function Player({
     });
   }, []);
 
+  // Presenter (G15): `P`, tombol, dan `?present=1`. Masuk → Catatan di jendela kedua + layar penuh
+  // (butuh gestur pengguna, jadi `?present=1` saja hanya mengubah tata letak); keluar → layar penuh
+  // yang diminta presenter ditutup lagi. Catatan tetap tersinkron lewat BroadcastChannel.
+  const togglePresenter = useCallback(() => {
+    const next = !presenterRef.current;
+    presenterRef.current = next;
+    setPresenter(next);
+    if (next) {
+      openPresenterWindow();
+      if (typeof document !== "undefined" && !document.fullscreenElement) {
+        document.documentElement
+          .requestFullscreen?.()
+          .then(() => {
+            presenterFullscreenRef.current = true;
+            setIsFullscreen(true);
+          })
+          .catch(() => setIsFullscreen(false));
+      }
+    } else if (
+      presenterFullscreenRef.current &&
+      typeof document !== "undefined" &&
+      document.fullscreenElement
+    ) {
+      presenterFullscreenRef.current = false;
+      document
+        .exitFullscreen?.()
+        .then(() => setIsFullscreen(false))
+        .catch(() => setIsFullscreen(false));
+    }
+  }, [openPresenterWindow]);
+
+  // Sentuhan pengunjung di panggung (pointerdown tepercaya dari iframe) → jeda + chip "Lanjutkan tur".
+  // Saat Ambil alih, interaksi memang diharapkan, jadi tidak ada chip.
+  const handleStageInteract = useCallback(() => {
+    if (!playing || takeover) return;
+    narratorStop();
+    setPlaying(false);
+    setInteractPaused(true);
+  }, [playing, takeover, narratorStop]);
+
+  const handleContinueChip = useCallback(() => {
+    setInteractPaused(false);
+    setTakeover(false);
+    setPlaying(true);
+  }, []);
+
+  // Kursor presenter: sembunyi setelah 2 dtk tanpa gerak/klik/tombol; muncul lagi saat ada aktivitas
+  // (juga aktivitas di dalam iframe panggung lewat `stage:activity`).
+  const cursorWakeRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!presenter || typeof window === "undefined") {
+      cursorWakeRef.current = null;
+      setCursorHidden(false);
+      return;
+    }
+    let timer = window.setTimeout(() => setCursorHidden(true), PRESENTER_CURSOR_IDLE_MS);
+    const wake = () => {
+      setCursorHidden((hidden) => (hidden ? false : hidden));
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setCursorHidden(true), PRESENTER_CURSOR_IDLE_MS);
+    };
+    cursorWakeRef.current = wake;
+    window.addEventListener("mousemove", wake, { passive: true });
+    window.addEventListener("pointerdown", wake, { passive: true });
+    window.addEventListener("keydown", wake);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("mousemove", wake);
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+      cursorWakeRef.current = null;
+    };
+  }, [presenter]);
+  const handleStageActivity = useCallback(() => cursorWakeRef.current?.(), []);
+
+  // Chip "Lanjutkan tur" hilang begitu tur memutar lagi atau berpindah bab/langkah.
+  useEffect(() => {
+    if (playing) setInteractPaused(false);
+  }, [playing]);
+  useEffect(() => {
+    setInteractPaused(false);
+  }, [targetKey]);
+
   // Daftar bab: laci dialog di desktop/tablet, posisi `full` bottom sheet di ponsel.
   const toggleChapterList = useCallback(() => {
     if (layout === "phone") {
@@ -1161,7 +1310,7 @@ export function Player({
           break;
         case "presenter":
           e.preventDefault();
-          openPresenterWindow();
+          togglePresenter();
           break;
         case "fullscreen":
           e.preventDefault();
@@ -1193,7 +1342,7 @@ export function Player({
     handleNext,
     toggleMobileSplit,
     toggleChapterList,
-    openPresenterWindow,
+    togglePresenter,
     toggleFullscreen,
     handleReplayCurrent,
     narrator.toggleEnabled,
@@ -1317,7 +1466,7 @@ export function Player({
 
   // Hamparan panggung (N19-4, G17): chip benang cerita pada bab yang memuat op `story`, dan
   // linimasa Jejak Data pada bab penutup rantai (simpul tertinggi = JEJAK_TOTAL, bab 19).
-  const stageOverlay =
+  const storyOverlay =
     view === "chapter" && storyMaxNode > 0 && storyNode > 0 ? (
       <>
         {storyName !== null && (
@@ -1339,6 +1488,25 @@ export function Player({
       </>
     ) : null;
 
+  // Chip "Lanjutkan tur" (G13): muncul setelah sentuhan pengunjung di panggung menjeda tur.
+  const showContinueChip = interactPaused && !playing && !takeover && view === "chapter";
+  const stageOverlay = (
+    <>
+      {storyOverlay}
+      {showContinueChip && (
+        <button
+          type="button"
+          data-testid="tour-continue-chip"
+          onClick={handleContinueChip}
+          className="absolute left-3 top-3 z-40 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-400 px-4 text-xs font-extrabold text-slate-950 shadow-xl hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white max-sm:left-2 max-sm:top-2"
+        >
+          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+          Lanjutkan tur
+        </button>
+      )}
+    </>
+  );
+
   // Isi panel panggung: Ringkasan, penyelarasan dunia, poster terdegradasi, atau Stage iframe.
   const stageContent =
     view === "summary" ? (
@@ -1348,7 +1516,11 @@ export function Player({
           Menyiapkan Ringkasan Akhir Hari ({TOUR_RINGKASAN.waktu} WIB)...
         </div>
       ) : (
-        <Summary onRestartTour={handleRestartFromBeginning} onJumpToChapter={pickBab} />
+        <Summary
+          summary={summaryData}
+          onRestartTour={handleRestartFromBeginning}
+          onJumpToChapter={pickBab}
+        />
       )
     ) : preparing || preparedTargetKey !== targetKey ? (
       <div
@@ -1391,6 +1563,9 @@ export function Player({
         onCaption={handleStageCaption}
         onStory={handleStageStory}
         onReadyTimeout={handleReadyTimeout}
+        onStageInteract={handleStageInteract}
+        onStageActivity={handleStageActivity}
+        cursorHidden={presenter && cursorHidden}
         paused={stagePaused}
         rate={clockRate}
         fast={fastMode}
@@ -1447,12 +1622,14 @@ export function Player({
   const narrativeBody = preparing ? (
     <div className="flex items-center gap-2 text-slate-400">
       <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" />
-      Menyiapkan fakta dunia pukul {chapter.targetTime} WIB...
+      Menyiapkan fakta dunia pukul {view === "summary" ? TOUR_RINGKASAN.waktu : chapter.targetTime} WIB...
     </div>
   ) : narrativeLines.length > 0 ? (
     narrativeLines.map((line, i) => <p key={i}>{line}</p>)
   ) : (
-    <p className="text-slate-400">Menunggu fakta dunia simulasi tersedia untuk bab ini.</p>
+    <p className="text-slate-400">
+      Menunggu fakta dunia simulasi tersedia untuk {view === "summary" ? "ringkasan ini" : "bab ini"}.
+    </p>
   );
 
   // KPI mini 2×2 (AnimatedCounter sinkron facts.ts).
@@ -1515,6 +1692,9 @@ export function Player({
     <div
       data-testid="tour-player-root"
       data-layout={layout}
+      data-state={metricsState}
+      data-presenter={presenter ? "1" : "0"}
+      data-cursor-hidden={presenter && cursorHidden ? "1" : "0"}
       className="mdis-command-bg relative flex h-screen w-screen flex-col overflow-hidden"
       style={{ height: "100dvh" }}
     >
@@ -1927,9 +2107,14 @@ export function Player({
           <button
             type="button"
             data-testid="tour-presenter-btn"
-            onClick={openPresenterWindow}
-            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10.5px] font-bold text-emerald-200 hover:bg-emerald-500/25"
-            title="Buka Catatan Presenter (P)"
+            aria-pressed={presenter}
+            onClick={togglePresenter}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-bold transition ${
+              presenter
+                ? "border-emerald-300 bg-emerald-400 text-slate-950"
+                : "border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/25"
+            }`}
+            title="Mode Presenter: layar penuh + Catatan di jendela kedua (P)"
           >
             <Presentation className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden lg:inline">P</span>
@@ -2118,14 +2303,7 @@ export function Player({
                     data-testid="tour-narrative-box"
                     className="space-y-1.5 text-[12.5px] leading-snug text-slate-200"
                   >
-                    {view === "summary" ? (
-                      <p>
-                        Semua {TOUR_TOTAL_BAB} bab selesai pukul {TOUR_RINGKASAN.waktu} WIB. Gunakan
-                        panel di atas untuk mengunduh PDF atau meninjau Kesiapan Pilot.
-                      </p>
-                    ) : (
-                      narrativeBody
-                    )}
+                    {narrativeBody}
                   </div>
 
                   {view === "chapter" && factPillsNode}
@@ -2293,14 +2471,7 @@ export function Player({
                 data-testid="tour-narrative-box"
                 className="max-h-24 space-y-1.5 overflow-y-auto text-[12px] leading-snug text-slate-200"
               >
-                {view === "summary" ? (
-                  <p>
-                    Semua {TOUR_TOTAL_BAB} bab selesai pukul {TOUR_RINGKASAN.waktu} WIB. Gunakan
-                    panel di bawah untuk mengunduh PDF atau meninjau Kesiapan Pilot.
-                  </p>
-                ) : (
-                  narrativeBody
-                )}
+                {narrativeBody}
               </div>
               {view === "chapter" && (
                 <details
@@ -2321,42 +2492,40 @@ export function Player({
             </section>
           </div>
         ) : (
-          /* DESKTOP (≥ 1024 px): narasi ±38% kiri / panggung ±62% kanan */
+          /* DESKTOP (≥ 1024 px): narasi ±38% kiri / panggung ±62% kanan (presenter: ±30% / ±70%) */
           <div
             data-testid="tour-player-grid"
-            className="grid h-full min-h-0 grid-cols-1 gap-2.5 overflow-hidden p-2.5 lg:grid-cols-[38%_62%]"
+            className={`grid h-full min-h-0 grid-cols-1 gap-2.5 overflow-hidden p-2.5 ${
+              presenter ? "lg:grid-cols-[30%_70%]" : "lg:grid-cols-[38%_62%]"
+            }`}
           >
-            {/* PANEL KIRI (38%): Jam Besar + Kecepatan, Cause-Effect 3 Langkah, Narasi Compact, KPI 2x2, & Sidik Jejak */}
+            {/* PANEL KIRI (38%, presenter 30%): Jam Besar + Kecepatan, Cause-Effect 3 Langkah, Narasi Compact, KPI 2x2, & Sidik Jejak */}
             <aside className="flex h-full min-h-0 flex-col justify-between gap-2 overflow-hidden">
               {clockSpeedRow}
               <div className="flex flex-1 min-h-0 flex-col gap-2 overflow-hidden">
                 {view === "summary" ? (
-                  <section className="mdis-glass-card rounded-xl p-3.5 space-y-2.5">
-                    <span className="inline-block rounded bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                      22:00 WIB · SEMUA 20 BAB SELESAI
+                  <section className="mdis-glass-card space-y-2.5 overflow-y-auto rounded-xl p-3.5">
+                    <span className="inline-block rounded border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                      {TOUR_RINGKASAN.waktu} WIB · RINGKASAN
                     </span>
-                    <h2 className="text-base font-extrabold text-white">
-                      Ringkasan &ldquo;Hari ini di MDMC DIY&rdquo;
-                    </h2>
-                    <p className="text-xs leading-relaxed text-slate-300">
-                      Seluruh 20 bab berjalan deterministik (Seed 2026) dari 05:30 hingga 22:00 WIB dengan satu sumber fakta (<code>facts.ts</code>). Gunakan panel kanan untuk mengunduh PDF 2 halaman atau meninjau Kesiapan Pilot 38 PWM.
-                    </p>
+                    <h2 className="text-base font-extrabold text-white">{TOUR_RINGKASAN.judul}</h2>
+                    <div
+                      data-testid="tour-narrative-box"
+                      className="space-y-1.5 text-xs leading-relaxed text-slate-300"
+                    >
+                      {narrativeBody}
+                    </div>
+                    {renderCauseRows(true)}
                     <div className="flex flex-wrap gap-2 pt-1">
                       <button
                         type="button"
                         data-testid="tour-restart-btn"
                         onClick={handleRestartFromBeginning}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-[#34D399]"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-[#34D399]"
                       >
                         <Play className="h-3.5 w-3.5" aria-hidden="true" />
                         Putar Ulang Bab 1
                       </button>
-                      <Link
-                        href="/kesiapan-pilot"
-                        className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25"
-                      >
-                        Kesiapan Pilot &amp; 38 PWM
-                      </Link>
                     </div>
                   </section>
                 ) : (

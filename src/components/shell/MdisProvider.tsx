@@ -28,6 +28,8 @@ interface MdisContextValue {
   switchRole: (roleId: RoleId) => Promise<void>;
   isSwitchingRole: boolean;
   isTourStage: boolean;
+  /** Dibuka lewat "Penuh" dari tur (`?from=tur-N`): modul mengikuti jam dunia seperti panggung. */
+  isTourHandoff: boolean;
   roles: readonly RoleDefinition[];
   apiFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 }
@@ -36,7 +38,12 @@ const MdisContext = createContext<MdisContextValue | null>(null);
 
 export function MdisProvider({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
-  const { mode: globalMode, setMode: setGlobalMode, isTourStage } = useAppMode();
+  const {
+    mode: globalMode,
+    setMode: setGlobalMode,
+    isTourStage,
+    isTourHandoff,
+  } = useAppMode();
   const urlRole = searchParams?.get("role") ?? null;
 
   const [roleId, setRoleId] = useState<RoleId>(() => {
@@ -108,10 +115,11 @@ export function MdisProvider({ children }: { children: React.ReactNode }) {
       switchRole,
       isSwitchingRole,
       isTourStage,
+      isTourHandoff,
       roles: ALL_ROLES,
       apiFetch,
     }),
-    [mode, setMode, roleId, switchRole, isSwitchingRole, isTourStage, apiFetch]
+    [mode, setMode, roleId, switchRole, isSwitchingRole, isTourStage, isTourHandoff, apiFetch]
   );
 
   return <MdisContext.Provider value={value}>{children}</MdisContext.Provider>;

@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import { useSearchParams } from "next/navigation";
+import { isTourHandoffFrom } from "@/lib/tour/handoffFrom";
 
 export type GlobalAppMode = "live" | "simulation";
 
@@ -35,6 +36,12 @@ export interface AppModeContextValue {
   isSimulation: boolean;
   isOnline: boolean;
   isTourStage: boolean;
+  /**
+   * Halaman dibuka lewat tombol "Penuh" pada panggung tur (`?from=tur-N`, N19-5 G13). Tur hanya
+   * berjalan di Mode Simulasi, jadi serah-terima selalu Simulasi dan modul mengikuti jam dunia
+   * (bukan titik periksa bawaannya) agar entitas yang tampil sama dengan di panggung.
+   */
+  isTourHandoff: boolean;
   modeHydrated: boolean;
 }
 
@@ -44,10 +51,11 @@ export function AppModeProvider({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
   const isTourStage = searchParams?.get("tourStage") === "1";
   const isAutoplay = searchParams?.get("autoplay") === "1";
+  const isTourHandoff = isTourHandoffFrom(searchParams?.get("from"));
   const urlMode = normalizeAppMode(searchParams?.get("mode"));
 
   const [mode, setModeState] = useState<GlobalAppMode>(() => {
-    if (isTourStage || isAutoplay) {
+    if (isTourStage || isAutoplay || isTourHandoff) {
       return "simulation";
     }
     if (urlMode) {
@@ -58,7 +66,7 @@ export function AppModeProvider({ children }: { children: React.ReactNode }) {
 
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [modeHydrated, setModeHydrated] = useState<boolean>(() =>
-    Boolean(isTourStage || isAutoplay || urlMode)
+    Boolean(isTourStage || isAutoplay || isTourHandoff || urlMode)
   );
 
   useEffect(() => {
@@ -75,7 +83,7 @@ export function AppModeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (isTourStage || isAutoplay) {
+    if (isTourStage || isAutoplay || isTourHandoff) {
       setModeState("simulation");
       setModeHydrated(true);
       return;
@@ -102,7 +110,7 @@ export function AppModeProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setModeHydrated(true);
     }
-  }, [isTourStage, isAutoplay, urlMode]);
+  }, [isTourStage, isAutoplay, isTourHandoff, urlMode]);
 
   const setMode = useCallback((nextMode: GlobalAppMode) => {
     setModeState(nextMode);
@@ -142,9 +150,10 @@ export function AppModeProvider({ children }: { children: React.ReactNode }) {
       isSimulation: mode === "simulation",
       isOnline,
       isTourStage,
+      isTourHandoff,
       modeHydrated,
     }),
-    [mode, setMode, toggleMode, isOnline, isTourStage, modeHydrated]
+    [mode, setMode, toggleMode, isOnline, isTourStage, isTourHandoff, modeHydrated]
   );
 
   return (

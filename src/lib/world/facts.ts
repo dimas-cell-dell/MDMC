@@ -3,6 +3,12 @@ import type { MdisDb } from "@/db";
 import { aumAssets, governanceRules, orgUnits, worldEvents } from "@/db/schema";
 import { hhmmToMinutes, isoToHhmm } from "@/lib/time";
 import { TOUR_INDEX } from "@/lib/tour/index";
+import {
+  RINGKASAN_KEYS,
+  makeRingkasanAngka,
+  type RingkasanAngka,
+  type RingkasanKey,
+} from "@/lib/tour/ringkasan";
 import { getWorldState } from "./clock";
 import { computeFingerprint } from "./fingerprint";
 import { getStoryReporter } from "./story";
@@ -76,6 +82,11 @@ export interface TourSummaryResult {
   aumAssetsCount: number;
   unknownCapacityCount: number;
   highlights: Record<string, string | number | boolean | string[]>;
+  /**
+   * Enam angka Ringkasan Hari (N19-5) berurutan `RINGKASAN_KEYS`; hanya angka yang datanya ada
+   * dan > 0 (yang belum ada ditahan, tidak pernah 0). Layar, narasi, cetak, dan PDF memakai ini.
+   */
+  ringkasan: RingkasanAngka[];
   dataStatus: "SIMULASI";
 }
 
@@ -344,7 +355,8 @@ export async function getChapterFacts(
   if (kelasBEv) {
     setIfDefined(facts, "kelasBName", kelasBEv.payload.kelas);
     setIfDefined(facts, "kelasBSkala", kelasBEv.payload.skala);
-    setIfDefined(facts, "kelasBKabupatenCount", kelasBEv.payload.kabupatenCount ?? 2);
+    // Tanpa cadangan: bila payload tak memuat jumlah kabupaten, fakta hilang dan baris narasi ditahan.
+    setIfDefined(facts, "kelasBKabupatenCount", kelasBEv.payload.kabupatenCount);
     if (typeof kelasBEv.payload.rasioCukupDaerah === "number") {
       setIfDefined(facts, "kelasBRasioDaerahPct", Math.round(kelasBEv.payload.rasioCukupDaerah * 100));
     }
@@ -395,7 +407,8 @@ export async function getChapterFacts(
     setIfDefined(facts, "quakeMagnitude", quakeEv.payload.magnitude);
     setIfDefined(facts, "quakeDepthKm", quakeEv.payload.depthKm);
     setIfDefined(facts, "quakeCommsStatus", quakeEv.payload.commsStatus);
-    setIfDefined(facts, "qrdQuakeElapsedMs", qrdQuakeEv?.payload.elapsedMs ?? 95);
+    // Tanpa cadangan: durasi QRD malam hanya dari payload `qrd.run` pemicu `quake.detected`.
+    setIfDefined(facts, "qrdQuakeElapsedMs", qrdQuakeEv?.payload.elapsedMs);
     setIfDefined(facts, "radioChannel", radioEv?.payload.channel);
   }
 
@@ -440,6 +453,29 @@ export interface WorldImpactFactsBlock {
   areaKm2: number;
 }
 
+/**
+ * Satu langkah eskalasi Kelas Respons (C atau B) apa adanya dari payload peristiwa pengesahan.
+ * Kolom yang tak ada di payload bernilai `null` (bukan 0 atau angka cadangan) sehingga templat
+ * laporan menahan klausa itu (AGENTS.md §4.5). Seluruhnya usulan internal MDMC, bukan status resmi.
+ */
+export interface EskalasiKelasFacts {
+  /** Jam dunia peristiwa pengesahan (HH:MM), diambil dari peristiwa itu sendiri. */
+  jam: string;
+  skala: string | null;
+  kabupatenList: string[];
+  kabupatenCount: number | null;
+  rasioDaerahPct: number | null;
+  rasioWilayahPct: number | null;
+  approverRole: string | null;
+}
+
+export interface EskalasiSkalaFacts {
+  kelasC: EskalasiKelasFacts | null;
+  kelasB: EskalasiKelasFacts | null;
+  /** Benar bila peristiwa `koordinasi.asistensi_pp` (tawaran asistensi ke MDMC PP) sudah tercatat. */
+  asistensiPp: boolean;
+}
+
 export interface WorldOperationalFacts {
   seed: number;
   worldTime: string;
@@ -453,6 +489,7 @@ export interface WorldOperationalFacts {
   activeResponseClass: "PANTAU" | "C" | "B" | "A";
   rasioCukupDaerah: number | null;
   rasioCukupWilayah: number | null;
+  eskalasi: EskalasiSkalaFacts;
   needs: {
     available: boolean;
     posyanNeeded: number;
@@ -532,6 +569,33 @@ function parseImpactBlock(
     childrenCount: Number(p.childrenCount ?? 0),
     vulnerableTotal: Number(p.vulnerableTotal ?? 0),
     areaKm2: Number(p.areaKm2 ?? 0),
+  };
+}
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function ratioToPctOrNull(value: unknown): number | null {
+  const ratio = finiteOrNull(value);
+  return ratio === null ? null : Math.round(ratio * 100);
+}
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+function parseEskalasiKelas(ev: ParsedWorldEvent | undefined): EskalasiKelasFacts | null {
+  if (!ev) return null;
+  const p = ev.payload;
+  return {
+    jam: isoToHhmm(ev.worldTime),
+    skala: textOrNull(p.skala),
+    kabupatenList: Array.isArray(p.kabupatenList) ? p.kabupatenList.map(String) : [],
+    kabupatenCount: finiteOrNull(p.kabupatenCount),
+    rasioDaerahPct: ratioToPctOrNull(p.rasioCukupDaerah),
+    rasioWilayahPct: ratioToPctOrNull(p.rasioCukupWilayah),
+    approverRole: textOrNull(p.approverRole),
   };
 }
 
@@ -713,6 +777,11 @@ export async function getWorldOperationalFacts(
     activeResponseClass,
     rasioCukupDaerah,
     rasioCukupWilayah,
+    eskalasi: {
+      kelasC: parseEskalasiKelas(kelasCEv),
+      kelasB: parseEskalasiKelas(kelasBEv),
+      asistensiPp: findLatestByType(events, "koordinasi.asistensi_pp") !== undefined,
+    },
     needs,
     lazismu,
     hoax,
@@ -777,13 +846,24 @@ export async function getTourSummary(db: MdisDb): Promise<TourSummaryResult> {
         Number(bantulImpact.payload.areaKm2)
       ).toFixed(2)
     );
-    highlights.combinedKabupatenCount = 2;
   } else if (slemanImpact) {
     highlights.combinedAffected = Number(slemanImpact.payload.affectedPeople);
     highlights.combinedDisplaced = Number(slemanImpact.payload.displacedPeople);
     highlights.combinedKalurahanCount = Number(slemanImpact.payload.kalurahanCount);
     highlights.combinedAreaKm2 = Number(slemanImpact.payload.areaKm2);
-    highlights.combinedKabupatenCount = 1;
+  }
+
+  // Jumlah kabupaten terdampak = gabungan `kabupatenList` peristiwa dampak (bukan literal 1/2).
+  // Bila ada peristiwa dampak yang tak memuat daftar, jumlahnya tidak diketahui → fakta hilang.
+  const impactEvents = [slemanImpact, bantulImpact].filter(
+    (ev): ev is ParsedWorldEvent => ev !== undefined
+  );
+  if (impactEvents.length > 0 && impactEvents.every((ev) => Array.isArray(ev.payload.kabupatenList))) {
+    const kabupatenGabungan = new Set<string>();
+    for (const ev of impactEvents) {
+      for (const kab of ev.payload.kabupatenList as unknown[]) kabupatenGabungan.add(String(kab));
+    }
+    if (kabupatenGabungan.size > 0) highlights.combinedKabupatenCount = kabupatenGabungan.size;
   }
 
   const needsEv = findLatestByType(events, "needs.computed");
@@ -795,14 +875,20 @@ export async function getTourSummary(db: MdisDb): Promise<TourSummaryResult> {
 
   const kelasB = findLatestByType(events, "kelas_b.approved");
   const kelasC = findLatestByType(events, "kelas.approved");
+  // Rasio kecukupan hanya dari payload peristiwa (tanpa cadangan 0,75/0,93/1).
+  const setPercent = (key: string, ratio: unknown): void => {
+    if (typeof ratio === "number" && Number.isFinite(ratio)) {
+      highlights[key] = Math.round(ratio * 100);
+    }
+  };
   if (kelasB) {
     highlights.activeResponseClass = "B";
-    highlights.rasioCukupDaerahPct = Math.round(Number(kelasB.payload.rasioCukupDaerah ?? 0.75) * 100);
-    highlights.rasioCukupWilayahPct = Math.round(Number(kelasB.payload.rasioCukupWilayah ?? 1) * 100);
+    setPercent("rasioCukupDaerahPct", kelasB.payload.rasioCukupDaerah);
+    setPercent("rasioCukupWilayahPct", kelasB.payload.rasioCukupWilayah);
   } else if (kelasC) {
     highlights.activeResponseClass = "C";
-    highlights.rasioCukupDaerahPct = Math.round(Number(kelasC.payload.rasioCukupDaerah ?? 0.93) * 100);
-    highlights.rasioCukupWilayahPct = Math.round(Number(kelasC.payload.rasioCukupWilayah ?? 1) * 100);
+    setPercent("rasioCukupDaerahPct", kelasC.payload.rasioCukupDaerah);
+    setPercent("rasioCukupWilayahPct", kelasC.payload.rasioCukupWilayah);
   }
 
   const donasi = findLatestByType(events, "donasi.received");
@@ -814,14 +900,34 @@ export async function getTourSummary(db: MdisDb): Promise<TourSummaryResult> {
   }
 
   const sitrep = findLatestByType(events, "sitrep.drafted");
-  if (sitrep) {
-    highlights.sitrepNumber = Number(sitrep.payload.sitrepNumber ?? 1);
+  if (sitrep && typeof sitrep.payload.sitrepNumber === "number") {
+    // Tanpa cadangan: nomor SITREP hanya dari payload.
+    highlights.sitrepNumber = sitrep.payload.sitrepNumber;
   }
 
   const quake = findLatestByType(events, "quake.detected");
   if (quake) {
     highlights.nightQuakeMagnitude = Number(quake.payload.magnitude);
     highlights.nightQuakeComms = String(quake.payload.commsStatus ?? "sinyal_putus");
+  }
+
+  // Enam angka Ringkasan Hari — dihitung dari peristiwa dunia / highlights di atas, bukan diketik.
+  const countEvents = (...types: string[]): number =>
+    events.filter((e) => types.includes(e.type)).length;
+  const numberOf = (value: unknown): number | undefined =>
+    typeof value === "number" ? value : undefined;
+  const ringkasanValues: Record<RingkasanKey, number | undefined> = {
+    lapangan: countEvents("field.report.verified"),
+    warga: numberOf(highlights.combinedAffected),
+    pengungsi: numberOf(highlights.combinedDisplaced),
+    koordinasi: countEvents("koordinasi.sent", "koordinasi.asistensi_pp"),
+    hoaks: countEvents("klarifikasi.drafted"),
+    donasi: numberOf(highlights.donasiCashIdr),
+  };
+  const ringkasan: RingkasanAngka[] = [];
+  for (const key of RINGKASAN_KEYS) {
+    const angka = makeRingkasanAngka(key, ringkasanValues[key]);
+    if (angka) ringkasan.push(angka);
   }
 
   return {
@@ -838,6 +944,7 @@ export async function getTourSummary(db: MdisDb): Promise<TourSummaryResult> {
       orgs.filter((o) => o.capacityStatus === "unknown").length +
       assets.filter((a) => a.capacityStatus === "unknown").length,
     highlights,
+    ringkasan,
     dataStatus: "SIMULASI",
   };
 }

@@ -210,7 +210,7 @@ function buildScenarioIncidentsFromImpact(data: ImpactApiPayload): IncidentRecor
 }
 
 export function ImpactPanel() {
-  const { isTourStage } = useMdis();
+  const { isTourStage, isTourHandoff } = useMdis();
   const { mode: appMode, isLive, modeHydrated } = useAppMode();
   const searchParams = useSearchParams();
 
@@ -221,8 +221,9 @@ export function ImpactPanel() {
   const [viewMode, setViewMode] = useState<"incident" | "scenario">(() =>
     (urlIncidentId || appMode === "live") && !isTourStage ? "incident" : "scenario"
   );
+  // Panggung tur dan "Penuh" dari tur mengikuti jam dunia; kunjungan biasa mulai dari titik 09:00.
   const [checkpoint, setCheckpoint] = useState<CheckpointKey>(() =>
-    isTourStage ? "world" : "09:00"
+    isTourStage || isTourHandoff ? "world" : "09:00"
   );
 
   // Data Skenario 7 Desember (/api/v1/impact)

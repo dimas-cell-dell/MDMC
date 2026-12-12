@@ -20,6 +20,7 @@ import type {
 } from "@/lib/tour/chapters";
 import { PausableSleeper, runOps, type OpHost } from "@/lib/tour/opRunner";
 import { registerPlaybackResource } from "@/lib/tour/playbackRegistry";
+import { buildHandoffHref, focusIdFromSelector } from "@/lib/tour/handoff";
 import type { TourOp } from "@/lib/tour/types";
 import { Spotlight } from "./Spotlight";
 import { shouldShowStageCurtain } from "@/lib/tour/volunteerFlow";
@@ -57,6 +58,12 @@ export interface StageProps {
   onStory?: (stepKey: string, node: number) => void;
   /** Modul tak kunjung siap dalam `readyTimeoutMs`. */
   onReadyTimeout?: (stepKey: string) => void;
+  /** Sentuhan pengunjung (pointerdown tepercaya) di dalam iframe: pemutar menjeda tur (G13). */
+  onStageInteract?: () => void;
+  /** Aktivitas pointer di dalam iframe: kursor presenter muncul lagi (G15). */
+  onStageActivity?: () => void;
+  /** Presenter: kursor di dalam iframe disembunyikan (G15). */
+  cursorHidden?: boolean;
   /** Jeda: pewaktu `wait` membeku (tidak ada pewaktu aktif). */
   paused?: boolean;
   /** Laju virtual 0,75–16 yang melipat `wait`. */
@@ -103,6 +110,9 @@ export function Stage({
   onCaption,
   onStory,
   onReadyTimeout,
+  onStageInteract,
+  onStageActivity,
+  cursorHidden = false,
   paused = false,
   rate = 1,
   fast = false,
@@ -138,8 +148,26 @@ export function Stage({
   rateRef.current = rate;
   const fastRef = useRef<boolean>(fast);
   fastRef.current = fast;
-  const callbacksRef = useRef({ onStepSettled, onStepDone, onCaption, onStory, onReadyTimeout });
-  callbacksRef.current = { onStepSettled, onStepDone, onCaption, onStory, onReadyTimeout };
+  const callbacksRef = useRef({
+    onStepSettled,
+    onStepDone,
+    onCaption,
+    onStory,
+    onReadyTimeout,
+    onStageInteract,
+    onStageActivity,
+  });
+  callbacksRef.current = {
+    onStepSettled,
+    onStepDone,
+    onCaption,
+    onStory,
+    onReadyTimeout,
+    onStageInteract,
+    onStageActivity,
+  };
+  const cursorHiddenRef = useRef<boolean>(cursorHidden);
+  cursorHiddenRef.current = cursorHidden;
 
   const [readyStepKey, setReadyStepKey] = useState<string | null>(null);
   const [curtainTimedOutKey, setCurtainTimedOutKey] = useState<string | null>(
@@ -162,6 +190,16 @@ export function Stage({
   );
 
   const roleInfo = ROLE_MAP[step.roleId];
+
+  // Tautan "Penuh": serah-terima ke modul asli bila nomor bab diketahui; `focus` = elemen yang sedang disorot.
+  const fullRouteHref =
+    chapterNumber === undefined
+      ? step.route
+      : buildHandoffHref(step.route, {
+          bab: chapterNumber,
+          roleId: step.roleId,
+          focus: focusIdFromSelector(focusTarget.selector),
+        });
 
   // Reset saat stepKey berubah + fallback timeout tirai 900ms agar transisi selalu mulus tanpa macet
   useEffect(() => {
@@ -285,6 +323,18 @@ export function Stage({
           readyStepKeyRef.current = tk;
           setReadyStepKey(tk);
         }
+        // Halaman iframe baru: terapkan kembali keadaan kursor presenter.
+        if (cursorHiddenRef.current) sendToIframe({ type: "stage:cursor", hidden: true });
+        return;
+      }
+
+      if (data.type === "stage:interact") {
+        callbacksRef.current.onStageInteract?.();
+        return;
+      }
+
+      if (data.type === "stage:activity") {
+        callbacksRef.current.onStageActivity?.();
         return;
       }
 
@@ -331,6 +381,12 @@ export function Stage({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [takeover]);
+
+  // Presenter: kursor di dalam iframe mengikuti keadaan kursor pemutar (G15).
+  useEffect(() => {
+    sendToIframe({ type: "stage:cursor", hidden: cursorHidden });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cursorHidden]);
 
   // Jeda membekukan pewaktu `wait`; perubahan laju diterapkan pada tidur yang sedang berjalan.
   useEffect(() => {
@@ -517,8 +573,10 @@ export function Stage({
             )}
           </button>
 
+          {/* "Penuh": membuka modul sungguhan dengan serah-terima (`from=tur-N`, `role`, `focus`) agar
+              halaman modul menyorot entitas yang sama dan menawarkan "Kembali ke tur" (G13). */}
           <Link
-            href={step.route}
+            href={fullRouteHref}
             data-testid="tour-open-full-route"
             className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10.5px] font-medium text-slate-200 hover:bg-slate-800 max-sm:min-h-11 max-sm:px-3"
           >

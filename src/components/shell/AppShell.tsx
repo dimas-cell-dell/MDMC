@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useMdis } from "./MdisProvider";
 import { Navbar } from "@/components/Navbar";
@@ -10,11 +10,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { isTourStage } = useMdis();
   const pathname = usePathname();
 
+  // Pastikan latar dokumen iframe ?tourStage=1 selalu obsidian (#060A13) agar 0 kedipan putih saat pindah bab (N16-3)
+  useEffect(() => {
+    if (!isTourStage || typeof document === "undefined") return;
+    const prevHtmlBg = document.documentElement.style.backgroundColor;
+    const prevBodyBg = document.body.style.backgroundColor;
+    document.documentElement.style.backgroundColor = "#060A13";
+    document.body.style.backgroundColor = "#060A13";
+    return () => {
+      document.documentElement.style.backgroundColor = prevHtmlBg;
+      document.body.style.backgroundColor = prevBodyBg;
+    };
+  }, [isTourStage]);
+
   if (isTourStage) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="min-h-screen bg-[#060A13] text-slate-900">
         <TourStageBridge />
-        <main className={pathname === "/" ? "w-full" : "mx-auto max-w-7xl px-4 py-4"}>
+        <main
+          className={
+            pathname === "/"
+              ? "w-full bg-[#060A13]"
+              : "min-h-screen bg-slate-50 mx-auto max-w-7xl px-4 py-4"
+          }
+        >
           {children}
         </main>
       </div>
@@ -23,12 +42,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (pathname === "/tur/notes") {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100">{children}</div>
+      <div className="min-h-screen bg-[#060A13] text-[#F8FAFC]">{children}</div>
+    );
+  }
+
+  const isTourPlayerRoute = pathname === "/tur" || pathname.startsWith("/tur/");
+
+  // Mode Teater Compact 100vh Zero-Scroll untuk Tur 20 Bab (/tur & /tur/[bab])
+  if (isTourPlayerRoute) {
+    return (
+      <div className="h-screen w-screen overflow-hidden bg-[#060A13] text-[#F8FAFC]">
+        {children}
+      </div>
     );
   }
 
   const isHomeCommandRoute = pathname === "/";
-  const isTourPlayerRoute = pathname === "/tur" || pathname.startsWith("/tur/");
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -38,9 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className={
           isHomeCommandRoute
             ? "relative w-full flex-1 overflow-hidden"
-            : isTourPlayerRoute
-              ? "mx-auto w-full flex-1 max-w-[1640px] px-3 py-3"
-              : "mx-auto w-full flex-1 max-w-7xl px-4 py-6"
+            : "mx-auto w-full flex-1 max-w-7xl px-4 py-6"
         }
       >
         {children}

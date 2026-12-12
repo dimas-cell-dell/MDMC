@@ -1,19 +1,145 @@
-import { estimatePreliminaryLiveImpact } from "@/lib/live/indonesiaGeocoder";
-import { UNVERIFIED_TIER3_ESTIMATION_LABEL } from "@/lib/live/newsScraper";
+import {
+  estimatePreliminaryLiveImpact,
+  geocodeIndonesiaText,
+  makeIncidentCirclePolygon,
+} from "@/lib/live/indonesiaGeocoder";
+import { evaluateNewsRelevance } from "@/lib/live/newsFilterEngine";
+import {
+  isBlockedDomain,
+  matchLexiconPhrases,
+  normalizeLexiconText,
+} from "@/lib/live/newsFilterLexicon";
+import {
+  CREDIBLE_MEDIA_WHITELIST_DOMAINS,
+  UNVERIFIED_TIER3_ESTIMATION_LABEL,
+} from "@/lib/live/newsScraper";
 import type {
   CorroboratingSource,
+  GeoPrecision,
+  HazardType,
   IncidentAuthorityCode,
   IncidentRecord,
+  NewsFilterAudit,
   TrustTier,
 } from "@/lib/types/incident";
 
 const CORROBORATION_WINDOW_MS = 24 * 60 * 60 * 1000;
+const SENSOR_NEWS_FUSION_WINDOW_MS = 48 * 60 * 60 * 1000;
+const FAST_TRACK_MIN_SCORE = 6;
+
+const CREDIBLE_WHITELIST_KEYS: ReadonlySet<string> = new Set([
+  "kompas",
+  "antara",
+  "detik",
+  "cnn",
+  "tempo",
+  "republika",
+]);
+
+/**
+ * Indikator dampak keras (korban/infrastruktur vital/material destruktif/bencana besar)
+ * yang membedakan berita bencana keras dari sinyal lokal ringan saat Fast-Track Media Whitelist (N17-1).
+ */
+const HARD_DISASTER_IMPACT_CUES: readonly string[] = [
+  "banjir bandang",
+  "kayu dan lumpur",
+  "lumpur dan kayu",
+  "material lumpur",
+  "gelondongan kayu",
+  "air bah",
+  "arus deras",
+  "tutup jalur",
+  "tutup jalur nasional",
+  "jalur nasional",
+  "jalan lintas",
+  "jalur terputus",
+  "akses terputus",
+  "jembatan putus",
+  "jalan terputus",
+  "jalan putus",
+  "tanggul jebol",
+  "terisolir",
+  "terisolasi",
+  "korban jiwa",
+  "meninggal dunia",
+  "meninggal",
+  "tewas",
+  "hilang",
+  "tertimbun",
+  "hanyut",
+  "tersapu",
+  "terseret arus",
+  "rusak berat",
+  "evakuasi massal",
+  "tanggap darurat",
+  "operasi sar",
+  "awan panas",
+  "tsunami",
+  "likuifaksi",
+  "tenggelam",
+  "melumpuhkan",
+  "lumpuhkan",
+];
+
+/** Indikator bukti dampak fisik nyata untuk Fusi Eskalasi BMKG Nowcast × Media Kredibel. */
+const FUSION_PHYSICAL_IMPACT_CUES: readonly string[] = [
+  ...HARD_DISASTER_IMPACT_CUES,
+  "lumpur",
+  "mengungsi",
+  "pengungsi",
+  "dievakuasi",
+  "rumah rusak",
+  "terendam",
+  "merendam",
+  "jalan amblas",
+  "talud longsor",
+  "tebing longsor",
+  "pohon tumbang",
+  "sawah terendam",
+];
+
+const HYDRO_ESCALATION_TARGETS: ReadonlySet<HazardType> = new Set([
+  "banjir_bandang",
+  "banjir",
+  "longsor",
+  "lahar_dingin",
+  "gelombang_ekstrem",
+  "cuaca_ekstrem",
+]);
+
+const HAZARD_ESCALATION_PRIORITY: Record<HazardType, number> = {
+  tsunami: 10,
+  banjir_bandang: 9,
+  lahar_dingin: 8,
+  longsor: 7,
+  banjir: 6,
+  likuifaksi: 6,
+  erupsi: 6,
+  gempa: 5,
+  gelombang_ekstrem: 4,
+  karhutla: 4,
+  kekeringan: 3,
+  cuaca_ekstrem: 1,
+};
+
+const GEO_PRECISION_RANK: Record<GeoPrecision, number> = {
+  kalurahan: 4,
+  kabupaten: 3,
+  provinsi: 2,
+  nasional: 1,
+};
 
 export const TRUST_TIER_LABELS: Record<TrustTier, string> = {
   TIER_1_OTORITAS: "Terverifikasi Otoritas",
   TIER_2_TERKONFIRMASI: "Terkonfirmasi Multi-Sumber",
   TIER_3_PERLU_VERIFIKASI: "Sinyal Awal · Perlu Verifikasi Relawan",
 };
+
+export const FAST_TRACK_MEDIA_BADGE_LABEL =
+  "Terkonfirmasi Media Kredibel · Menunggu Kaji Cepat Relawan";
+
+export const FUSION_BMKG_MEDIA_BADGE_LABEL =
+  "Fusi BMKG × Media Kredibel · Terkonfirmasi Berita";
 
 const TIER_SORT_RANK: Record<TrustTier, number> = {
   TIER_1_OTORITAS: 1,
@@ -31,7 +157,7 @@ export function normalizePublisherKey(sourceName: string): string {
   const cleaned = sourceName
     .toLowerCase()
     .replace(/\.(com|id|co\.id|net|org)\b/g, "")
-    .replace(/\b(resmi|news|yogyakarta|jogja|nasional|indonesia|tews|cap)\b/g, " ")
+    .replace(/\b(resmi|news|yogyakarta|jogja|nasional|indonesia|tews|cap|regional)\b/g, " ")
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -59,9 +185,218 @@ export function normalizePublisherKey(sourceName: string): string {
   return cleaned || sourceName.toLowerCase().trim() || "media";
 }
 
+/**
+ * Memeriksa apakah sumber berita termasuk Media Kredibel Whitelist N17-1
+ * (Kompas, Antara, Detik, CNN Indonesia, Tempo, Republika) dan bukan domain/kanal terblokir.
+ */
+export function isCredibleWhitelistMedia(
+  sourceName: string,
+  sourceUrl?: string
+): boolean {
+  if (isBlockedDomain(sourceUrl, sourceName)) return false;
+
+  const pubKey = normalizePublisherKey(sourceName);
+  if (CREDIBLE_WHITELIST_KEYS.has(pubKey)) {
+    return true;
+  }
+
+  if (sourceUrl && sourceUrl.trim().length > 0) {
+    try {
+      const host = new URL(
+        /^https?:\/\//i.test(sourceUrl.trim())
+          ? sourceUrl.trim()
+          : `https://${sourceUrl.trim()}`
+      ).hostname.toLowerCase();
+      return CREDIBLE_MEDIA_WHITELIST_DOMAINS.some(
+        (domain) => host === domain || host.endsWith(`.${domain}`)
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
+
 function parseOccurredMs(iso: string): number {
   const parsed = Date.parse(iso);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function normalizeProvinceKey(raw?: string | null): string {
+  if (!raw) return "";
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (
+    cleaned === "diy" ||
+    cleaned === "di yogyakarta" ||
+    cleaned === "d i yogyakarta" ||
+    cleaned.includes("daerah istimewa yogyakarta")
+  ) {
+    return "daerah istimewa yogyakarta";
+  }
+  if (cleaned.includes("nasional") || cleaned === "indonesia") {
+    return "";
+  }
+  return cleaned.replace(/\bsumatera\b/g, "sumatra");
+}
+
+function extractSpecificKabupatenKeys(
+  kabupatenNames: readonly string[],
+  provinceName?: string
+): Set<string> {
+  const normProv = normalizeProvinceKey(provinceName);
+  const out = new Set<string>();
+  for (const raw of kabupatenNames) {
+    const cleaned = raw
+      .toLowerCase()
+      .replace(/\b(kabupaten|kab\.?|kota|wilayah|sekitarnya)\b/g, " ")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/\bsumatera\b/g, "sumatra");
+    if (
+      !cleaned ||
+      cleaned === "indonesia" ||
+      cleaned === "nasional" ||
+      cleaned === "diy" ||
+      cleaned === normProv
+    ) {
+      continue;
+    }
+    out.add(cleaned);
+  }
+  return out;
+}
+
+function resolveIncidentProvinceKey(inc: IncidentRecord): string {
+  const direct = normalizeProvinceKey(inc.provinceName);
+  if (direct) return direct;
+  const inferred = geocodeIndonesiaText(
+    `${inc.title} ${inc.kabupatenNames.join(" ")}`,
+    "NASIONAL"
+  );
+  return inferred.matched ? normalizeProvinceKey(inferred.provinceName) : "";
+}
+
+function canFuseNowcastWithNewsLocation(
+  nowcast: IncidentRecord,
+  news: IncidentRecord
+): boolean {
+  const nowcastProv = resolveIncidentProvinceKey(nowcast);
+  const newsProv = resolveIncidentProvinceKey(news);
+  if (!nowcastProv || !newsProv || nowcastProv !== newsProv) {
+    return false;
+  }
+
+  const nowcastKabs = extractSpecificKabupatenKeys(
+    nowcast.kabupatenNames,
+    nowcast.provinceName ?? nowcastProv
+  );
+  const newsKabs = extractSpecificKabupatenKeys(
+    news.kabupatenNames,
+    news.provinceName ?? newsProv
+  );
+
+  // Jika keduanya sudah menyebut kabupaten spesifik yang berbeda (mis. Sleman vs Bantul), jangan difusikan
+  if (nowcastKabs.size > 0 && newsKabs.size > 0) {
+    for (const k of nowcastKabs) {
+      if (newsKabs.has(k)) return true;
+    }
+    return false;
+  }
+
+  // Salah satu di tingkat provinsi (mis. BMKG Nowcast Aceh + berita Bener Meriah, Aceh) -> cocok!
+  return true;
+}
+
+function isBmkgNowcastIncident(inc: IncidentRecord): boolean {
+  if (inc.sourceType !== "BMKG" && inc.authorityCode !== "BMKG") return false;
+  if (inc.capMeta?.isNowcast) return true;
+  if (inc.id.includes("nowcast")) return true;
+  if (inc.sourceName.toLowerCase().includes("nowcast")) return true;
+  if (inc.officialStatus?.toLowerCase().includes("nowcast")) return true;
+  return false;
+}
+
+function resolveNewsAudit(inc: IncidentRecord): NewsFilterAudit {
+  if (inc.filterAudit) {
+    return inc.filterAudit;
+  }
+  const evaluated = evaluateNewsRelevance({
+    title: inc.title,
+    description: inc.summary,
+    sourceUrl: inc.sourceUrl,
+    publisher: inc.sourceName,
+    sourceType: "BERITA",
+  });
+  return {
+    accepted: evaluated.accepted,
+    rejectCode: evaluated.rejectCode,
+    cleanedTitle: evaluated.cleanedTitle,
+    geoMatched: evaluated.geoMatched,
+    score: evaluated.score,
+    reason: evaluated.reason,
+    hasResolutionSignal: evaluated.hasResolutionSignal,
+    matchedBlockedDomains: evaluated.matchedBlockedDomains,
+    matchedHardRejects: evaluated.matchedHardRejects,
+    matchedSoftPenalties: evaluated.matchedSoftPenalties,
+    matchedEventVerbs: evaluated.matchedEventVerbs,
+    matchedImpactCues: evaluated.matchedImpactCues,
+    matchedHazardCues: evaluated.matchedHazardCues,
+    matchedResolutionCues: evaluated.matchedResolutionCues,
+  };
+}
+
+function hasZeroNegativeKeywords(audit: NewsFilterAudit): boolean {
+  return (
+    audit.matchedBlockedDomains.length === 0 &&
+    audit.matchedHardRejects.length === 0 &&
+    audit.matchedSoftPenalties.length === 0
+  );
+}
+
+function hasHardDisasterImpactEvidence(
+  inc: IncidentRecord,
+  audit: NewsFilterAudit
+): boolean {
+  if (audit.matchedImpactCues.length === 0 && audit.matchedEventVerbs.length === 0) {
+    return false;
+  }
+  const combinedNorm = normalizeLexiconText(`${inc.title} ${inc.summary ?? ""}`);
+  const hardMatches = matchLexiconPhrases(combinedNorm, HARD_DISASTER_IMPACT_CUES);
+  return hardMatches.length > 0;
+}
+
+function hasFusionPhysicalImpactEvidence(
+  inc: IncidentRecord,
+  audit: NewsFilterAudit
+): boolean {
+  if (!audit.accepted) return false;
+  if (audit.matchedBlockedDomains.length > 0 || audit.matchedHardRejects.length > 0) {
+    return false;
+  }
+  const combinedNorm = normalizeLexiconText(`${inc.title} ${inc.summary ?? ""}`);
+  const physicalMatches = matchLexiconPhrases(
+    combinedNorm,
+    FUSION_PHYSICAL_IMPACT_CUES
+  );
+  return physicalMatches.length > 0;
+}
+
+function isEligibleForFastTrackWhitelist(inc: IncidentRecord): boolean {
+  if (inc.sourceType !== "BERITA") return false;
+  if (!isCredibleWhitelistMedia(inc.sourceName, inc.sourceUrl)) return false;
+
+  const audit = resolveNewsAudit(inc);
+  if (!audit.accepted || audit.hasResolutionSignal) return false;
+  if (audit.score < FAST_TRACK_MIN_SCORE) return false;
+  if (!hasZeroNegativeKeywords(audit)) return false;
+
+  return hasHardDisasterImpactEvidence(inc, audit);
 }
 
 function normalizeLocationBucket(inc: IncidentRecord): string {
@@ -109,8 +444,14 @@ function isTier1Authority(inc: IncidentRecord): boolean {
   return (
     inc.sourceType === "BMKG" ||
     inc.sourceType === "USGS" ||
+    inc.sourceType === "BNPB" ||
+    inc.sourceType === "PVMBG" ||
+    inc.sourceType === "VAAC" ||
     inc.authorityCode === "BMKG" ||
-    inc.authorityCode === "USGS"
+    inc.authorityCode === "USGS" ||
+    inc.authorityCode === "BNPB" ||
+    inc.authorityCode === "PVMBG" ||
+    inc.authorityCode === "VAAC"
   );
 }
 
@@ -120,6 +461,158 @@ function isTier2Humanitarian(inc: IncidentRecord): boolean {
     inc.authorityCode === "GDACS" ||
     inc.authorityCode === "RELIEFWEB"
   );
+}
+
+function buildFusedNowcastAndNewsIncident(
+  nowcast: IncidentRecord,
+  matchedNews: IncidentRecord[]
+): IncidentRecord {
+  const sortedNews = [...matchedNews].sort((a, b) => {
+    const hazardDiff =
+      HAZARD_ESCALATION_PRIORITY[b.hazard] - HAZARD_ESCALATION_PRIORITY[a.hazard];
+    if (hazardDiff !== 0) return hazardDiff;
+    const sevDiff = SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity];
+    if (sevDiff !== 0) return sevDiff;
+    return parseOccurredMs(b.occurredAt) - parseOccurredMs(a.occurredAt);
+  });
+
+  const primaryNews = sortedNews[0];
+  const escalatedHazard: HazardType =
+    HAZARD_ESCALATION_PRIORITY[primaryNews.hazard] >
+    HAZARD_ESCALATION_PRIORITY[nowcast.hazard]
+      ? primaryNews.hazard
+      : nowcast.hazard;
+
+  const maxSeverity = [nowcast, ...sortedNews].reduce<"waspada" | "siaga" | "awas">(
+    (best, cur) =>
+      SEVERITY_RANK[cur.severity] > SEVERITY_RANK[best] ? cur.severity : best,
+    nowcast.severity
+  );
+
+  // Pilih lokasi paling presisi (kabupaten/kalurahan dari berita mengalahkan provinsi umum Nowcast)
+  const nowcastRank = GEO_PRECISION_RANK[nowcast.geoPrecision ?? "provinsi"];
+  const newsRank = GEO_PRECISION_RANK[primaryNews.geoPrecision ?? "provinsi"];
+  const geoWinner = newsRank >= nowcastRank ? primaryNews : nowcast;
+
+  // Gabungkan daftar sumber konfirmasi: BMKG Nowcast CAP + setiap media kredibel unik
+  const corroboratingSources: CorroboratingSource[] = [
+    ...ensureCorroboratingSources(nowcast, "BMKG"),
+  ];
+  const seenPublishers = new Set<string>(["bmkg"]);
+  for (const news of sortedNews) {
+    const pubKey = normalizePublisherKey(news.sourceName);
+    if (!seenPublishers.has(pubKey)) {
+      seenPublishers.add(pubKey);
+      corroboratingSources.push(toCorroboratingEntry(news, "MEDIA"));
+    }
+  }
+
+  const latestOccurredAt = [nowcast, ...sortedNews].reduce(
+    (latest, cur) =>
+      parseOccurredMs(cur.occurredAt) > parseOccurredMs(latest)
+        ? cur.occurredAt
+        : latest,
+    nowcast.occurredAt
+  );
+
+  const mediaNames = corroboratingSources
+    .filter((s) => s.sourceType === "BERITA")
+    .slice(0, 2)
+    .map((s) => s.sourceName)
+    .join(" + ");
+
+  const radiusKm = geoWinner.regionScope === "DIY" ? 2.5 : 5.5;
+  const est = estimatePreliminaryLiveImpact(escalatedHazard, maxSeverity, radiusKm);
+
+  const bmkgOfficialStatus =
+    nowcast.officialStatus && nowcast.officialStatus.trim().length > 0
+      ? nowcast.officialStatus
+      : `BMKG Nowcast CAP: ${nowcast.title}`;
+
+  return {
+    ...nowcast,
+    title: primaryNews.title,
+    hazard: escalatedHazard,
+    severity: maxSeverity,
+    officialStatus: bmkgOfficialStatus, // Tetap murni peringatan resmi BMKG (tidak menyalin judul media)
+    sourceType: "BMKG",
+    authorityCode: "BMKG",
+    sourceName: `BMKG Nowcast CAP + ${mediaNames} (Fusi Eskalasi)`,
+    sourceUrl: primaryNews.sourceUrl ?? nowcast.sourceUrl,
+    verificationStatus: "TERVERIFIKASI",
+    confirmationState: "CONFIRMED_BY_NEWS",
+    trustTier: "TIER_2_TERKONFIRMASI",
+    trustBadgeLabel: FUSION_BMKG_MEDIA_BADGE_LABEL,
+    impactVerified: true,
+    corroboratingSources,
+    capMeta: nowcast.capMeta,
+    localMention: primaryNews.localMention ?? nowcast.localMention,
+    regionScope: geoWinner.regionScope ?? nowcast.regionScope,
+    provinceName: geoWinner.provinceName ?? nowcast.provinceName,
+    geoPrecision: geoWinner.geoPrecision ?? nowcast.geoPrecision,
+    coordinates: geoWinner.coordinates,
+    polygonGeoJson: makeIncidentCirclePolygon(geoWinner.coordinates, radiusKm),
+    kabupatenCodes:
+      geoWinner.kabupatenCodes.length > 0
+        ? geoWinner.kabupatenCodes
+        : nowcast.kabupatenCodes,
+    kabupatenNames:
+      geoWinner.kabupatenNames.length > 0
+        ? geoWinner.kabupatenNames
+        : nowcast.kabupatenNames,
+    kalurahanNames:
+      geoWinner.kalurahanNames.length > 0
+        ? geoWinner.kalurahanNames
+        : nowcast.kalurahanNames,
+    kalurahanCount: Math.max(1, geoWinner.kalurahanNames.length),
+    occurredAt: latestOccurredAt,
+    areaKm2: est.areaKm2,
+    affected: est.affected,
+    affectedLow: est.affectedLow,
+    affectedHigh: est.affectedHigh,
+    displaced: est.displaced,
+    vulnerable: est.vulnerable,
+    summary: primaryNews.summary || nowcast.summary,
+    estimationLabel:
+      "FUSI ESKALASI BMKG CAP × MEDIA KREDIBEL — ESTIMASI AWAL MENUNGGU KAJI CEPAT RELAWAN",
+    filterAudit: primaryNews.filterAudit,
+  };
+}
+
+function promoteSingleFastTrackNews(single: IncidentRecord): IncidentRecord {
+  const shouldComputeImpact =
+    single.impactVerified === false || single.affected <= 0;
+  const est = shouldComputeImpact
+    ? estimatePreliminaryLiveImpact(
+        single.hazard,
+        single.severity,
+        single.regionScope === "DIY" ? 2.2 : 5.0
+      )
+    : null;
+
+  return {
+    ...single,
+    authorityCode: "MEDIA",
+    officialStatus: null, // Berita media tidak pernah menjadi status resmi pemerintah
+    verificationStatus: "TERVERIFIKASI",
+    confirmationState: "CONFIRMED_BY_NEWS",
+    trustTier: "TIER_2_TERKONFIRMASI",
+    trustBadgeLabel: FAST_TRACK_MEDIA_BADGE_LABEL,
+    impactVerified: true,
+    ...(est
+      ? {
+          areaKm2: est.areaKm2,
+          affected: est.affected,
+          affectedLow: est.affectedLow,
+          affectedHigh: est.affectedHigh,
+          displaced: est.displaced,
+          vulnerable: est.vulnerable,
+        }
+      : {}),
+    corroboratingSources: ensureCorroboratingSources(single, "MEDIA"),
+    estimationLabel:
+      "TERKONFIRMASI MEDIA KREDIBEL — ESTIMASI AWAL MENUNGGU KAJI CEPAT RELAWAN",
+  };
 }
 
 function mergeNewsCluster(cluster: IncidentRecord[]): IncidentRecord {
@@ -189,6 +682,7 @@ function mergeNewsCluster(cluster: IncidentRecord[]): IncidentRecord {
       ? `${sourceNamesLabel} (${distinctMediaCount} sumber)`
       : primary.sourceName,
     verificationStatus: isMultiSourceConfirmed ? "TERVERIFIKASI" : "PERLU_VERIFIKASI",
+    confirmationState: isMultiSourceConfirmed ? "CONFIRMED_BY_NEWS" : primary.confirmationState,
     trustTier,
     trustBadgeLabel: TRUST_TIER_LABELS[trustTier],
     impactVerified: isMultiSourceConfirmed,
@@ -215,27 +709,39 @@ function mergeNewsCluster(cluster: IncidentRecord[]): IncidentRecord {
 }
 
 /**
- * Mesin Penilaian Kepercayaan 3 Lapis (*Trust Tier Engine*):
+ * Mesin Penilaian Kepercayaan 3 Lapis (*Trust Tier Engine* + Fusi Eskalasi N17-1):
  * - TIER_1_OTORITAS: BMKG (autogempa/dirasakan/nowcast) & USGS (officialStatus terisi)
- * - TIER_2_TERKONFIRMASI: GDACS / ReliefWeb, ATAU >= 2 berita dari media kredibel berbeda
- *   untuk jenis bencana & wilayah kabupaten/provinsi sama dalam <= 24 jam (digabung menjadi 1 insiden)
- * - TIER_3_PERLU_VERIFIKASI: 1 media tunggal, laporan relawan belum diverifikasi, atau sinyal OSINT
+ * - FUSI ESKALASI BMKG × MEDIA (N17-1): BMKG Nowcast CAP + >= 1 berita Media Kredibel Whitelist
+ *   dengan bukti dampak fisik nyata di provinsi/kabupaten sama dalam <= 48 jam -> digabung menjadi
+ *   1 insiden `TIER_2_TERKONFIRMASI`, hazard dieskalasi ke dampak aktual, `confirmationState = 'CONFIRMED_BY_NEWS'`
+ * - TIER_2_TERKONFIRMASI: GDACS / ReliefWeb, >= 2 media kredibel berbeda (<= 24 jam), ATAU
+ *   Fast-Track Media Whitelist Dampak Keras (`score >= 6`, 0 negative keywords, bukti dampak keras)
+ * - TIER_3_PERLU_VERIFIKASI: 1 media lokal/ringan, laporan relawan belum diverifikasi, atau sinyal OSINT
  */
 export function classifyTrustTier(
   items: readonly IncidentRecord[]
 ): IncidentRecord[] {
   const output: IncidentRecord[] = [];
+  const nowcastItems: IncidentRecord[] = [];
   const newsItems: IncidentRecord[] = [];
 
   for (const item of items) {
     if (isTier1Authority(item)) {
       const authority: IncidentAuthorityCode =
-        item.sourceType === "USGS" || item.authorityCode === "USGS" ? "USGS" : "BMKG";
+        item.sourceType === "USGS" || item.authorityCode === "USGS"
+          ? "USGS"
+          : item.sourceType === "BNPB" || item.authorityCode === "BNPB"
+            ? "BNPB"
+            : item.sourceType === "PVMBG" || item.authorityCode === "PVMBG"
+              ? "PVMBG"
+              : item.sourceType === "VAAC" || item.authorityCode === "VAAC"
+                ? "VAAC"
+                : "BMKG";
       const officialStatus =
         item.officialStatus && item.officialStatus.trim().length > 0
           ? item.officialStatus
           : `${authority}: ${item.title}`;
-      output.push({
+      const normalizedTier1: IncidentRecord = {
         ...item,
         authorityCode: authority,
         officialStatus,
@@ -243,7 +749,16 @@ export function classifyTrustTier(
         trustTier: "TIER_1_OTORITAS",
         trustBadgeLabel: TRUST_TIER_LABELS.TIER_1_OTORITAS,
         corroboratingSources: ensureCorroboratingSources(item, authority),
-      });
+      };
+      if (isBmkgNowcastIncident(normalizedTier1)) {
+        nowcastItems.push({
+          ...normalizedTier1,
+          confirmationState:
+            normalizedTier1.confirmationState ?? "UNCONFIRMED_EARLY_WARNING",
+        });
+      } else {
+        output.push(normalizedTier1);
+      }
       continue;
     }
 
@@ -292,9 +807,48 @@ export function classifyTrustTier(
     });
   }
 
+  // -------------------------------------------------------------------------
+  // Fusi Eskalasi Sensor-to-News: BMKG Nowcast CAP × Berita Media Whitelist (<= 48 jam)
+  // -------------------------------------------------------------------------
+  const consumedNewsIds = new Set<string>();
+  for (const nowcast of nowcastItems) {
+    const nowcastMs = parseOccurredMs(nowcast.occurredAt);
+    const matchingNews: IncidentRecord[] = [];
+
+    for (const news of newsItems) {
+      if (consumedNewsIds.has(news.id)) continue;
+      if (!isCredibleWhitelistMedia(news.sourceName, news.sourceUrl)) continue;
+      if (!HYDRO_ESCALATION_TARGETS.has(news.hazard)) continue;
+      if (!canFuseNowcastWithNewsLocation(nowcast, news)) continue;
+
+      const newsMs = parseOccurredMs(news.occurredAt);
+      const within48h =
+        nowcastMs === 0 ||
+        newsMs === 0 ||
+        Math.abs(newsMs - nowcastMs) <= SENSOR_NEWS_FUSION_WINDOW_MS;
+      if (!within48h) continue;
+
+      const audit = resolveNewsAudit(news);
+      if (!hasFusionPhysicalImpactEvidence(news, audit)) continue;
+
+      matchingNews.push(news);
+    }
+
+    if (matchingNews.length > 0) {
+      for (const n of matchingNews) {
+        consumedNewsIds.add(n.id);
+      }
+      output.push(buildFusedNowcastAndNewsIncident(nowcast, matchingNews));
+    } else {
+      output.push(nowcast);
+    }
+  }
+
+  const remainingNews = newsItems.filter((n) => !consumedNewsIds.has(n.id));
+
   // Klasterisasi & Corroboration berita media berdasarkan (hazard, locationBucket, <= 24 jam)
   const buckets = new Map<string, IncidentRecord[]>();
-  for (const news of newsItems) {
+  for (const news of remainingNews) {
     const locKey = normalizeLocationBucket(news);
     const key = `${news.hazard}|${locKey}`;
     const list = buckets.get(key) ?? [];
@@ -341,17 +895,21 @@ export function classifyTrustTier(
         // Minimal 2 media kredibel berbeda dalam <= 24 jam -> gabung & naik ke TIER_2_TERKONFIRMASI
         output.push(mergeNewsCluster(cluster));
       } else {
-        // Media tunggal (meski ada >1 artikel dari media yang sama) -> tetap TIER_3_PERLU_VERIFIKASI
+        // Media tunggal: cek Fast-Track Media Whitelist Dampak Keras (N17-1) sebelum tetap Tier 3
         for (const single of cluster) {
-          output.push({
-            ...single,
-            authorityCode: "MEDIA",
-            officialStatus: null,
-            verificationStatus: "PERLU_VERIFIKASI",
-            trustTier: "TIER_3_PERLU_VERIFIKASI",
-            trustBadgeLabel: TRUST_TIER_LABELS.TIER_3_PERLU_VERIFIKASI,
-            corroboratingSources: ensureCorroboratingSources(single, "MEDIA"),
-          });
+          if (isEligibleForFastTrackWhitelist(single)) {
+            output.push(promoteSingleFastTrackNews(single));
+          } else {
+            output.push({
+              ...single,
+              authorityCode: "MEDIA",
+              officialStatus: null,
+              verificationStatus: "PERLU_VERIFIKASI",
+              trustTier: "TIER_3_PERLU_VERIFIKASI",
+              trustBadgeLabel: TRUST_TIER_LABELS.TIER_3_PERLU_VERIFIKASI,
+              corroboratingSources: ensureCorroboratingSources(single, "MEDIA"),
+            });
+          }
         }
       }
     }

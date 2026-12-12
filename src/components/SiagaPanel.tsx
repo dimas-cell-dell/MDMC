@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useMdis } from "@/components/shell/MdisProvider";
 import { DasarAturan } from "@/components/DasarAturan";
+import { EvacuationStepsWidget } from "@/components/animations/MitigationVectorIcons";
 import type { SiagaAssessment, SiagaColorSpec } from "@/lib/engines/siaga";
 import type { ManualOfficialStatusRecord } from "@/lib/world/simSnapshots";
 
@@ -747,6 +748,9 @@ export function SiagaPanel() {
           )}
         </section>
       </div>
+
+      {/* Modul 4: Edukasi Mitigasi & Langkah Evakuasi Vektor Interaktif (100% Luring) */}
+      <EvacuationStepsWidget defaultHazard="lahar_dingin" />
 
       {/* Dasar Aturan Pra-Kejadian (Perban BMKG No. 9/2022 & PDB2019 hlm. 4) */}
       <DasarAturan decision="siaga" level="wilayah" compact />

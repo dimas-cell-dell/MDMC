@@ -26,6 +26,9 @@ import {
 } from "recharts";
 import type { PilotReadinessSnapshot } from "@/lib/engines/pilotReadiness";
 import type { PwmProvince } from "@/lib/live/pwm-roadmap";
+import { AnimatedCounter } from "@/components/animations/AnimatedCounter";
+import { BentoCard, BentoGrid } from "@/components/animations/BentoGrid";
+import { MissionGlobeMap } from "@/components/animations/MissionGlobeMap";
 
 interface PilotApiPayload extends PilotReadinessSnapshot {
   ok: boolean;
@@ -40,20 +43,6 @@ const REGIONS: ReadonlyArray<"Semua" | PwmProvince["region"]> = [
   "Sulawesi",
   "Maluku & Papua",
 ];
-
-/**
- * Proyeksi koordinat geografis Indonesia (94°–142° BT, 7° LU–12° LS) ke SVG luring 800×320
- * agar Peta Jalan Nasional 38 PWM tampil visual penuh 100% tanpa internet.
- */
-function projectIndonesiaPoint(lat: number, lng: number): { x: number; y: number } {
-  const minLng = 94.5;
-  const maxLng = 141.5;
-  const maxLat = 6.5;
-  const minLat = -11.5;
-  const x = 30 + ((lng - minLng) / (maxLng - minLng)) * 740;
-  const y = 25 + ((maxLat - lat) / (maxLat - minLat)) * 270;
-  return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
-}
 
 export function PilotReadinessPanel() {
   const [data, setData] = useState<PilotApiPayload | null>(null);
@@ -163,6 +152,70 @@ export function PilotReadinessPanel() {
         </div>
       ) : data ? (
         <>
+          {/* BENTO GRID EKSEKUTIF — METRIK KUNCI PILOT DIY & 38 PWM */}
+          <BentoGrid columns={4} testId="pilot-bento-grid">
+            <BentoCard
+              title="Rata-rata Kesiapan DIY"
+              subtitle="5 PDM Wilayah Pilot"
+              badge="SIMULASI"
+              accent="emerald"
+              icon={<Database className="h-4 w-4" aria-hidden="true" />}
+            >
+              <div className="text-3xl font-extrabold text-emerald-300">
+                <AnimatedCounter
+                  value={data.averageDiyScorePct}
+                  suffix="%"
+                  testId="pilot-counter-avg-score"
+                />
+              </div>
+            </BentoCard>
+            <BentoCard
+              title="Jaringan Nasional"
+              subtitle="Peta Jalan Replikasi Region Pack"
+              badge="38 PROVINSI"
+              accent="cyan"
+              icon={<Globe2 className="h-4 w-4" aria-hidden="true" />}
+            >
+              <div className="text-3xl font-extrabold text-cyan-300">
+                <AnimatedCounter
+                  value={data.nationalOverview.totalPwm}
+                  suffix=" PWM"
+                  testId="pilot-counter-pwm"
+                />
+              </div>
+            </BentoCard>
+            <BentoCard
+              title="Relawan & Aset DIY"
+              subtitle="Personil fiktif & AUM terdata"
+              badge="OMOR"
+              accent="amber"
+              icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+            >
+              <div className="text-3xl font-extrabold text-amber-300">
+                <AnimatedCounter
+                  value={data.pdmScores.reduce((s, p) => s + p.personnelCount, 0)}
+                  suffix=" relawan"
+                  testId="pilot-counter-volunteers"
+                />
+              </div>
+            </BentoCard>
+            <BentoCard
+              title="Kejujuran Data Unknown"
+              subtitle="Tidak pernah dihitung tersedia"
+              badge="AUDIT"
+              accent="coral"
+              icon={<ShieldAlert className="h-4 w-4" aria-hidden="true" />}
+            >
+              <div className="text-3xl font-extrabold text-rose-300">
+                <AnimatedCounter
+                  value={data.totalUnknownUnits}
+                  suffix=" unit"
+                  testId="pilot-counter-unknown"
+                />
+              </div>
+            </BentoCard>
+          </BentoGrid>
+
           {/* RINGKASAN METRIK & SKOR 5 PDM DIY */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -207,8 +260,10 @@ export function PilotReadinessPanel() {
                     <Bar
                       dataKey="scorePct"
                       name="Skor Kesiapan (%)"
-                      fill="#047857"
+                      fill="#10B981"
                       radius={[4, 4, 0, 0]}
+                      isAnimationActive={true}
+                      animationDuration={650}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -376,102 +431,14 @@ export function PilotReadinessPanel() {
               </div>
             </div>
 
-            {/* Visualisasi Peta Titik 38 PWM 100% Luring (SVG) + Info PWM Terpilih */}
+            {/* Visualisasi Globe/Peta Arc Misi 38 PWM 100% Luring + Info PWM Terpilih */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <div className="lg:col-span-8 rounded-xl border border-slate-200 bg-slate-950 p-4 text-white space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
-                  <span className="font-semibold">
-                    Peta Sebaran Geografis 38 PWM Muhammadiyah (Luring · Klik titik untuk detail)
-                  </span>
-                  <span className="flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                      Pilot DIY
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
-                      Gelombang 2
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
-                      Gelombang 3
-                    </span>
-                  </span>
-                </div>
-
-                <svg
-                  viewBox="0 0 800 320"
-                  role="img"
-                  aria-label="Peta Sebaran 38 PWM Muhammadiyah se-Indonesia"
-                  className="w-full h-auto rounded-lg bg-slate-900/80 border border-slate-800"
-                >
-                  {/* Garis lintang khatulistiwa & grid ringan */}
-                  <line
-                    x1="20"
-                    y1={projectIndonesiaPoint(0, 100).y}
-                    x2="780"
-                    y2={projectIndonesiaPoint(0, 100).y}
-                    stroke="#334155"
-                    strokeDasharray="4 4"
-                    strokeWidth="1"
-                  />
-                  <text
-                    x="26"
-                    y={projectIndonesiaPoint(0, 100).y - 6}
-                    fill="#64748b"
-                    fontSize="9"
-                  >
-                    0° Khatulistiwa
-                  </text>
-
-                  {data.nationalOverview.pwmList.map((pwm) => {
-                    const pt = projectIndonesiaPoint(pwm.lat, pwm.lng);
-                    const isPilot = pwm.status === "pilot_aktif";
-                    const isSelected = selectedPwm?.code === pwm.code;
-                    const fill = isPilot
-                      ? "#34d399"
-                      : pwm.status === "siap_replikasi"
-                        ? "#38bdf8"
-                        : "#94a3b8";
-
-                    return (
-                      <g
-                        key={pwm.code}
-                        onClick={() => setSelectedPwm(pwm)}
-                        className="cursor-pointer"
-                      >
-                        {isPilot && (
-                          <circle
-                            cx={pt.x}
-                            cy={pt.y}
-                            r={13}
-                            fill="#10b981"
-                            fillOpacity="0.28"
-                          />
-                        )}
-                        <circle
-                          cx={pt.x}
-                          cy={pt.y}
-                          r={isPilot ? 7 : isSelected ? 6.5 : 4.5}
-                          fill={fill}
-                          stroke={isSelected || isPilot ? "#ffffff" : "#0f172a"}
-                          strokeWidth={isSelected || isPilot ? 2 : 1}
-                        />
-                        {isPilot && (
-                          <text
-                            x={pt.x + 10}
-                            y={pt.y + 3}
-                            fill="#a7f3d0"
-                            fontSize="10"
-                            fontWeight="bold"
-                          >
-                            DIY (PILOT)
-                          </text>
-                        )}
-                      </g>
-                    );
-                  })}
-                </svg>
+              <div className="lg:col-span-8">
+                <MissionGlobeMap
+                  pwmList={data.nationalOverview.pwmList}
+                  selectedCode={selectedPwm?.code ?? "ID-YO"}
+                  onSelectPwm={(pwm) => setSelectedPwm(pwm)}
+                />
               </div>
 
               <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 text-xs">

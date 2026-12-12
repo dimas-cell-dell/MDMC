@@ -10,6 +10,7 @@ import {
   SIAGA_INTERNAL_DISCLAIMER,
   SIAGA_LEGEND_ITEMS,
   SIMULATION_HAZARD_MAP_STYLE,
+  VAAC_ASH_LEGEND_STYLE,
   shouldCloseLegendOnKey,
   toggleMapLegendOpen,
 } from "@/lib/map/legend-config";
@@ -18,12 +19,16 @@ export interface MapLegendProps {
   mode: "live" | "simulation";
   radarActive?: boolean;
   satellitePrecipActive?: boolean;
+  vaacAshActive?: boolean;
   showKabupaten?: boolean;
   showKalurahan?: boolean;
   showRivers?: boolean;
   showAum?: boolean;
   /** Default selalu false (terlipat) di seluruh ukuran layar. */
   defaultOpen?: boolean;
+  /** Kontrol state eksternal opsional agar mutually exclusive dengan panel peta lain (Anti-Bug #4). */
+  open?: boolean;
+  onOpenChange?: (next: boolean) => void;
   panelId?: string;
   className?: string;
 }
@@ -32,15 +37,28 @@ export function MapLegend({
   mode,
   radarActive = false,
   satellitePrecipActive = false,
+  vaacAshActive = false,
   showKabupaten = true,
   showKalurahan = true,
   showRivers = true,
   showAum = true,
   defaultOpen = false,
+  open,
+  onOpenChange,
   panelId = "mdis-map-legend-panel",
   className = "absolute bottom-12 md:bottom-9 left-3 z-30",
 }: MapLegendProps) {
-  const [isOpen, setIsOpen] = useState<boolean>(defaultOpen);
+  const [internalOpen, setInternalOpen] = useState<boolean>(defaultOpen);
+  const isControlled = open !== undefined;
+  const isOpen = isControlled ? open : internalOpen;
+  const setIsOpen = (nextOrUpdater: boolean | ((prev: boolean) => boolean)) => {
+    const nextVal =
+      typeof nextOrUpdater === "function" ? nextOrUpdater(isOpen) : nextOrUpdater;
+    if (!isControlled) {
+      setInternalOpen(nextVal);
+    }
+    onOpenChange?.(nextVal);
+  };
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -356,6 +374,41 @@ export function MapLegend({
                     {RADAR_PRECIP_LEGEND.satellitePrecipLabel}
                   </p>
                 )}
+              </div>
+            )}
+
+            {/* BAGIAN D2: Sebaran Abu Vulkanik Darwin VAAC (tampil saat aktif di Mode Live) */}
+            {isLive && vaacAshActive && (
+              <div
+                data-testid="map-legend-section-vaac"
+                className="border-t border-slate-200 pt-2.5 space-y-1.5"
+              >
+                <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-800">
+                  {VAAC_ASH_LEGEND_STYLE.label}
+                </h3>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-slate-900">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block h-3.5 w-5 shrink-0 rounded-xs border-2"
+                      style={{
+                        backgroundColor: VAAC_ASH_LEGEND_STYLE.observedFill,
+                        borderColor: VAAC_ASH_LEGEND_STYLE.observedStroke,
+                      }}
+                    />
+                    <span className="font-semibold">Poligon Abu Teramati (Observed)</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-slate-900">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-5 shrink-0 border-t-2 border-dashed"
+                      style={{ borderColor: VAAC_ASH_LEGEND_STYLE.forecastStroke }}
+                    />
+                    <span className="font-semibold">
+                      Prakiraan Sebaran (+6h / +12h / +18h)
+                    </span>
+                  </div>
+                </div>
               </div>
             )}
 

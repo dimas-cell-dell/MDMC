@@ -58,6 +58,8 @@ interface QrdCustomTarget {
   targetLabel: string;
   targetLat: number;
   targetLng: number;
+  provinceName?: string;
+  regionScope?: "DIY" | "NASIONAL";
   sourceType?: string;
   sourceName?: string;
   officialStatus?: string | null;
@@ -98,6 +100,8 @@ function incidentToCustomTarget(inc: IncidentRecord): QrdCustomTarget {
     targetLabel: inc.title,
     targetLat: inc.coordinates[1],
     targetLng: inc.coordinates[0],
+    provinceName: inc.provinceName,
+    regionScope: inc.regionScope,
     sourceType: inc.sourceType,
     sourceName: inc.sourceName,
     officialStatus: inc.officialStatus,
@@ -124,6 +128,12 @@ export function QrdPanel() {
   const urlLatRaw = searchParams.get("lat");
   const urlLngRaw = searchParams.get("lng");
   const urlLabel = searchParams.get("label");
+  const urlProvince = searchParams.get("province")?.trim() || undefined;
+  const urlRegionScopeRaw = searchParams.get("regionScope")?.trim().toUpperCase();
+  const urlRegionScope: "DIY" | "NASIONAL" | undefined =
+    urlRegionScopeRaw === "DIY" || urlRegionScopeRaw === "NASIONAL"
+      ? urlRegionScopeRaw
+      : undefined;
 
   const parsedUrlLat = urlLatRaw !== null ? Number(urlLatRaw) : NaN;
   const parsedUrlLng = urlLngRaw !== null ? Number(urlLngRaw) : NaN;
@@ -155,6 +165,8 @@ export function QrdPanel() {
         targetLabel: urlLabel?.trim() || preset.scenarioName,
         targetLat: hasUrlCoords ? parsedUrlLat : preset.coordinates[1],
         targetLng: hasUrlCoords ? parsedUrlLng : preset.coordinates[0],
+        provinceName: urlProvince,
+        regionScope: urlRegionScope,
       };
     }
     return null;
@@ -240,6 +252,8 @@ export function QrdPanel() {
               targetLabel: urlLabel?.trim() || preset.scenarioName,
               targetLat: parsedUrlLat,
               targetLng: parsedUrlLng,
+              provinceName: urlProvince,
+              regionScope: urlRegionScope,
               sourceType: "LIVE",
             });
             setTargetReady(true);
@@ -403,6 +417,8 @@ export function QrdPanel() {
               targetLabel: nextCustom.targetLabel,
               targetLat: nextCustom.targetLat,
               targetLng: nextCustom.targetLng,
+              provinceName: nextCustom.provinceName,
+              regionScope: nextCustom.regionScope,
               commsStatus: nextComms,
             }),
           });
@@ -515,6 +531,8 @@ export function QrdPanel() {
                 targetLabel: customTarget.targetLabel,
                 targetLat: customTarget.targetLat,
                 targetLng: customTarget.targetLng,
+                provinceName: customTarget.provinceName,
+                regionScope: customTarget.regionScope,
               }
             : {}),
           unitIds:
@@ -846,6 +864,24 @@ export function QrdPanel() {
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900">
           {error}
         </div>
+      )}
+
+      {/* Banner Koordinasi Nasional (Luar DIY · Fase N17) */}
+      {plan?.routingScope === "national_pwm" && plan.nationalRouting && (
+        <section
+          data-testid="qrd-national-routing-banner"
+          className="rounded-xl border-2 border-sky-400 bg-sky-50 p-4 text-xs space-y-1.5"
+        >
+          <div className="font-extrabold text-sky-950 text-sm">
+            {plan.nationalRouting.coordinationLabel}
+          </div>
+          <p className="text-sky-900 leading-relaxed">
+            {plan.nationalRouting.summary}
+          </p>
+          <p className="text-[11px] font-medium text-slate-700">
+            {plan.nationalRouting.diySupportNote}
+          </p>
+        </section>
       )}
 
       {/* Panel Mode Sinyal Putus (Naskah Radio Amatir ORARI/RAPI) */}

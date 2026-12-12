@@ -765,6 +765,23 @@ export function evaluateIncidentLifecycle(
     };
   }
 
+  // 1b. ANTI-BUG #2 DARWIN VAAC: Buletin ADVISORY TERMINATED / noVaExpected === true WAJIB SELESAI_ARSIP
+  if (incident.vaacMeta?.terminated || incident.vaacMeta?.noVaExpected) {
+    return {
+      lifecycleStatus: "SELESAI_ARSIP",
+      crossCheckMeta: {
+        checkedAt,
+        checkedSources: ["Darwin VAAC (ICAO Volcanic Ash Advisory)"],
+        result: "RESOLVED",
+        summary: `Selesai / Arsip — buletin Darwin VAAC ${incident.vaacMeta.advisoryNumber ?? ""} berakhir (ADVISORY TERMINATED / NO VA EXP).`,
+        freshnessWindowHours,
+        ageHours,
+        confirmedBy: [],
+        resolvedBy: ["Darwin VAAC / BoM (Resmi)"],
+      },
+    };
+  }
+
   // Jalankan pengecekan Resolution Cues (pada teks insiden sendiri maupun sinyal trusted)
   const selfResolution = detectResolutionSignal(
     `${incident.title} ${incident.summary ?? ""}`

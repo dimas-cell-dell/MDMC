@@ -19,6 +19,9 @@ const MAIN_ROUTES: ReadonlyArray<{ path: string; name: string }> = [
   { path: "/meal", name: "MEAL & Klarifikasi Hoaks" },
   { path: "/sitrep", name: "SITREP A-L & Versi WA" },
   { path: "/kesiapan-pilot", name: "Kesiapan Pilot 5 PDM & 38 PWM" },
+  { path: "/kejadian", name: "Direktori Bencana Nasional & DIY" },
+  { path: "/gunung-api", name: "Direktori Gunung Api & Darwin VAAC" },
+  { path: "/sumber-data", name: "Dashboard Kesehatan Sumber Data" },
 ];
 
 interface DomAuditResult {
@@ -153,8 +156,10 @@ test.describe("S-12 Audit Tombol Mati & Anggaran Performa", () => {
   test("crawl seluruh rute utama: 0 tombol mati, 0 tautan mati, 0 console/page error, dan klik interaktif berfungsi", async ({
     page,
     request,
+    baseURL,
   }) => {
     test.setTimeout(180_000);
+    const ownOrigin = new URL(baseURL ?? "http://127.0.0.1:3000").origin;
 
     // Siapkan dunia simulasi penuh hingga 22:00 agar seluruh daftar, tombol aksi, & kartu terisi nyata
     const resetRes = await request.post("/api/v1/world/reset", {
@@ -184,7 +189,7 @@ test.describe("S-12 Audit Tombol Mati & Anggaran Performa", () => {
     page.on("response", (res) => {
       const status = res.status();
       const url = res.url();
-      if (status >= 500 || (status === 404 && url.startsWith("http://127.0.0.1:3000"))) {
+      if (status >= 500 || (status === 404 && url.startsWith(ownOrigin))) {
         badResponses.push(`${status} ${url}`);
       }
     });

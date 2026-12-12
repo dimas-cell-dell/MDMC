@@ -16,6 +16,9 @@ const LiveVerifySchema = z.object({
   sourceType: z.enum([
     "BMKG",
     "USGS",
+    "BNPB",
+    "PVMBG",
+    "VAAC",
     "KEMANUSIAAN",
     "BERITA",
     "RELAWAN",

@@ -42,6 +42,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const rawLat = url.searchParams.get("lat");
   const rawLng = url.searchParams.get("lng");
   const rawLabel = url.searchParams.get("label")?.trim();
+  const rawProvince = url.searchParams.get("province")?.trim();
+  const rawScope = url.searchParams.get("regionScope")?.trim().toUpperCase();
+  const rawClass = url.searchParams.get("responseClass")?.trim().toUpperCase();
 
   const scenarioKey =
     rawScenario && VALID_SCENARIOS.has(rawScenario)
@@ -70,6 +73,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           ? targetLng
           : undefined,
       commsStatus,
+      provinceName: rawProvince || undefined,
+      regionScope:
+        rawScope === "DIY" || rawScope === "NASIONAL" ? rawScope : undefined,
+      responseClass:
+        rawClass === "A" || rawClass === "B" || rawClass === "C"
+          ? rawClass
+          : undefined,
     }),
     listQrdDispatches(db),
   ]);
@@ -98,6 +108,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     commsStatus?: string;
     magnitude?: number;
     maxUnits?: number;
+    provinceName?: string;
+    regionScope?: string;
+    responseClass?: string;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -137,6 +150,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       commsStatus,
       magnitude: typeof body.magnitude === "number" ? body.magnitude : undefined,
       maxUnits: typeof body.maxUnits === "number" ? body.maxUnits : undefined,
+      provinceName:
+        typeof body.provinceName === "string" && body.provinceName.trim()
+          ? body.provinceName.trim()
+          : undefined,
+      regionScope:
+        body.regionScope === "DIY" || body.regionScope === "NASIONAL"
+          ? body.regionScope
+          : undefined,
+      responseClass:
+        body.responseClass === "A" ||
+        body.responseClass === "B" ||
+        body.responseClass === "C"
+          ? body.responseClass
+          : undefined,
     }),
     listQrdDispatches(db),
   ]);

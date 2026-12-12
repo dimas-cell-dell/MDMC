@@ -83,6 +83,17 @@ export function clearConditionalSourceCache(keys?: readonly string[]): void {
   }
 }
 
+export function getConditionalSourcesSnapshot(): Record<
+  string,
+  LiveSourceStatusEntry
+> {
+  const snapshot: Record<string, LiveSourceStatusEntry> = {};
+  for (const [key, state] of conditionalSourceStore.entries()) {
+    snapshot[key] = toHealthEntry(state);
+  }
+  return snapshot;
+}
+
 function parseRetryAfterMs(headerVal: string | null, nowMs: number): number | null {
   if (!headerVal) return null;
   const trimmed = headerVal.trim();
@@ -115,6 +126,8 @@ function toHealthEntry(state: StoredSourceState<unknown>): LiveSourceStatusEntry
 export interface ConditionalFetchOptions<T> {
   sourceKey: string;
   url: string;
+  method?: "GET" | "POST";
+  body?: string;
   headers?: Record<string, string>;
   timeoutMs?: number;
   fetchFn?: typeof fetch;
@@ -161,11 +174,12 @@ export async function fetchSourceWithConditionalCache<T>(
     };
   }
 
+  const method = options.method ?? "GET";
   // 2. Bangun header conditional GET bila cache sebelumnya tersedia
   const reqHeaders: Record<string, string> = {
     ...(options.headers ?? {}),
   };
-  if (prev?.hasValue) {
+  if (method === "GET" && prev?.hasValue) {
     if (prev.etag) {
       reqHeaders["if-none-match"] = prev.etag;
     }
@@ -225,6 +239,8 @@ export async function fetchSourceWithConditionalCache<T>(
 
   try {
     const res = await fetchFn(options.url, {
+      method,
+      body: method === "POST" ? options.body : undefined,
       signal: controller.signal,
       headers: reqHeaders,
       cache: "no-store",

@@ -1,19 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  /* Perban BMKG No. 9/2022 Ps. 8-11 — Warna Tingkat Siaga Mutlak */
+  /* Perban BMKG No. 9/2022 Ps. 8-11 — Warna Tingkat Siaga Mutlak (Dilarang Diubah) */
   --siaga-normal: rgb(102, 255, 51);
   --siaga-waspada: rgb(255, 255, 0);
   --siaga-siaga: rgb(255, 192, 0);
   --siaga-awas: rgb(255, 0, 0);
 
-  --mdis-bg: #f8fafc;
+  /* Fase N15 — Palet Executive Command Center Dark-Glass & Muhammadiyah Luminous Emerald */
+  --bg-obsidian: #060a13;
+  --surface-card: rgba(15, 23, 42, 0.82);
+  --surface-elevated: #131c31;
+  --surface-border: rgba(148, 163, 184, 0.16);
+  --brand-emerald: #10b981;
+  --brand-emerald-hover: #34d399;
+  --brand-emerald-deep: #059669;
+  --accent-cyan: #06b6d4;
+  --accent-amber: #f59e0b;
+  --accent-coral: #f43f5e;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+
+  /* Token permukaan halaman terang (dokumen/formulir operasional agar keterbacaan tetap >= 4.5:1) */
+  --mdis-bg: #f1f5f9;
   --mdis-surface: #ffffff;
   --mdis-ink: #0f172a;
   --mdis-muted: #475569;
   --mdis-border: #cbd5e1;
-  --mdis-brand: #065f46;
-  --mdis-brand-strong: #064e3b;
+  --mdis-brand: #059669;
+  --mdis-brand-strong: #047857;
 }
 
 body {
@@ -24,19 +39,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Lencana Tingkat Siaga BMKG — Kontras WCAG AA >= 4.5:1 wajib gelap di atas hijau/kuning/oranye */
 .siaga-badge-normal {
   background-color: rgb(102, 255, 51);
-  color: #052e16;
+  color: #0f172a;
 }
 
 .siaga-badge-waspada {
   background-color: rgb(255, 255, 0);
-  color: #1c1917;
+  color: #0f172a;
 }
 
 .siaga-badge-siaga {
   background-color: rgb(255, 192, 0);
-  color: #1c1917;
+  color: #0f172a;
 }
 
 .siaga-badge-awas {
@@ -54,10 +70,215 @@ body {
   text-transform: uppercase;
 }
 
+.kelas-respons-badge-dark {
+  border: 2.5px solid #f8fafc;
+  background-color: #131c31;
+  color: #f8fafc;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Permukaan Command Center Dark-Glass */
+.mdis-command-bg {
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(16, 185, 129, 0.14), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 90% 10%, rgba(6, 182, 212, 0.12), transparent 55%);
+  color: var(--text-primary);
+}
+
+.mdis-glass-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.mdis-glass-elevated {
+  background-color: var(--surface-elevated);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.mdis-bento-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, rgba(19, 28, 49, 0.92), rgba(6, 10, 19, 0.94));
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.mdis-bento-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 12px 32px -12px rgba(16, 185, 129, 0.28);
+}
+
+/* Keyframes Ringan 100% CSS (SSR-safe Next.js 15 & Luring) */
+@keyframes mdis-beacon-ring {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.95);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.95);
+    opacity: 0;
+  }
+}
+
+@keyframes mdis-signal-packet {
+  0% {
+    transform: translateX(-8px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(100% + 8px));
+    opacity: 0;
+  }
+}
+
+@keyframes mdis-dash-flow {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mdis-wave-bob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes mdis-seismic-pulse {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scaleY(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scaleY(1.12);
+  }
+}
+
+@keyframes mdis-glow-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes mdis-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mdis-voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-mdis-beacon {
+  animation: mdis-beacon-ring 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-mdis-dash {
+  stroke-dasharray: 6 6;
+  animation: mdis-dash-flow 1.4s linear infinite;
+}
+
+.animate-mdis-wave {
+  animation: mdis-wave-bob 2.2s ease-in-out infinite;
+}
+
+.animate-mdis-seismic {
+  transform-origin: center;
+  animation: mdis-seismic-pulse 1.6s ease-in-out infinite;
+}
+
+.animate-mdis-glow {
+  animation: mdis-glow-breathe 2.2s ease-in-out infinite;
+}
+
+.animate-mdis-fade-up {
+  animation: mdis-fade-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-mdis-voice-bar {
+  transform-origin: bottom center;
+  animation: mdis-voice-bar 820ms ease-in-out infinite;
+}
+
+/* Tirai Obsidian Crossfade Transisi Bab Tur (N16-3) */
+.mdis-stage-curtain {
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), visibility 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mdis-stage-curtain[data-visible="true"] {
+  transition: opacity 220ms ease-out, visibility 220ms ease-out;
+}
+
 /* Sorotan Spotlight aktif di dalam iframe Stage Tur 20 Bab */
 [data-mdis-spotlight="active"] {
-  outline: 3px solid #059669 !important;
+  outline: 3px solid #10b981 !important;
   outline-offset: 4px !important;
-  box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.22) !important;
+  box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.26) !important;
   border-radius: 0.5rem;
+}
+
+/* Hormati preferensi pengurangan gerak pengguna (WCAG 2.1 AA) */
+@media (prefers-reduced-motion: reduce) {
+  .animate-mdis-beacon,
+  .animate-mdis-dash,
+  .animate-mdis-wave,
+  .animate-mdis-seismic,
+  .animate-mdis-glow,
+  .animate-mdis-fade-up,
+  .animate-mdis-voice-bar {
+    animation: none !important;
+  }
+
+  .mdis-bento-card,
+  .mdis-stage-curtain {
+    transition: none !important;
+  }
+
+  .mdis-bento-card:hover {
+    transform: none !important;
+  }
 }

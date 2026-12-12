@@ -621,10 +621,104 @@ export const EVENT_VERBS: readonly string[] = [
   "menutup akses",
   "tutup akses",
   "tutup jalan",
+  "tutup jalur",
   "memutus jalur",
+  "putus akses",
+  "putus jalur",
   "mengisolasi",
   "melumpuhkan",
+  "lumpuhkan",
+  "diterjang",
+  "dilanda",
+  "direndam",
+  "digenangi",
+  "tergenang",
+  "ditimbun",
+  "tertimbun",
+  "ditimpa",
+  "tertimpa",
+  "disapu",
+  "menghanyutkan",
+  "dihanyutkan",
+  "diseret",
+  "diguncang",
+  "dihantam",
+  "diguyur",
+  "dibakar",
+  "dilahap",
 ] as const;
+
+/**
+ * Pencocokan morfologi kata kerja kejadian bencana (bentuk aktif `me-`, pasif `di-`/`ter-`,
+ * serta bentuk singkat gaya judul berita Indonesia) + pola akses/jalur terputus (N17-1).
+ * Kata benda bencana (`banjir`, `longsor`, `gempa`, dll.) tetap TIDAK pernah dicocokkan di sini.
+ */
+export const EVENT_VERB_MORPHOLOGY_RULES: ReadonlyArray<{
+  stem: string;
+  regex: RegExp;
+}> = [
+  { stem: "terjang", regex: /\b(?:me(?:nerjang)|di(?:terjang)|ter(?:terjang)|terjang(?:i|an)?)\b/g },
+  { stem: "landa", regex: /\b(?:me(?:landa)|di(?:landa)|landa)\b/g },
+  { stem: "rendam", regex: /\b(?:me(?:rendam)|di(?:rendam)|ter(?:rendam)|rendam)\b/g },
+  { stem: "genang", regex: /\b(?:meng(?:genangi|genang)|di(?:genangi)|ter(?:genang)|genangi)\b/g },
+  { stem: "timbun", regex: /\b(?:me(?:nimbun)|di(?:timbun)|ter(?:timbun)|timbun)\b/g },
+  { stem: "timpa", regex: /\b(?:me(?:nimpa)|di(?:timpa)|ter(?:timpa)|timpa)\b/g },
+  { stem: "sapu", regex: /\b(?:me(?:nyapu)|di(?:sapu)|ter(?:sapu)|sapu)\b/g },
+  { stem: "hanyut", regex: /\b(?:meng(?:hanyutkan)|di(?:hanyutkan)|ter(?:hanyut)|hanyut)\b/g },
+  { stem: "seret", regex: /\b(?:me(?:nyeret)|di(?:seret)|ter(?:seret))\b/g },
+  { stem: "guncang", regex: /\b(?:meng(?:guncang)|di(?:guncang)|guncang)\b/g },
+  { stem: "hantam", regex: /\b(?:meng(?:hantam)|di(?:hantam)|hantam)\b/g },
+  { stem: "guyur", regex: /\b(?:meng(?:guyur)|di(?:guyur)|guyur)\b/g },
+  { stem: "roboh", regex: /\b(?:me(?:robohkan)|di(?:robohkan)|robohkan|roboh)\b/g },
+  { stem: "tumbang", regex: /\b(?:me(?:numbangkan)|di(?:tumbangkan)|tumbangkan|tumbang)\b/g },
+  { stem: "bakar", regex: /\b(?:mem(?:bakar)|di(?:bakar)|ter(?:bakar)|me(?:lahap)|di(?:lahap))\b/g },
+];
+
+export const ACCESS_DISRUPTION_VERB_REGEX =
+  /\b(?:tutup|menutup|ditutup|tertutup|putus|memutus|memutuskan|diputus|lumpuh|melumpuhkan|dilumpuhkan|lumpuhkan)\s+(?:total\s+)?(?:jalur|jalan|akses|jembatan|lintas)(?:\s+(?:nasional|provinsi|utama|sumatera|sumatra|trans|warga))?\b/g;
+
+export function matchEventVerbsWithMorphology(normalizedText: string): string[] {
+  if (!normalizedText) return [];
+  const baseMatches = matchLexiconPhrases(normalizedText, EVENT_VERBS);
+  const results = new Set<string>(baseMatches);
+
+  // Jangan menambahkan token tambahan bila kata/frasa tersebut sudah terwakili di baseMatches
+  const coveredTokens = new Set<string>(
+    baseMatches.flatMap((m) => normalizeLexiconText(m).split(" "))
+  );
+
+  for (const rule of EVENT_VERB_MORPHOLOGY_RULES) {
+    rule.regex.lastIndex = 0;
+    let m = rule.regex.exec(normalizedText);
+    while (m !== null) {
+      const surface = m[0].trim();
+      if (surface && !results.has(surface) && !coveredTokens.has(surface)) {
+        results.add(surface);
+        coveredTokens.add(surface);
+      }
+      m = rule.regex.exec(normalizedText);
+    }
+  }
+
+  // Pola akses/jalur terputus: menangkap "tutup jalur nasional", "putus akses", "lumpuhkan jalan lintas"
+  ACCESS_DISRUPTION_VERB_REGEX.lastIndex = 0;
+  let accessMatch = ACCESS_DISRUPTION_VERB_REGEX.exec(normalizedText);
+  while (accessMatch !== null) {
+    const phrase = accessMatch[0].trim();
+    if (phrase) {
+      // Hindari penghitungan ganda bila frasa lebih pendek (mis. "tutup jalur" / "tutup jalan") sudah cocok
+      for (const existing of Array.from(results)) {
+        if (existing !== phrase && phrase.startsWith(`${existing} `)) {
+          results.delete(existing);
+        }
+      }
+      results.add(phrase);
+    }
+    accessMatch = ACCESS_DISRUPTION_VERB_REGEX.exec(normalizedText);
+  }
+
+  return Array.from(results);
+}
 
 // ---------------------------------------------------------------------------
 // 2.4 Impact Cues (Skor +3 per kecocokan — dampak manusia, fisik, & darurat)
@@ -688,6 +782,15 @@ export const IMPACT_CUES_DAMAGE: readonly string[] = [
   "setinggi pinggang",
   "setinggi dada",
   "menenggelamkan",
+  "kayu dan lumpur",
+  "material lumpur",
+  "gelondongan kayu",
+  "arus deras",
+  "air bah",
+  "jalur nasional",
+  "jalan lintas",
+  "jalur terputus",
+  "akses terputus",
 ] as const;
 
 export const IMPACT_CUES_EMERGENCY_OPS: readonly string[] = [
@@ -815,6 +918,7 @@ export const ESCALATION_REVERSAL_CUES: readonly string[] = [
   "kembali meluap",
   "kembali merendam",
   "kembali melanda",
+  "kembali diterjang",
   "kembali meningkat",
   "banjir susulan",
   "longsor susulan",
@@ -832,6 +936,34 @@ export const ESCALATION_REVERSAL_CUES: readonly string[] = [
 
 const KNOWN_PUBLISHER_TAIL_REGEX =
   /\s+(?:-|\||—|–)\s*(?:(?:antara(?:\s+news)?|tribun|kompas|detik|radar|harian|krjogja|kedaulatan\s+rakyat|cnn|cnbc|tempo|republika|liputan6|okezone|sindonews|kumparan|suara|viva|jpnn|metrotv|tvone|bpk|rri|jogjapolitan|beritajogja|starjogja|tugu\s*jogja|mojok|idn\s*times|bisnis|kontan|mediaindonesia|merdeka|jawapos|pikiran\s+rakyat|google\s+news)[^\n]{0,45}|[a-z0-9.-]+\.(?:com|co\.id|id|net|org|go\.id))$/i;
+
+const KNOWN_PUBLISHER_DATELINE_CITY_REGEX =
+  /^([A-Z][A-Za-z\s]{2,32}),\s*(?:KOMPAS\.com|ANTARA(?:\s+News)?(?:\s+[A-Za-z]{2,20})?|CNN\s+Indonesia|DETIK[A-Za-z]*|TRIBUN[A-Za-z\s]*|RADAR\s+[A-Za-z]+|HARIAN\s+JOGJA|KRJOGJA(?:\.com)?|TEMPO\.co|REPUBLIKA(?:\.co\.id)?|LIPUTAN6(?:\.com)?|RRI(?:\.co\.id)?)\s*(?:-|—|–|:|\|)/i;
+
+/**
+ * Mengekstrak nama kota/kabupaten dari dateline redaksi pembuka lead berita
+ * (contoh: `"BENER MERIAH, KOMPAS.com — ..."` -> `"BENER MERIAH"`).
+ * Tidak mengekstrak nama kota dari nama media tanpa koma (mis. `"ANTARA News Yogyakarta — ..."`).
+ */
+export function extractDatelineLocation(raw?: string | null): string | null {
+  if (!raw) return null;
+  const cleaned = raw
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const match = KNOWN_PUBLISHER_DATELINE_CITY_REGEX.exec(cleaned);
+  if (!match?.[1]) return null;
+  const candidate = match[1].trim();
+  // Jangan salah menangkap kata yang sebenarnya adalah nama media
+  if (
+    /^(antara|kompas|detik|tribun|cnn|tempo|republika|liputan6|radar|harian|krjogja|bpk)$/i.test(
+      candidate
+    )
+  ) {
+    return null;
+  }
+  return candidate;
+}
 
 const KNOWN_PUBLISHER_DATELINE_REGEX =
   /^(?:(?:[a-z\s]{2,28},\s*)?(?:antara(?:\s+news)?(?:\s+[a-z]{2,20})?|kompas\.com|cnn\s+indonesia|detik[a-z]*|tribun[a-z\s]*|radar\s+[a-z]+|harian\s+jogja|krjogja(?:\.com)?|tempo\.co|republika(?:\.co\.id)?|liputan6(?:\.com)?|rri(?:\.co\.id)?|bpk(?:\s+perwakilan\s+[a-z]+)?)\s*(?:-|—|–|:|\|)\s*)/i;

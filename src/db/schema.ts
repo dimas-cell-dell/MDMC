@@ -1,4 +1,4 @@
-import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const worldState = sqliteTable("world_state", {
   id: integer("id").primaryKey(),
@@ -432,6 +432,88 @@ export const osintSignals = sqliteTable("osint_signals", {
   mode: text("mode").notNull().default("live"),
 });
 
+export const verificationAssignments = sqliteTable(
+  "verification_assignments",
+  {
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id").notNull(),
+    incidentTitle: text("incident_title").notNull(),
+    regionName: text("region_name").notNull(),
+    hazardType: text("hazard_type").notNull(),
+    assignedUnit: text("assigned_unit").notNull(),
+    assigneeName: text("assignee_name").notNull(),
+    assigneeContact: text("assignee_contact"),
+    deadlineMinutes: integer("deadline_minutes").notNull().default(45),
+    checklistJson: text("checklist_json").notNull(),
+    notes: text("notes"),
+    status: text("status").notNull().default("ASSIGNED"),
+    resultSummary: text("result_summary"),
+    confirmedHazardType: text("confirmed_hazard_type"),
+    confirmedAffected: integer("confirmed_affected"),
+    confirmedDisplaced: integer("confirmed_displaced"),
+    confirmedSource: text("confirmed_source"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_verification_assignments_incident_id").on(table.incidentId),
+  ]
+);
+
+export const liveIncidents = sqliteTable(
+  "live_incidents",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    hazardType: text("hazard_type").notNull(),
+    province: text("province").notNull(),
+    regency: text("regency").notNull(),
+    localMention: text("local_mention"),
+    lat: real("lat").notNull(),
+    lng: real("lng").notNull(),
+    geoPrecision: text("geo_precision").notNull().default("kabupaten"),
+    trustTier: text("trust_tier").notNull().default("TIER_3_PERLU_VERIFIKASI"),
+    lifecycleStatus: text("lifecycle_status")
+      .notNull()
+      .default("AKTIF_TERKONFIRMASI"),
+    confirmationState: text("confirmation_state"),
+    officialStatus: text("official_status"),
+    internalAlertLevel: text("internal_alert_level"),
+    damagedHouses: integer("damaged_houses"),
+    submergedHouses: integer("submerged_houses"),
+    waterLevelCm: integer("water_level_cm"),
+    affectedEstimate: integer("affected_estimate"),
+    displacedEstimate: integer("displaced_estimate"),
+    shakemapUrl: text("shakemap_url"),
+    feltReport: text("felt_report"),
+    sourcesJson: text("sources_json").notNull().default("[]"),
+    metadataJson: text("metadata_json").notNull().default("{}"),
+    firstSeenAt: text("first_seen_at").notNull(),
+    lastSeenAt: text("last_seen_at").notNull(),
+    eventTime: text("event_time").notNull(),
+  },
+  (table) => [
+    index("idx_live_incidents_event_time").on(table.eventTime),
+    index("idx_live_incidents_lifecycle").on(table.lifecycleStatus),
+  ]
+);
+
+export const liveIncidentTimeline = sqliteTable(
+  "live_incident_timeline",
+  {
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id").notNull(),
+    eventType: text("event_type").notNull(),
+    sourceName: text("source_name").notNull(),
+    summary: text("summary").notNull(),
+    sourceUrl: text("source_url"),
+    occurredAt: text("occurred_at").notNull(),
+  },
+  (table) => [
+    index("idx_live_incident_timeline_incident_id").on(table.incidentId),
+  ]
+);
+
 export type WorldStateRow = typeof worldState.$inferSelect;
 export type WorldEventRow = typeof worldEvents.$inferSelect;
 export type AuditLogRow = typeof auditLogs.$inferSelect;
@@ -457,3 +539,6 @@ export type LazismuDonationRow = typeof lazismuDonations.$inferSelect;
 export type LazismuDistributionRow = typeof lazismuDistributions.$inferSelect;
 export type LazismuReportRow = typeof lazismuReports.$inferSelect;
 export type OsintSignalRow = typeof osintSignals.$inferSelect;
+export type VerificationAssignmentRow = typeof verificationAssignments.$inferSelect;
+export type LiveIncidentRow = typeof liveIncidents.$inferSelect;
+export type LiveIncidentTimelineRow = typeof liveIncidentTimeline.$inferSelect;

@@ -48,6 +48,13 @@ function resolveWindowsBrowserChannel(): "chrome" | "msedge" | undefined {
 
 const resolvedChannel = resolveWindowsBrowserChannel();
 
+// Port server uji dapat diubah lewat MDIS_E2E_PORT (default 3000) agar verifikasi
+// tidak bentrok dengan server `next start` lain yang sedang berjalan di host.
+const e2ePort = /^\d{2,5}$/.test(process.env.MDIS_E2E_PORT ?? "")
+  ? String(process.env.MDIS_E2E_PORT)
+  : "3000";
+const e2eBaseUrl = `http://127.0.0.1:${e2ePort}`;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,
@@ -60,7 +67,7 @@ export default defineConfig({
   },
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: e2eBaseUrl,
     viewport: { width: 1440, height: 900 },
     trace: "on-first-retry",
   },
@@ -76,8 +83,10 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      process.platform === "win32" ? "npm.cmd run start" : "npm run start",
-    url: "http://127.0.0.1:3000/api/v1/health",
+      process.platform === "win32"
+        ? `npm.cmd run start -- -p ${e2ePort}`
+        : `npm run start -- -p ${e2ePort}`,
+    url: `${e2eBaseUrl}/api/v1/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

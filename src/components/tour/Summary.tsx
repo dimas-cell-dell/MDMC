@@ -17,6 +17,8 @@ import {
   Users,
 } from "lucide-react";
 import type { TourSummaryResult } from "@/lib/world/facts";
+import { AnimatedCounter } from "@/components/animations/AnimatedCounter";
+import { BentoCard, BentoGrid } from "@/components/animations/BentoGrid";
 
 export interface SummaryProps {
   onRestartTour: () => void;
@@ -63,25 +65,25 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
   return (
     <section
       data-testid="tour-summary-panel"
-      className="flex h-full flex-col justify-between space-y-5 rounded-xl border border-emerald-300 bg-white p-6 shadow-sm"
+      className="flex h-full min-h-0 flex-col justify-between overflow-y-auto rounded-xl border border-emerald-500/35 bg-[#0B1222]/95 p-4 text-slate-100 shadow-2xl space-y-4"
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                 22:00 WIB · RINGKASAN AKHIR HARI
               </span>
-              <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-950">
+              <span className="rounded bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-bold text-amber-200">
                 SIMULASI · SATU SUMBER FAKTA
               </span>
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">
+            <h2 className="mt-1.5 text-xl font-extrabold tracking-tight text-white">
               &ldquo;Hari ini di MDMC DIY&rdquo; — Rekap 20 Bab Lengkap
             </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              Seluruh angka di bawah ini diambil langsung dari <code>src/lib/world/facts.ts</code> dengan determinisme penuh (Seed {summary?.seed ?? 2026}).
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Seluruh angka diambil langsung dari <code>src/lib/world/facts.ts</code> dengan determinisme penuh (Seed {summary?.seed ?? 2026}).
             </p>
           </div>
 
@@ -90,7 +92,7 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
               href="/api/v1/docs/export?type=ringkasan_hari&format=pdf"
               download
               data-testid="summary-pdf-download-btn"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-900"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#10B981] px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-xs transition hover:bg-[#34D399]"
             >
               <FileDown className="h-4 w-4" aria-hidden="true" />
               Unduh PDF Ringkasan (2 Halaman)
@@ -98,7 +100,7 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
             <Link
               href="/kesiapan-pilot"
               data-testid="summary-pilot-link"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-950 transition hover:bg-emerald-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/50 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
             >
               <Compass className="h-4 w-4" aria-hidden="true" />
               Kesiapan Pilot &amp; 38 PWM
@@ -108,89 +110,90 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
         </div>
 
         {loading || !summary ? (
-          <div className="py-12 text-center text-sm text-slate-500">
+          <div className="py-10 text-center text-xs text-slate-400">
             Menyusun rekap akhir hari dari dunia simulasi...
           </div>
         ) : (
           <>
-            {/* KPI Grid */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-4">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-orange-900">
-                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                  Terdampak Gabungan
+            {/* Bento Grid KPI dengan AnimatedCounter */}
+            <BentoGrid columns={4} testId="summary-bento-grid">
+              <BentoCard
+                title="Terdampak Gabungan"
+                accent="coral"
+                icon={<Layers className="h-4 w-4" aria-hidden="true" />}
+              >
+                <div className="text-2xl font-extrabold text-white">
+                  <AnimatedCounter
+                    value={combinedAffected}
+                    testId="summary-combined-affected"
+                  />
                 </div>
-                <div
-                  data-testid="summary-combined-affected"
-                  className="mt-1 text-2xl font-extrabold text-slate-900"
-                >
-                  {combinedAffected.toLocaleString("id-ID")}
-                </div>
-                <div className="mt-0.5 text-[11px] text-slate-600">
+                <div className="mt-1 text-[10.5px] text-slate-400">
                   {combinedKalurahan} kalurahan · {combinedArea} km² (Sleman + Bantul)
                 </div>
-              </div>
+              </BentoCard>
 
-              <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-blue-900">
-                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                  Pengungsi Gabungan
+              <BentoCard
+                title="Pengungsi Gabungan"
+                accent="cyan"
+                icon={<Users className="h-4 w-4" aria-hidden="true" />}
+              >
+                <div className="text-2xl font-extrabold text-cyan-200">
+                  <AnimatedCounter
+                    value={combinedDisplaced}
+                    testId="summary-combined-displaced"
+                  />
                 </div>
-                <div
-                  data-testid="summary-combined-displaced"
-                  className="mt-1 text-2xl font-extrabold text-slate-900"
-                >
-                  {combinedDisplaced.toLocaleString("id-ID")}
-                </div>
-                <div className="mt-0.5 text-[11px] text-slate-600">
+                <div className="mt-1 text-[10.5px] text-slate-400">
                   Sleman {Number(hl.slemanDisplaced ?? 0).toLocaleString("id-ID")} · Bantul{" "}
                   {Number(hl.bantulDisplaced ?? 0).toLocaleString("id-ID")}
                 </div>
-              </div>
+              </BentoCard>
 
-              <div className="rounded-xl border border-slate-300 bg-slate-50 p-4">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-slate-700">
-                  <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-                  Kelas Respons Aktif
-                </div>
+              <BentoCard
+                title="Kelas Respons Aktif"
+                accent="emerald"
+                icon={<Scale className="h-4 w-4" aria-hidden="true" />}
+              >
                 <div
                   data-testid="summary-active-class"
-                  className="mt-1 inline-block rounded kelas-respons-badge px-2.5 py-0.5 text-lg"
+                  className="inline-block rounded kelas-respons-badge-dark px-2.5 py-0.5 text-base"
                 >
                   KELAS {activeClass}
                 </div>
-                <div className="mt-1 text-[11px] text-slate-600">
+                <div className="mt-1.5 text-[10.5px] text-emerald-200/90">
                   Internal MDMC (usulan) · Poskorwil DIY
                 </div>
-              </div>
+              </BentoCard>
 
-              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-amber-900">
-                  <HandCoins className="h-3.5 w-3.5" aria-hidden="true" />
-                  Lazismu DIY (Fiktif)
+              <BentoCard
+                title="Lazismu DIY (Fiktif)"
+                accent="amber"
+                icon={<HandCoins className="h-4 w-4" aria-hidden="true" />}
+              >
+                <div className="text-lg font-extrabold text-amber-200">
+                  <AnimatedCounter
+                    value={donasiCash}
+                    prefix="Rp "
+                    testId="summary-lazismu-cash"
+                  />
                 </div>
-                <div
-                  data-testid="summary-lazismu-cash"
-                  className="mt-1 text-xl font-extrabold text-slate-900"
-                >
-                  Rp {donasiCash.toLocaleString("id-ID")}
+                <div className="mt-1 text-[10.5px] text-slate-400">
+                  {donasiNatura} paket natura · LPPK: {String(hl.lazismuAuditLppk ?? "Belum")}
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-600">
-                  {donasiNatura} paket natura · Diaudit LPPK: {String(hl.lazismuAuditLppk ?? "Belum")}
-                </div>
-              </div>
-            </div>
+              </BentoCard>
+            </BentoGrid>
 
             {/* Rincian Pilar Tata Kelola & Sidik Jejak */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-xs">
-                <h3 className="flex items-center gap-1.5 font-bold text-slate-900">
-                  <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <div className="rounded-xl border border-slate-700/80 bg-[#131C31]/80 p-3.5 space-y-2 text-xs">
+                <h3 className="flex items-center gap-1.5 font-bold text-emerald-300">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                   Verifikasi Tata Kelola &amp; Ketahanan Luring
                 </h3>
-                <ul className="space-y-1.5 text-slate-700">
+                <ul className="space-y-1.5 text-slate-200 text-[11px]">
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                     <span>
                       <strong>Bab Selesai:</strong>{" "}
                       <span data-testid="summary-chapters-completed">
@@ -200,7 +203,7 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                     <span>
                       <strong>Kejujuran Kapasitas:</strong> {summary.orgUnitsCount} unit organisasi &amp;{" "}
                       {summary.aumAssetsCount} aset AUM ({summary.unknownCapacityCount} unit{" "}
@@ -208,7 +211,7 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <Radio className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+                    <Radio className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
                     <span>
                       <strong>Sinyal Putus (21:30):</strong> Gempa M
                       {typeof quakeMag === "number" ? quakeMag : 5.9} Bantul → QRD ≤ 5 detik &amp;
@@ -218,7 +221,7 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
                 </ul>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-950 p-4 text-xs text-slate-100 space-y-2">
+              <div className="rounded-xl border border-slate-700/80 bg-[#060A13] p-3.5 text-xs text-slate-100 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
                     <Fingerprint className="h-4 w-4" aria-hidden="true" />
@@ -230,11 +233,11 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
                 </div>
                 <code
                   data-testid="summary-fingerprint"
-                  className="block break-all rounded bg-slate-900 p-2 font-mono text-[11px] text-emerald-200"
+                  className="block break-all rounded bg-slate-900/90 p-2 font-mono text-[10.5px] text-emerald-300 border border-slate-800"
                 >
                   {summary.fingerprint}
                 </code>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[10.5px] text-slate-400">
                   Dua putaran simulasi dengan seed sama (2026) hingga 22:00 WIB selalu menghasilkan sidik jejak identik secara byte.
                 </p>
               </div>
@@ -244,13 +247,13 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
       </div>
 
       {/* Footer Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 text-xs">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             data-testid="summary-restart-btn"
             onClick={onRestartTour}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-semibold text-slate-100 hover:bg-slate-800"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Ulangi dari Bab 1 (Reset)
@@ -258,19 +261,19 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
           <button
             type="button"
             onClick={() => onJumpToChapter(15)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800"
           >
             Buka What-If Kelas A (Bab 15)
           </button>
           <Link
             href="/sitrep"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800"
           >
             Pratinjau SITREP #1
           </Link>
         </div>
 
-        <span className="text-[11px] text-slate-500">
+        <span className="text-[10.5px] text-slate-400">
           Tanpa nama orang nyata · Tanpa nomor HP/rekening nyata · Watermark DRAF · SIMULASI
         </span>
       </div>

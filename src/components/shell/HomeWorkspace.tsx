@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import type { FeatureCollection, LineString } from "geojson";
 import {
   AlertTriangle,
@@ -18,6 +19,7 @@ import {
   Radio,
   RefreshCw,
   RotateCcw,
+  Smartphone,
   X,
 } from "lucide-react";
 import { useAppMode, isLiveFetchAllowed } from "@/contexts/AppModeContext";
@@ -44,6 +46,7 @@ import type {
   HazardType,
   IncidentRecord,
   IncidentRegionScope,
+  LivePeriodFilter,
 } from "@/lib/types/incident";
 import {
   HAZARD_LABELS_ID,
@@ -77,6 +80,24 @@ const SIM_HAZARD_FILTERS: ReadonlyArray<{ key: SimHazardFilter; label: string }>
 
 const SIM_CHECKPOINTS = ["05:45", "09:00", "13:20", "22:00"] as const;
 
+const LIVE_PERIOD_OPTIONS: ReadonlyArray<{ key: LivePeriodFilter; label: string }> = [
+  { key: "LIVE", label: "LIVE" },
+  { key: "6H", label: "6J" },
+  { key: "24H", label: "24J" },
+  { key: "7D", label: "7H" },
+  { key: "30D", label: "30H" },
+];
+
+function isAuthoritySourceType(sourceType: IncidentRecord["sourceType"]): boolean {
+  return (
+    sourceType === "BMKG" ||
+    sourceType === "USGS" ||
+    sourceType === "BNPB" ||
+    sourceType === "PVMBG" ||
+    sourceType === "VAAC"
+  );
+}
+
 function extractHhmm(iso: string): string {
   const m = /T(\d{2}:\d{2})/.exec(iso);
   return m?.[1] ?? "09:00";
@@ -86,11 +107,15 @@ export function HomeWorkspace() {
   const { mode: appMode, isLive, isTourStage, modeHydrated } = useAppMode();
   const { apiFetch } = useMdis();
 
+  // Filter aktif (cakupan wilayah DIY vs Nasional + Periode + Trust Tier + sumber/jenis bencana + siklus hidup N13)
+  const [livePeriodFilter, setLivePeriodFilter] = useState<LivePeriodFilter>("LIVE");
+
   // Silent Polling 60 Detik Mode Live (terisolasi penuh; MATI TOTAL di Mode Simulasi & /tur)
   const livePolling = useLiveIncidentPolling({
     mode: appMode,
     modeHydrated,
     isTourStage,
+    period: livePeriodFilter,
   });
   const livePayload = livePolling.payload;
   const refreshing = livePolling.isRefreshing;
@@ -104,7 +129,6 @@ export function HomeWorkspace() {
     ? livePolling.isInitialLoading
     : loadingSimIncidents;
 
-  // Filter aktif (cakupan wilayah DIY vs Nasional + Trust Tier + sumber/jenis bencana + siklus hidup N13)
   const [regionScope, setRegionScope] = useState<IncidentRegionScope>("DIY");
   const [liveTierFilter, setLiveTierFilter] = useState<LiveTrustTierFilter>("ALL");
   const [liveSourceFilter, setLiveSourceFilter] = useState<LiveSourceFilter>("ALL");
@@ -137,6 +161,7 @@ export function HomeWorkspace() {
   // Modal OSINT & Modal Log Saringan (hanya di Mode Live)
   const [osintModalOpen, setOsintModalOpen] = useState<boolean>(false);
   const [filterAuditModalOpen, setFilterAuditModalOpen] = useState<boolean>(false);
+  const focusedUrlIncidentRef = useRef<string | null>(null);
 
   // Bersihkan pilihan insiden & rute saat beralih Mode Live <-> Mode Simulasi (Isolasi Ketat)
   useEffect(() => {
@@ -149,7 +174,54 @@ export function HomeWorkspace() {
     setShowMonitoringLayer(false);
     setShowUnverifiedTier3Layer(false);
     setLiveListTab("active");
+    setLivePeriodFilter("LIVE");
   }, [appMode]);
+
+  // Dukungan deep-link `/?focusIncident=<id>` dari direktori /kejadian (termasuk arsip 7H/30H)
+  useEffect(() => {
+    if (!isLive || !modeHydrated || typeof window === "undefined") return;
+    const focusId = new URLSearchParams(window.location.search).get("focusIncident");
+    if (!focusId || focusedUrlIncidentRef.current === focusId) return;
+
+    const focusTarget = (target: IncidentRecord) => {
+      focusedUrlIncidentRef.current = focusId;
+      setRegionScope(target.regionScope ?? "DIY");
+      setSelectedIncident(target);
+      setDrawerTab("dampak");
+      setFlyToTarget((prev) => ({
+        lng: target.coordinates[0],
+        lat: target.coordinates[1],
+        zoom: (target.regionScope ?? "DIY") === "NASIONAL" ? 9.0 : 12.0,
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    };
+
+    const inLivePayload = livePayload?.incidents.find((inc) => inc.id === focusId);
+    if (inLivePayload) {
+      focusTarget(inLivePayload);
+      return;
+    }
+
+    if (!livePayload) return;
+    focusedUrlIncidentRef.current = focusId;
+    let cancelled = false;
+    fetch(`/api/v1/live/incidents/${encodeURIComponent(focusId)}`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { ok?: boolean; incident?: IncidentRecord } | null) => {
+        if (!cancelled && body?.ok && body.incident) {
+          focusTarget(body.incident);
+        }
+      })
+      .catch(() => {
+        // Abaikan jika arsip tidak tersedia
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLive, modeHydrated, livePayload]);
 
   // Silent background merge ke Command Drawer saat data polling baru masuk (tidak menutup drawer/mengubah zoom)
   useEffect(() => {
@@ -306,7 +378,7 @@ export function HomeWorkspace() {
     let tier2 = 0;
     const tier3 = scopedLiveQueue.length;
     for (const inc of scopedLiveIncidents) {
-      if (inc.sourceType === "BMKG" || inc.sourceType === "USGS") bmkg += 1;
+      if (isAuthoritySourceType(inc.sourceType)) bmkg += 1;
       else if (inc.sourceType === "BERITA" || inc.sourceType === "KEMANUSIAAN") {
         berita += 1;
       } else if (inc.sourceType === "RELAWAN" || inc.sourceType === "OSINT") {
@@ -336,9 +408,7 @@ export function HomeWorkspace() {
       const tierFiltered = filterLiveIncidentsByTier(items, liveTierFilter);
       if (liveSourceFilter === "ALL") return tierFiltered;
       if (liveSourceFilter === "BMKG") {
-        return tierFiltered.filter(
-          (i) => i.sourceType === "BMKG" || i.sourceType === "USGS"
-        );
+        return tierFiltered.filter((i) => isAuthoritySourceType(i.sourceType));
       }
       if (liveSourceFilter === "BERITA") {
         return tierFiltered.filter(
@@ -375,9 +445,7 @@ export function HomeWorkspace() {
     if (!isLive) return [];
     if (liveSourceFilter === "ALL") return scopedLiveQueue;
     if (liveSourceFilter === "BMKG") {
-      return scopedLiveQueue.filter(
-        (i) => i.sourceType === "BMKG" || i.sourceType === "USGS"
-      );
+      return scopedLiveQueue.filter((i) => isAuthoritySourceType(i.sourceType));
     }
     if (liveSourceFilter === "BERITA") {
       return scopedLiveQueue.filter(
@@ -502,6 +570,23 @@ export function HomeWorkspace() {
       void livePolling.refreshNow();
     },
     [livePolling.updatePayload, livePolling.refreshNow]
+  );
+
+  const handleIncidentGroundCheckUpdated = useCallback(
+    (updated: IncidentRecord) => {
+      setSelectedIncident(updated);
+      livePolling.updatePayload((prev) =>
+        prev
+          ? {
+              ...prev,
+              incidents: prev.incidents.map((item) =>
+                item.id === updated.id ? updated : item
+              ),
+            }
+          : prev
+      );
+    },
+    [livePolling.updatePayload]
   );
 
   const handleIncidentLifecycleUpdated = useCallback(
@@ -674,7 +759,7 @@ export function HomeWorkspace() {
               },
               {
                 key: "BMKG",
-                label: `BMKG/USGS (${scopedLiveCounts.bmkg})`,
+                label: `Otoritas (${scopedLiveCounts.bmkg})`,
               },
               {
                 key: "BERITA",
@@ -845,6 +930,14 @@ export function HomeWorkspace() {
           );
         })}
       </div>
+      <Link
+        href="/simulasi-relawan"
+        data-testid="btn-open-mobile-sim"
+        className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/60 bg-gradient-to-r from-[#060A13] to-[#131C31] px-2 py-1.5 text-[10.5px] font-extrabold text-emerald-300 shadow-xs hover:border-emerald-400 hover:text-emerald-200 transition"
+      >
+        <Smartphone className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+        Simulasi HP Relawan
+      </Link>
     </div>
   );
 
@@ -910,7 +1003,53 @@ export function HomeWorkspace() {
         onRegionScopeChange={(next) => handleRegionScopeChange(next, false)}
         selectedIncidentIntel={selectedIncidentIntel}
         onQuickActionFromMap={(action) => setDrawerTab(action)}
+        vaacAdvisories={livePayload?.vaacAdvisories}
+        volcanoCatalog={livePayload?.pvmbgCatalog}
       />
+
+      {/* Pil Mengambang Filter Periode Pantauan (Obsidian Glass ala Disaster Radar: LIVE / 6J / 24J / 7H / 30H) */}
+      {isLive && !isTourStage && (
+        <div
+          data-testid="live-period-filter"
+          role="group"
+          aria-label="Filter periode pantauan kejadian live dan arsip"
+          className="absolute left-3 md:left-[296px] top-[54px] z-10 inline-flex items-center gap-1 rounded-full border border-white/20 bg-slate-950/90 px-2.5 py-1 text-[11px] text-slate-200 shadow-xl backdrop-blur-md"
+        >
+          <span className="hidden sm:inline-flex items-center gap-1 pr-1 text-[10px] font-semibold text-slate-400">
+            <Clock className="h-3 w-3 text-slate-400" aria-hidden="true" />
+            Periode:
+          </span>
+          {LIVE_PERIOD_OPTIONS.map((opt) => {
+            const active = livePeriodFilter === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                data-testid={`filter-period-${opt.key}`}
+                aria-pressed={active}
+                onClick={() => setLivePeriodFilter(opt.key)}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold transition ${
+                  active
+                    ? opt.key === "LIVE"
+                      ? "bg-orange-500 text-white shadow-sm"
+                      : "bg-emerald-600 text-white shadow-sm"
+                    : "text-slate-300 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {opt.key === "LIVE" && (
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      active ? "bg-white animate-pulse" : "bg-orange-400"
+                    }`}
+                  />
+                )}
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Pojok Kiri Bawah (di atas tombol Legenda): Daftar Kejadian Aktif (Collapsible) */}
       <section
@@ -1199,6 +1338,25 @@ export function HomeWorkspace() {
                                 {lifecycleMeta.shortLabel}
                               </span>
                             )}
+                          {inc.mode === "live" &&
+                            inc.confirmationState === "UNCONFIRMED_EARLY_WARNING" && (
+                              <span className="rounded border border-amber-400 bg-amber-100 px-1 py-0.2 text-[9px] font-bold text-amber-950">
+                                Perlu Konfirmasi
+                              </span>
+                            )}
+                          {inc.mode === "live" &&
+                            (inc.confirmationState === "ASSIGNED" ||
+                              inc.confirmationState === "IN_PROGRESS") && (
+                              <span className="rounded border border-sky-400 bg-sky-100 px-1 py-0.2 text-[9px] font-bold text-sky-950">
+                                Relawan Ditugaskan
+                              </span>
+                            )}
+                          {inc.mode === "live" &&
+                            inc.confirmationState === "CONFIRMED_SAFE" && (
+                              <span className="rounded border border-emerald-400 bg-emerald-50 px-1 py-0.2 text-[9px] font-bold text-emerald-900">
+                                Aman
+                              </span>
+                            )}
                           <span className="rounded bg-slate-100 px-1 py-0.2 font-semibold text-slate-700">
                             {inc.sourceType}
                           </span>
@@ -1413,6 +1571,7 @@ export function HomeWorkspace() {
         onIntelReady={setSelectedIncidentIntel}
         onIncidentVerified={handleIncidentVerified}
         onIncidentLifecycleUpdated={handleIncidentLifecycleUpdated}
+        onIncidentGroundCheckUpdated={handleIncidentGroundCheckUpdated}
       />
 
       {/* Modal Tambah Sinyal OSINT / Medsos & Modal Audit Log Saringan (Hanya Mode Live) */}

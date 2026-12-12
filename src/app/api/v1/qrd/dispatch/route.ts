@@ -7,6 +7,7 @@ import {
   type QrdCommsStatus,
   type QrdScenarioKey,
 } from "@/lib/engines/qrd";
+import { appendIncidentTimelineEvent } from "@/lib/live/livePersistence";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const guard = requirePermission(request, "qrd:dispatch");
@@ -23,6 +24,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     unitIds?: string[];
     commsStatus?: QrdCommsStatus;
     magnitude?: number;
+    provinceName?: string;
+    regionScope?: string;
+    responseClass?: string;
+    incidentId?: string;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -43,6 +48,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     unitIds: Array.isArray(body.unitIds) ? body.unitIds.map(String) : undefined,
     commsStatus: body.commsStatus,
     magnitude: body.magnitude,
+    provinceName:
+      typeof body.provinceName === "string" && body.provinceName.trim()
+        ? body.provinceName.trim()
+        : undefined,
+    regionScope:
+      body.regionScope === "DIY" || body.regionScope === "NASIONAL"
+        ? body.regionScope
+        : undefined,
+    responseClass:
+      body.responseClass === "A" ||
+      body.responseClass === "B" ||
+      body.responseClass === "C"
+        ? body.responseClass
+        : undefined,
     actorRole: guard.role.id,
   });
 
@@ -51,6 +70,30 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       { ok: false, code: result.code, error: result.error },
       { status: result.httpStatus }
     );
+  }
+
+  // Catat QRD_DISPATCHED pada linimasa arsip Live jika berasal dari insiden Mode Live (0 dampak ke world_events)
+  const liveIncidentId =
+    typeof body.incidentId === "string" && body.incidentId.startsWith("live_")
+      ? body.incidentId.trim()
+      : null;
+  if (liveIncidentId) {
+    const firstSurat = result.issuedSuratTugas[0]?.suratTugasNumber;
+    const suratNote = firstSurat
+      ? `${firstSurat} · ${result.issuedSuratTugas.length} relawan`
+      : `${result.issuedSuratTugas.length} draf Surat Tugas`;
+    try {
+      await appendIncidentTimelineEvent(db, {
+        incidentId: liveIncidentId,
+        eventType: "QRD_DISPATCHED",
+        sourceName: `${guard.role.jabatan} (${guard.role.unit})`,
+        summary: `Pengerahan QRD disetujui (${suratNote}) untuk ${body.targetLabel ?? liveIncidentId}.`,
+        occurredAt: new Date().toISOString(),
+        dedupeKey: `qrd:${result.dispatch.id}`,
+      });
+    } catch {
+      // Non-blocking
+    }
   }
 
   return NextResponse.json(

@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { getReadyDb, resetGlobalDbForTests } from "@/db";
 import { fieldReports, liveCache, osintSignals, worldEvents } from "@/db/schema";
@@ -111,6 +111,10 @@ describe("RUX-2 Multi-Sumber Live Aggregator (/api/v1/live/incidents & /api/v1/l
     await db.delete(osintSignals);
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   afterAll(async () => {
     await resetGlobalDbForTests();
     if (prevDbUrl === undefined) {
@@ -154,6 +158,9 @@ describe("RUX-2 Multi-Sumber Live Aggregator (/api/v1/live/incidents & /api/v1/l
   });
 
   it("menggabungkan 4 sumber nyata (BMKG + RSS Berita + Laporan Relawan Live + Sinyal OSINT) tanpa mencampur data Simulasi", async () => {
+    // Hermetik: fixture RSS/BMKG bertanggal tetap (7 Des 2026), jadi jam dikunci tepat
+    // setelah fixture agar jendela kesegaran siklus hidup tidak bergantung pada jam mesin.
+    vi.useFakeTimers({ now: new Date("2026-12-07T06:00:00Z"), toFake: ["Date"] });
     const { db } = await getReadyDb();
 
     // 1. Masukkan 1 laporan relawan Mode LIVE dan 1 laporan Mode SIMULASI (harus terisolasi!)

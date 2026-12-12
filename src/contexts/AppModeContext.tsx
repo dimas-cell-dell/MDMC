@@ -42,9 +42,9 @@ const AppModeContext = createContext<AppModeContextValue | null>(null);
 
 export function AppModeProvider({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
-  const isTourStage = searchParams.get("tourStage") === "1";
-  const isAutoplay = searchParams.get("autoplay") === "1";
-  const urlMode = normalizeAppMode(searchParams.get("mode"));
+  const isTourStage = searchParams?.get("tourStage") === "1";
+  const isAutoplay = searchParams?.get("autoplay") === "1";
+  const urlMode = normalizeAppMode(searchParams?.get("mode"));
 
   const [mode, setModeState] = useState<GlobalAppMode>(() => {
     if (isTourStage || isAutoplay) {
@@ -150,6 +150,10 @@ export function AppModeProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppModeContext.Provider value={value}>{children}</AppModeContext.Provider>
   );
+}
+
+export function useOptionalAppMode(): AppModeContextValue | null {
+  return useContext(AppModeContext);
 }
 
 export function useAppMode(): AppModeContextValue {

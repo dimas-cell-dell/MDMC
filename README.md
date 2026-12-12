@@ -2,63 +2,113 @@
 
 **MDIS (MDMC Disaster Intelligence System)** adalah prototipe sistem intelijen kebencanaan dan komando respons cepat untuk **MDMC / Lembaga Resiliensi Bencana Pimpinan Pusat Muhammadiyah**, dirancang untuk presentasi validasi konsep di hadapan Pimpinan MDMC PP menuju **Pilot 3 Bulan di MDMC Wilayah DIY** dan replikasi nasional ke **38 Pimpinan Wilayah Muhammadiyah (PWM)**.
 
----
-
-## Ringkasan Kapabilitas Utama
-
-1. **Arsitektur Hybrid Terisolasi (`Mode Pantau Live` ↔ `Mode Simulasi DIY`)**
-   - **Mode Pantau Live:** Mengambil *feed* resmi publik gempa BMKG (`data.bmkg.go.id` TEWS) dengan *cache* 5 menit melalui `GET /api/v1/live/bmkg`, lengkap dengan *fallback* otomatis `"Cache Luring"` saat tanpa internet, berdampingan dengan **Peta Jalan Nasional 38 PWM**.
-   - **Mode Simulasi DIY (`Satu Hari di MDMC DIY`):** Dunia simulasi deterministik (`seed = 2026`, jam virtual Senin, 7 Desember 2026, `05:30–22:00 WIB`, 17 *beat* + 20 reaksi berantai `W01`–`W20`) yang terisolasi penuh dari data *live*.
-2. **Satu Sumber Fakta & Determinisme Penuh**
-   - Seluruh angka pada antarmuka, narasi Tur 20 Bab, SITREP A–L & WA, Ringkasan Hari, serta ekspor DOCX/PDF ditarik dari `src/lib/world/facts.ts`.
-   - Sidik jejak SHA-256 (`GET /api/v1/world/fingerprint`) identik secara *byte* pada setiap putaran dengan `seed=2026` (`95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` pada 22:00 WIB).
-   - Seluruh direktori `src/lib/world/` dan `src/lib/engines/` bebas `new Date()`, `Date.now()`, dan `Math.random()` (ditegakkan otomatis oleh `npm run check:static`).
-3. **Tata Kelola Persyarikatan & 10 Aturan Domain Mutlak**
-   - Pemisahan tegas **Status Internal MDMC (usulan)** (Tingkat Siaga 4 warna RGB Perban BMKG No. 9/2022 & Kelas Respons C/B/A) vs. kolom terpisah **Status Resmi** BMKG/PVMBG/BNPB/BPBD.
-   - **Pustaka Aturan (`/aturan`):** 20 aturan bawaan dari 8 dokumen korpus (termasuk `PDB2019`, `ADART`, `QUPP2013`, `SK264`, `QORTOM`, `SE2013`, `PBMKG9`, `FIKIH`), seluruhnya lahir sebagai `USULAN`, diverifikasi `verifyCitation`, cek konflik tata urutan `SK PP 264/2012`, dan disahkan klik manusia oleh `pimpinan_pwm` atau `admin_pusat`.
-   - **Dua Jalur Komunikasi (`/jalur`):** Lembaga (MDMC) hanya menerbitkan **Koordinasi**; penerbitan **Instruksi** oleh MDMC ditolak backend **HTTP 422** (`"Lembaga tidak menerbitkan instruksi (SK PP 264/2012; Qaidah UPP Ps. 7)"`). Jalur instruksi mengalir berjenjang `PP → PWM → PDM → PCM → PRM` dengan eskalasi merah otomatis `>= 30 menit` dan **Lapor Naik (`ReportUp`)** hingga PP (termasuk *fallback* PWM `R-PDB-KAJICEPAT-ALT`).
-4. **Operasional Kebencanaan Ujung-ke-Ujung**
-   - Model bahaya konseptual Lahar Dingin Kali Gendol–Boyong (`mdis-lahar-0.1`, `probability_validated=false`) & Banjir Kali Opak–Oyo dengan `@turf/turf` (`/dampak`).
-   - Mesin Kebutuhan 7 Jenis Bencana → 10 Kompetensi Relawan, 4 SPM (3 standar Sphere 2018 berlabel `BERSUMBER`), Fasilitas, Panel `"Rumus"`, & kejujuran kapasitas `unknown` (`/kebutuhan`).
-   - Kelas Respons C/B/A anti-turun otomatis + Panel **What-If Kelas A** non-mutatif (`/kelas-respons`).
-   - **Quick Response Dispatch (`/qrd`)** memilih unit MDMC/RS PKU/AUM/Ortom terdekat `<= 5 detik` + **Mode Sinyal Putus** (naskah radio ORARI/RAPI).
-   - **Poskor/Posyan (`/posko`)** dengan lokasi AUM di luar zona bahaya, batas maks 2 kalurahan/Posyan, 3 syarat relawan `bertugas`, serta ekspor DOCX & PDF berwatermark `"DRAF · SIMULASI"`.
-   - **Asesmen I–X (`/asesmen`) & Laporan Lapangan Luring (`/field`)**, **SITREP A–L & WA (`<= 1.500` karakter) (`/sitrep`)**, **MEAL & Klarifikasi Hoaks (`/meal` + `FIKIH`)**, **Lazismu (`/lazismu`, rekening fiktif & tembusan Pusat)**, serta **Kesiapan Pilot 5 PDM DIY & 38 PWM Nasional (`/kesiapan-pilot`)**.
-5. **Tur Otomatis 20 Bab (`/tur`) — 100% Luring**
-   - Memutar seluruh cerita `"Satu Hari di MDMC DIY"` (`05:30–22:00 WIB`) lewat `Stage.tsx` (`<iframe>` *same-origin* + `postMessage`), `Spotlight`, `Constellation` 14 modul, jendela presenter terpisah `/tur/notes` (`BroadcastChannel`), mode **Ambil Alih**, serta Ringkasan Akhir Hari + PDF 2 halaman.
+> **Status:** Sesi 1–9 (`S-00`–`S-12`) + Fase R-UX + N12–N18 selesai. 233 tes unit (51 berkas) & 36 tes E2E lulus. Rincian per kartu ada di [`PROGRESS.md`](PROGRESS.md).
+>
+> Seluruh data simulasi (nama relawan, nomor HP, rekening Lazismu, populasi, model bahaya) **fiktif** dan berlabel `SIMULASI`. Tingkat Siaga & Kelas Respons MDMC adalah **status internal (usulan)**, bukan status resmi pemerintah.
 
 ---
 
-## Stack Teknologi (Windows-Friendly, 100% TypeScript)
+## Daftar Isi
+
+- [Mulai Cepat](#mulai-cepat)
+- [Ringkasan Kapabilitas](#ringkasan-kapabilitas)
+- [Stack Teknologi](#stack-teknologi)
+- [Menjalankan di Windows (PowerShell)](#menjalankan-di-windows-powershell)
+- [Daftar Skrip `npm`](#daftar-skrip-npm)
+- [Peta Rute Antarmuka](#peta-rute-antarmuka)
+- [API Utama](#api-utama)
+- [Konfigurasi Lingkungan](#konfigurasi-lingkungan)
+- [Deploy ke Vercel](#deploy-ke-vercel)
+- [Struktur Proyek](#struktur-proyek)
+- [Aturan Kontribusi](#aturan-kontribusi)
+- [Dokumentasi Pendukung](#dokumentasi-pendukung)
+
+---
+
+## Mulai Cepat
+
+```powershell
+npm.cmd install
+npm.cmd run db:reset
+npm.cmd run build
+npm.cmd run start
+```
+
+Buka `http://127.0.0.1:3000/` (beranda) atau `http://127.0.0.1:3000/tur` (Tur Otomatis 20 Bab). Tidak perlu berkas `.env` dan tidak perlu koneksi internet.
+
+---
+
+## Ringkasan Kapabilitas
+
+### 1. Arsitektur Hybrid Terisolasi (`Mode Pantau Live` ↔ `Mode Simulasi DIY`)
+- **Mode Pantau Live:** Agregator multi-sumber resmi (BMKG gempa TEWS + ShakeMap, BMKG Nowcast & cuaca, BNPB Geoportal, katalog 45 gunung api PVMBG, Darwin VAAC, USGS, ISPU kualitas udara, serta berita/OSINT yang disaring) dengan *cache* dan *fallback* otomatis `"Cache Luring"` saat tanpa internet, berdampingan dengan **Peta Jalan Nasional 38 PWM**.
+- **Mode Simulasi DIY (`Satu Hari di MDMC DIY`):** Dunia simulasi deterministik (`seed = 2026`, jam virtual Senin, 7 Desember 2026, `05:30–22:00 WIB`, 17 *beat* + 20 reaksi berantai `W01`–`W20`) yang terisolasi penuh dari data *live*.
+
+### 2. Satu Sumber Fakta & Determinisme Penuh
+- Seluruh angka pada antarmuka, narasi Tur 20 Bab, SITREP A–L & WA, Ringkasan Hari, serta ekspor DOCX/PDF ditarik dari `src/lib/world/facts.ts`.
+- Sidik jejak SHA-256 (`GET /api/v1/world/fingerprint`) identik secara *byte* pada setiap putaran dengan `seed=2026` (`95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` pada 22:00 WIB, 39 event).
+- Direktori `src/lib/world/` dan `src/lib/engines/` bebas `new Date()`, `Date.now()`, dan `Math.random()` (ditegakkan otomatis oleh `npm run check:static`).
+
+### 3. Tata Kelola Persyarikatan & 10 Aturan Domain Mutlak
+- Pemisahan tegas **Status Internal MDMC (usulan)** (Tingkat Siaga 4 warna RGB Perban BMKG No. 9/2022 & Kelas Respons C/B/A) vs. kolom terpisah **Status Resmi** BMKG/PVMBG/BNPB/BPBD.
+- **Pustaka Aturan (`/aturan`):** 20 aturan bawaan dari 8 dokumen korpus (`PDB2019`, `ADART`, `QUPP2013`, `SK264`, `QORTOM`, `SE2013`, `PBMKG9`, `FIKIH`), seluruhnya lahir sebagai `USULAN`, diverifikasi `verifyCitation`, dicek konflik tata urutan `SK PP 264/2012`, dan disahkan klik manusia oleh `pimpinan_pwm` atau `admin_pusat`.
+- **Dua Jalur Komunikasi (`/jalur`):** Lembaga (MDMC) hanya menerbitkan **Koordinasi**; penerbitan **Instruksi** oleh MDMC ditolak backend **HTTP 422** (`"Lembaga tidak menerbitkan instruksi (SK PP 264/2012; Qaidah UPP Ps. 7)"`). Jalur instruksi mengalir berjenjang `PP → PWM → PDM → PCM → PRM` dengan eskalasi merah otomatis `>= 30 menit` dan **Lapor Naik (`ReportUp`)** hingga PP.
+- Daftar lengkap 10 aturan ada di [`AGENTS.md`](AGENTS.md) §4.
+
+### 4. Operasional Kebencanaan Ujung-ke-Ujung
+- Model bahaya konseptual Lahar Dingin Kali Gendol–Boyong (`mdis-lahar-0.1`, `probability_validated=false`) & Banjir Kali Opak–Oyo dengan `@turf/turf`, plus pratinjau ShakeMap BMKG (`/dampak`).
+- Mesin Kebutuhan 7 Jenis Bencana → 10 Kompetensi Relawan, 4 SPM (3 standar Sphere 2018 berlabel `BERSUMBER`), Fasilitas, Panel `"Rumus"`, & kejujuran kapasitas `unknown` (`/kebutuhan`).
+- Kelas Respons C/B/A anti-turun otomatis + Panel **What-If Kelas A** non-mutatif (`/kelas-respons`).
+- **Quick Response Dispatch (`/qrd`)** memilih unit MDMC/RS PKU/AUM/Ortom terdekat `<= 5 detik` + **Mode Sinyal Putus** (naskah radio ORARI/RAPI).
+- **Poskor/Posyan (`/posko`)**, **Asesmen I–X (`/asesmen`)**, **Laporan Lapangan Luring (`/field`)**, **SITREP A–L & WA (`/sitrep`)**, **MEAL & Klarifikasi Hoaks (`/meal`)**, **Lazismu (`/lazismu`)**, dan **Kesiapan Pilot (`/kesiapan-pilot`)**, termasuk ekspor DOCX & PDF berwatermark `"DRAF · SIMULASI"`.
+
+### 5. Peta Radar & Intelijen Live (Fase R-UX, N12–N18)
+- **Matriks 12 Bencana Indonesia** & agregator **3 lapis kepercayaan** (resmi / terverifikasi / sinyal) dengan mesin siklus hidup kejadian.
+- **Filter Berita Anti-False Positive** dengan *cross-check* sumber tepercaya dan *auto-refresh* 60 detik.
+- **Satelit Hujan HD** (NASA IMERG & RainViewer), *clustering* nasional, pencarian lokal 100% luring + *flyTo*, filter periode `LIVE/6J/24J/7H/30H`, layer abu vulkanik Darwin VAAC, panel ISPU, dan cek jarak GPS.
+- **Penugasan Konfirmasi Lapangan (Ground Check)** ke relawan & fusi eskalasi BMKG × berita dampak nyata.
+- **Persistensi live** (`live_incidents` & `live_incident_timeline`) dan **Direktori Bencana** (`/kejadian`, `/gunung-api`, `/sumber-data`) dengan ekspor CSV.
+
+### 6. Tur Otomatis 20 Bab (`/tur`), 100% Luring
+- Memutar seluruh cerita `"Satu Hari di MDMC DIY"` (`05:30–22:00 WIB`) lewat `Stage.tsx` (`<iframe>` *same-origin* + `postMessage`), `Spotlight`, `Constellation` 14 modul, narasi suara otomatis (TTS `id-ID` + subtitle), jendela presenter terpisah `/tur/notes` (`BroadcastChannel`), mode **Ambil Alih**, serta Ringkasan Akhir Hari + PDF 2 halaman.
+- **Simulasi split-screen HP relawan ↔ sistem utama** di `/simulasi-relawan` (juga tampil di Bab 6).
+
+---
+
+## Stack Teknologi
+
+Windows-friendly, 100% TypeScript.
 
 | Lapisan | Teknologi |
 |---|---|
-| Framework & Bahasa | Next.js 15 App Router, React 19, TypeScript (`strict: true`) |
+| Framework & Bahasa | Next.js 15 App Router, React 19, TypeScript (`strict: true`), `zod` |
 | Tampilan & Grafik | Tailwind CSS v4, `lucide-react`, `recharts` |
-| Peta & Geospasial | `maplibre-gl`, `@turf/turf` (100% mampu luring) |
-| Basis Data & ORM | SQLite lokal via `@libsql/client` (`file:./data/mdis.db`) + `drizzle-orm` *(bebas kompilasi C++ / `better-sqlite3`)* |
+| Peta & Geospasial | `maplibre-gl` (tanpa API key), `@turf/turf` (100% mampu luring) |
+| Basis Data & ORM | SQLite lokal via `@libsql/client` (`file:./data/mdis.db`) + `drizzle-orm` *(tanpa kompilasi C++ / `better-sqlite3`)* |
 | Ekspor Dokumen | `docx` (DOCX) & `pdf-lib` (PDF berwatermark `"DRAF · SIMULASI"`) |
 | AI Asistif (Opsional) | `GEMINI_API_KEY` atau `OPENAI_API_KEY` (otomatis jatuh ke preset `"Mode Luring (Siap Pakai)"` bila kosong/luring) |
 | Pengujian & Otomasi | Vitest (unit/integrasi API), Playwright (E2E & Tur 20 Bab), `tsx`, `cross-env` |
 
 ---
 
-## Panduan Cepat Menjalankan di Windows (PowerShell)
+## Menjalankan di Windows (PowerShell)
 
-> **Catatan Windows PowerShell:** Apabila kebijakan eksekusi skrip PowerShell memblokir `npm.ps1`, gunakan biner standar **`npm.cmd`** (perintah di `package.json` tetap lintas-OS).
+**Prasyarat:** Node.js 20 LTS atau lebih baru (disarankan) dan npm. Tidak perlu Visual Studio Build Tools.
+
+> **Catatan PowerShell:** Apabila kebijakan eksekusi skrip memblokir `npm.ps1`, gunakan **`npm.cmd`** (perintah di `package.json` tetap lintas-OS).
 
 ### 1. Instalasi Dependensi & Penyiapan Database
 ```powershell
 npm.cmd install
 npm.cmd run db:reset
 ```
-Perintah `db:reset` akan membuat/mereset berkas SQLite lokal `data/mdis.db`, mendorong skema Drizzle, dan mengisi data awal secara idempoten (44 unit organisasi persyarikatan, 20 aset AUM DIY, 64 personil fiktif dari 360 nama `data/fiktif/nama.csv`, serta 20 aturan tata kelola `USULAN` dari `data/aturan/korpus-referensi.json`).
+`db:reset` membuat/mereset `data/mdis.db`, mendorong skema Drizzle, dan mengisi data awal secara idempoten (44 unit organisasi persyarikatan, 20 aset AUM DIY, 64 personil fiktif dari `data/fiktif/nama.csv`, serta 20 aturan tata kelola `USULAN` dari `data/aturan/korpus-referensi.json`).
 
-### 2. Mode Pengembangan (`dev`)
+### 2. Mode Pengembangan
 ```powershell
 npm.cmd run dev
 ```
-Buka `http://127.0.0.1:3000` di peramban.
+Buka `http://127.0.0.1:3000`.
 
 ### 3. Mode Produksi (Disarankan untuk Presentasi Luring)
 ```powershell
@@ -70,63 +120,144 @@ Lalu buka:
 - Tur Otomatis 20 Bab: `http://127.0.0.1:3000/tur`
 - Catatan Presenter (layar ke-2): `http://127.0.0.1:3000/tur/notes`
 
+### 4. Pengujian
+```powershell
+npm.cmd run verify
+```
+Untuk E2E pertama kali, pasang peramban Playwright: `npx.cmd playwright install chromium`.
+
 ---
 
 ## Daftar Skrip `npm`
 
 | Skrip | Fungsi |
 |---|---|
-| `npm.cmd run dev` | Menjalankan server pengembangan Next.js |
-| `npm.cmd run build` | Membangun bundel produksi Next.js (termasuk pemeriksaan tipe TS strict) |
-| `npm.cmd run start` | Menjalankan server produksi Next.js |
-| `npm.cmd run db:push` | Mendorong skema SQLite/Drizzle ke `data/mdis.db` |
-| `npm.cmd run db:seed` | Mengisi data awal secara idempoten |
-| `npm.cmd run db:reset` | Menghapus lalu membangun ulang `data/mdis.db` + seed bersih |
-| `npm.cmd run region:diy` | Menyusun paket wilayah GeoJSON DIY (`data/region/diy/`) |
-| `npm.cmd run check:static` | Memeriksa 0 pelanggaran determinisme (`world/` & `engines/`) dan larangan pustaka native C++ |
-| `npm.cmd run test:unit` | Menjalankan seluruh rangkaian tes unit & integrasi API (Vitest) |
-| `npm.cmd run test:e2e` | Menjalankan seluruh tes E2E Playwright (Tur 20 Bab, audit tombol mati, & anggaran performa) |
-| `npm.cmd run verify` | Gerbang verifikasi terpadu: `check:static` → `test:unit` → `build` → `test:e2e` (exit `0`) |
+| `dev` | Server pengembangan Next.js |
+| `build` | Bundel produksi Next.js (termasuk pemeriksaan tipe TS strict) |
+| `start` | Server produksi Next.js |
+| `db:push` | Mendorong skema SQLite/Drizzle ke `data/mdis.db` |
+| `db:seed` | Mengisi data awal secara idempoten |
+| `db:reset` | Menghapus lalu membangun ulang `data/mdis.db` + seed bersih |
+| `region:diy` | Menyusun paket wilayah GeoJSON DIY (`data/region/diy/`) |
+| `region:enrich` | Memperkaya batas wilayah DIY (provinsi/kabupaten/kalurahan) di `data/region/diy/` |
+| `check:static` | Memeriksa 0 pelanggaran determinisme (`world/` & `engines/`) dan larangan pustaka native C++ |
+| `test:unit` | Seluruh tes unit & integrasi API (Vitest) |
+| `test:e2e` | Seluruh tes E2E Playwright (Tur 20 Bab, audit tombol mati 21 rute, radar, direktori, & anggaran performa) |
+| `verify` | Gerbang verifikasi terpadu: `check:static` → `test:unit` → `build` → `test:e2e` (exit `0`) |
+
+Jalankan dengan `npm.cmd run <skrip>`.
 
 ---
 
-## Peta Rute Antarmuka Utama
+## Peta Rute Antarmuka
 
 | Rute | Modul / Kegunaan |
 |---|---|
-| `/` | Beranda Hybrid: Mode Pantau Live (BMKG TEWS + 38 PWM) & Mode Simulasi DIY (MapDIY + kontrol jam dunia) |
-| `/tur`, `/tur/[bab]`, `/tur/ringkasan` | Tur Otomatis 20 Bab (`05:30–22:00`), lompat bab deterministik, & Ringkasan Hari + PDF 2 halaman |
+| `/` | Beranda Hybrid: Peta Radar Live (12 bencana, 3 lapis kepercayaan, satelit hujan, VAAC, ISPU) & Mode Simulasi DIY (kontrol jam dunia) |
+| `/tur`, `/tur/[bab]`, `/tur/ringkasan` | Tur Otomatis 20 Bab, lompat bab deterministik, & Ringkasan Hari + PDF 2 halaman |
 | `/tur/notes` | Jendela Catatan Presenter & Q&A Pimpinan (sinkron 2 arah via `BroadcastChannel`) |
+| `/simulasi-relawan` | Split-screen HP relawan lapangan ↔ sistem utama MDIS |
+| `/kejadian` | Direktori Kejadian Bencana: KPI, filter 38 provinsi/12 bahaya/tier, paginasi, ekspor CSV |
+| `/kejadian/[id]` | Detail & kronologi kejadian live (linimasa persisten + penugasan Ground Check) |
+| `/gunung-api` | Direktori gunung api PVMBG & buletin abu vulkanik Darwin VAAC |
+| `/sumber-data` | Kesehatan & katalog sumber data live |
 | `/siaga` | Tingkat Siaga MDMC (4 RGB BMKG) terpisah dari Status Resmi + Panel `"Mengapa?"` |
 | `/aturan` | Pustaka Aturan (`USULAN` → `DISAHKAN`), `verifyCitation`, cek `KONFLIK` SK264, & ekstraksi luring |
 | `/jalur` | Dua Jalur Komunikasi (Koordinasi MDMC vs. Instruksi Pimpinan) + Eskalasi `>= 30 mnt` + Lapor Naik |
 | `/field` | Laporan Lapangan Relawan (simpan luring `localStorage` + antrean sinkronisasi + verifikasi berjenjang) |
-| `/asesmen` | Formulir Kaji Cepat / Asesmen Lengkap Bagian I–X (termasuk Bag. VIII AUM & logika bersyarat) |
-| `/dampak` | Model Bahaya Konseptual Lahar & Banjir + Estimasi Dampak Kalurahan (rentang `±20%`) |
-| `/kebutuhan` | Mesin Kebutuhan 7 Jenis Bencana (3 Tab: 10 Kompetensi, 4 SPM, Fasilitas + Panel Rumus + penanda `unknown`) |
+| `/asesmen` | Formulir Kaji Cepat / Asesmen Lengkap Bagian I–X |
+| `/dampak` | Model Bahaya Konseptual Lahar & Banjir + Estimasi Dampak Kalurahan (rentang `±20%`) + ShakeMap |
+| `/kebutuhan` | Mesin Kebutuhan 7 Jenis Bencana (10 Kompetensi, 4 SPM, Fasilitas + Panel Rumus + penanda `unknown`) |
 | `/kelas-respons` | Evaluasi Kelas Respons C/B/A + Tabel Kriteria + Sandbox **What-If Kelas A** (non-mutatif) |
-| `/qrd` | Quick Response Dispatch (`<= 5 detik`) + Panel `"Mengapa unit ini?"` + Mode Sinyal Putus (naskah radio) |
+| `/qrd` | Quick Response Dispatch (`<= 5 detik`) + Panel `"Mengapa unit ini?"` + Mode Sinyal Putus |
 | `/posko` | Poskorwil/Poskorda/Posyan (maks 2 kalurahan), 3 syarat relawan `bertugas`, & ekspor DOCX/PDF |
 | `/lazismu` | Penghimpunan Rekening Fiktif, Distribusi Posyan, Laporan Publik Harian, & Tembusan Pusat |
-| `/meal` | Panel Klarifikasi Hoaks (Data-Informasi) & Akuntabilitas MEAL (kelompok rentan + kutipan `FIKIH`) |
-| `/sitrep` | SITREP Harian Lengkap A–L + Versi WA (`<= 1.500` karakter) + Ekspor DOCX/PDF |
+| `/meal` | Klarifikasi Hoaks & Akuntabilitas MEAL (kelompok rentan + kutipan `FIKIH`) |
+| `/sitrep` | SITREP Harian A–L + Versi WA (`<= 1.500` karakter) + Ekspor DOCX/PDF |
 | `/kesiapan-pilot` | Skor Kesiapan Data 5 PDM DIY, 3 Kebutuhan Pilot, Transparansi Keterbatasan, & Peta 38 PWM |
 
 ---
 
-## Konfigurasi Lingkungan (Opsional)
+## API Utama
 
-Aplikasi berjalan penuh tanpa berkas `.env`. Variabel lingkungan berikut bersifat opsional:
+Semua *endpoint* berada di bawah `/api/v1/` (Route Handlers di `src/app/api/v1/`).
 
-- `MDIS_DB_URL`: Menimpa lokasi basis data SQLite (bawaan: `file:./data/mdis.db`; tes Vitest memakai `:memory:`).
-- `GEMINI_API_KEY` atau `OPENAI_API_KEY`: Mengaktifkan ekstraksi usulan aturan berbasis LLM di `/aturan` (bila kosong atau luring, otomatis menggunakan preset terverifikasi berlabel `"Mode Luring (Siap Pakai)"`).
+| Kelompok | Endpoint |
+|---|---|
+| Kesehatan | `GET health` |
+| Live | `live/bmkg`, `live/incidents`, `live/incidents/[id]`, `live/radar`, `live/weather`, `live/air-quality`, `live/volcanoes`, `live/sources`, `live/osint`, `live/verify` |
+| Dunia Simulasi | `world/state`, `world/advance`, `world/reset`, `world/fingerprint`, `world/audit`, `sim/incidents` |
+| Tata Kelola | `rules`, `rules/extract`, `rules/[id]/ratify`, `lanes/koordinasi`, `lanes/instruksi`, `lanes/report-up`, `lanes/escalations/check` |
+| Operasional | `siaga`, `kelas-respons`, `impact`, `needs`, `qrd`, `qrd/dispatch`, `posko`, `asesmen`, `field`, `sitrep`, `meal`, `lazismu`, `pilot-readiness`, `verification-assignments` |
+| Tur & Dokumen | `tour/facts/[bab]`, `tour/notes`, `tour/summary`, `docs/export` |
+
+---
+
+## Konfigurasi Lingkungan
+
+Aplikasi berjalan penuh **tanpa** berkas `.env`. Semua variabel berikut opsional:
+
+| Variabel | Kegunaan |
+|---|---|
+| `MDIS_DB_URL` | Menimpa lokasi basis data (bawaan: `file:./data/mdis.db`; tes Vitest memakai `:memory:`). Bisa diarahkan ke basis data libSQL/Turso jarak jauh. |
+| `MDIS_DB_AUTH_TOKEN` | Token autentikasi untuk basis data libSQL jarak jauh. |
+| `GEMINI_API_KEY` / `OPENAI_API_KEY` | Mengaktifkan ekstraksi usulan aturan berbasis LLM di `/aturan`; `GEMINI_API_KEY` juga dipakai mesin filter berita. Bila kosong/luring, otomatis memakai preset `"Mode Luring (Siap Pakai)"`. |
+
+---
+
+## Deploy ke Vercel
+
+Proyek siap di-*deploy* ke Vercel tanpa konfigurasi tambahan:
+
+- Saat `VERCEL` terdeteksi dan `MDIS_DB_URL` tidak diisi, basis data SQLite dibuat di direktori sementara (`os.tmpdir()/mdis.db`) dan **di-seed otomatis saat *cold start***. Data ini **tidak persisten** antar-instance.
+- Untuk data persisten, isi `MDIS_DB_URL` (mis. `libsql://...`) dan `MDIS_DB_AUTH_TOKEN`.
+- Berkas data yang dibutuhkan API (`data/region/diy`, `data/fiktif`, `data/aturan`, `docs/NASKAH-PRESENTER.md`) sudah disertakan lewat `outputFileTracingIncludes` di `next.config.ts`.
+
+---
+
+## Struktur Proyek
+
+```
+MDMC/
+├── data/            # SQLite lokal, GeoJSON wilayah DIY, nama fiktif, korpus aturan
+├── docs/            # Manual pengguna, keterbatasan, naskah presenter, penyimpangan
+├── scripts/         # Otomasi lintas-OS (db, region, check-static, verify) via tsx
+├── src/
+│   ├── app/         # Rute halaman & API (Next.js App Router)
+│   ├── components/  # Komponen UI (peta radar, tur, direktori, modul)
+│   ├── db/          # Skema Drizzle, koneksi libSQL, seed
+│   └── lib/
+│       ├── world/   # Dunia simulasi deterministik + facts.ts (sumber fakta tunggal)
+│       ├── engines/ # Mesin domain (siaga, kelas respons, kebutuhan, aturan, QRD, ...)
+│       ├── live/    # Sumber data live, agregator, filter berita, persistensi
+│       ├── tour/    # Mesin Tur 20 Bab
+│       └── ...      # auth, map, radar, region, constants, types
+├── tests/           # Vitest (unit/) & Playwright (e2e)
+├── AGENTS.md        # Konstitusi agen & 10 aturan domain mutlak
+├── MASTER-PROMPT.md # Spesifikasi desain lengkap & kartu kerja S-00–S-12
+└── PROGRESS.md      # Pelacak estafet antar-sesi
+```
+
+---
+
+## Aturan Kontribusi
+
+Sebelum mengubah kode, baca [`AGENTS.md`](AGENTS.md). Ringkasnya:
+
+- **TDD wajib** untuk mesin domain, dunia simulasi, dan API; jangan pakai `.skip`/`.only`.
+- Jangan klaim selesai sebelum `npm.cmd run verify` keluar dengan exit `0`.
+- Jangan pakai `new Date()`, `Date.now()`, atau `Math.random()` di `src/lib/world/` & `src/lib/engines/` (gunakan `worldNow(db)` dan `createStream(seed, name)`).
+- Jangan pasang pustaka native (`better-sqlite3`, `sqlite3`, dsb.); otomasi lewat skrip `tsx`, bukan perintah shell Unix.
+- Gunakan `path.join()`/`path.resolve()` untuk path berkas.
+- Catat penyimpangan dari spesifikasi di [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md).
 
 ---
 
 ## Dokumentasi Pendukung
 
-- **[Panduan Pengguna & Presenter (`docs/USER_MANUAL.md`)](docs/USER_MANUAL.md)** — Langkah operasional setiap modul, 16 peran RBAC, kontrol Tur 20 Bab, pintasan keyboard, dan tips presentasi 2 layar luring.
-- **[Transparansi Keterbatasan (`docs/LIMITATIONS.md`)](docs/LIMITATIONS.md)** — Batasan model bahaya konseptual, data simulasi, tata kelola demo, infrastruktur SQLite vs. produksi nasional, serta 3 kebutuhan Pilot DIY.
-- **[Naskah Presenter 20 Bab (`docs/NASKAH-PRESENTER.md`)](docs/NASKAH-PRESENTER.md)** — Naskah bicara bab demi bab dan daftar Q&A untuk Pimpinan MDMC PP.
-- **[Catatan Penyimpangan Teknis (`docs/DEVIATIONS.md`)](docs/DEVIATIONS.md)** — Log penyesuaian teknis implementasi lintas sesi.
-- **[Pelacak Estafet (`PROGRESS.md`)](PROGRESS.md)** — Ringkasan progres dan metrik verifikasi `S-00` s.d. `S-12`.
+- **[Panduan Pengguna & Presenter](docs/USER_MANUAL.md)**: langkah operasional setiap modul, 16 peran RBAC, kontrol Tur 20 Bab, pintasan keyboard, dan tips presentasi 2 layar luring.
+- **[Transparansi Keterbatasan](docs/LIMITATIONS.md)**: batasan model bahaya konseptual, data simulasi, tata kelola demo, infrastruktur SQLite vs. produksi nasional, serta 3 kebutuhan Pilot DIY.
+- **[Naskah Presenter 20 Bab](docs/NASKAH-PRESENTER.md)**: naskah bicara bab demi bab dan daftar Q&A untuk Pimpinan MDMC PP.
+- **[Catatan Penyimpangan Teknis](docs/DEVIATIONS.md)**: log penyesuaian teknis implementasi lintas sesi.
+- **[Audit Perbandingan Disaster Radar vs. MDIS](docs/AUDIT-PERBANDINGAN-DISASTER-RADAR-VS-MDIS.pdf)**: dasar Fase N18.
+- **[Pelacak Estafet](PROGRESS.md)**: progres dan metrik verifikasi seluruh sesi & fase.

@@ -15,6 +15,10 @@ import type { DiyRegionPack } from "@/lib/region/diy";
 import type { AumAssetRow } from "@/db/schema";
 import { MapLegend } from "@/components/map/MapLegend";
 import { MAP_BOUNDARY_AND_ASSET_STYLE } from "@/lib/map/legend-config";
+import {
+  attachMapTileErrorFallback,
+  getKeylessMapStyle,
+} from "@/lib/map/basemapStyles";
 
 interface RegionApiResponse {
   ok: boolean;
@@ -169,6 +173,7 @@ export function MapDIY({
     }
 
     let map: maplibregl.Map | null = null;
+    let detachErrorFallback: (() => void) | null = null;
     try {
       map = new maplibregl.Map({
         container: containerRef.current,
@@ -177,8 +182,9 @@ export function MapDIY({
         minZoom: 8,
         maxZoom: 14,
         attributionControl: false,
-        style: {
-          version: 8,
+        style: getKeylessMapStyle("offline", {
+          backgroundLayerId: "bg-land",
+          backgroundColor: "#e2e8f0",
           sources: {
             "diy-kab": { type: "geojson", data: kabGeoJson },
             "diy-kal": { type: "geojson", data: kalGeoJson },
@@ -187,11 +193,6 @@ export function MapDIY({
             "diy-aum": { type: "geojson", data: aumGeoJson },
           },
           layers: [
-            {
-              id: "bg-land",
-              type: "background",
-              paint: { "background-color": "#e2e8f0" },
-            },
             {
               id: "kab-fill",
               type: "fill",
@@ -347,7 +348,7 @@ export function MapDIY({
               },
             },
           ],
-        },
+        }),
       });
 
       map.addControl(new maplibregl.NavigationControl(), "top-right");
@@ -410,10 +411,17 @@ export function MapDIY({
         });
       });
 
-      map.on("error", () => {
-        setMapError(
-          "Ringkasan spasial DIY luring aktif (mode tanpa percepatan WebGL)."
-        );
+      detachErrorFallback = attachMapTileErrorFallback(map, {
+        onFallbackToOffline: () => {
+          setMapError(
+            "Ringkasan spasial DIY luring aktif (cadangan otomatis luring)."
+          );
+        },
+        onNonBasemapError: () => {
+          setMapError(
+            "Ringkasan spasial DIY luring aktif (mode tanpa percepatan WebGL)."
+          );
+        },
       });
 
       mapRef.current = map;
@@ -425,6 +433,7 @@ export function MapDIY({
     }
 
     return () => {
+      detachErrorFallback?.();
       if (map) {
         map.remove();
       }

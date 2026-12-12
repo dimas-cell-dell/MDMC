@@ -2,8 +2,10 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   ClipboardCheck,
@@ -13,12 +15,19 @@ import {
   Send,
   ShieldCheck,
   UploadCloud,
+  UserCheck,
   Wifi,
   WifiOff,
 } from "lucide-react";
 import { useMdis } from "@/components/shell/MdisProvider";
 import { useAppMode } from "@/contexts/AppModeContext";
 import type { FieldReportDto } from "@/lib/engines/assessment";
+import {
+  ALL_12_HAZARD_OPTIONS,
+  GROUND_CHECK_CHECKLIST_LABELS,
+  resolveFieldFormPrefillFromAssignment,
+  type GroundCheckAssignmentClientDto,
+} from "@/lib/radar/groundCheckHelpers";
 
 const DRAFT_KEY = "mdis_field_report_draft_v1";
 const QUEUE_KEY = "mdis_field_report_offline_queue_v1";
@@ -37,7 +46,19 @@ interface FieldDraftForm {
 interface QueuedFieldReport extends FieldDraftForm {
   clientTempId: string;
   queuedAt: string;
+  assignmentId?: string;
+  confirmationStatus?: "CONFIRMED_DISASTER" | "CONFIRMED_SAFE";
+  confirmedAffected?: number;
+  confirmedDisplaced?: number;
 }
+
+const DIY_KABUPATEN_OPTIONS = [
+  "Sleman",
+  "Bantul",
+  "Kota Yogyakarta",
+  "Kulon Progo",
+  "Gunungkidul",
+] as const;
 
 const DEFAULT_FORM: FieldDraftForm = {
   kalurahan: "Glagaharjo",
@@ -62,6 +83,9 @@ interface FieldApiPayload {
 export function FieldReportPanel() {
   const { activeRole, apiFetch } = useMdis();
   const { mode: appMode } = useAppMode();
+  const searchParams = useSearchParams();
+  const assignmentIdParam = searchParams.get("assignmentId")?.trim() || null;
+
   const [data, setData] = useState<FieldApiPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<FieldDraftForm>(DEFAULT_FORM);
@@ -75,6 +99,17 @@ export function FieldReportPanel() {
     type: "ok" | "error" | "warn";
     message: string;
   } | null>(null);
+
+  // Integrasi Tiket Penugasan Konfirmasi Lapangan (?assignmentId=... · Fase N17-3)
+  const [linkedAssignment, setLinkedAssignment] =
+    useState<GroundCheckAssignmentClientDto | null>(null);
+  const [assignmentLoading, setAssignmentLoading] = useState(false);
+  const [assignmentError, setAssignmentError] = useState<string | null>(null);
+  const [confirmationStatus, setConfirmationStatus] = useState<
+    "CONFIRMED_DISASTER" | "CONFIRMED_SAFE"
+  >("CONFIRMED_DISASTER");
+  const [confirmedAffectedInput, setConfirmedAffectedInput] = useState<string>("");
+  const [confirmedDisplacedInput, setConfirmedDisplacedInput] = useState<string>("");
 
   const isOfflineMode = simulateOffline || !browserOnline;
 
@@ -93,13 +128,15 @@ export function FieldReportPanel() {
     }
   }, []);
 
-  // Muat draf & antrean luring dari localStorage
+  // Muat draf & antrean luring dari localStorage (lewati timpa draf jika ?assignmentId aktif)
   useEffect(() => {
     try {
-      const savedDraft = window.localStorage.getItem(DRAFT_KEY);
-      if (savedDraft) {
-        const parsed = JSON.parse(savedDraft) as Partial<FieldDraftForm>;
-        setForm((prev) => ({ ...prev, ...parsed }));
+      if (!assignmentIdParam) {
+        const savedDraft = window.localStorage.getItem(DRAFT_KEY);
+        if (savedDraft) {
+          const parsed = JSON.parse(savedDraft) as Partial<FieldDraftForm>;
+          setForm((prev) => ({ ...prev, ...parsed }));
+        }
       }
       const savedQueue = window.localStorage.getItem(QUEUE_KEY);
       if (savedQueue) {
@@ -111,7 +148,81 @@ export function FieldReportPanel() {
     }
     setBrowserOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
     void loadSnapshot();
-  }, [loadSnapshot]);
+  }, [assignmentIdParam, loadSnapshot]);
+
+  // Muat detail tiket Ground Check jika dibuka lewat /field?assignmentId=...
+  useEffect(() => {
+    if (!assignmentIdParam) {
+      setLinkedAssignment(null);
+      setAssignmentError(null);
+      setAssignmentLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setAssignmentLoading(true);
+    setAssignmentError(null);
+
+    fetch(
+      `/api/v1/verification-assignments/${encodeURIComponent(assignmentIdParam)}`,
+      { cache: "no-store" }
+    )
+      .then(async (res) => {
+        const body = (await res.json()) as {
+          ok?: boolean;
+          error?: string;
+          assignment?: GroundCheckAssignmentClientDto;
+        };
+        if (cancelled) return;
+        if (res.ok && body.ok && body.assignment) {
+          setLinkedAssignment(body.assignment);
+          const prefill = resolveFieldFormPrefillFromAssignment(body.assignment);
+          setForm((prev) => ({
+            ...prev,
+            kabupaten: prefill.kabupaten,
+            kapanewon: prefill.kapanewon,
+            kalurahan: prefill.kalurahan,
+            hazardType: prefill.hazardType,
+            reporterName: prefill.reporterName,
+            reporterUnit: prefill.reporterUnit,
+            severity:
+              body.assignment?.status === "CONFIRMED_SAFE" ? "rendah" : "tinggi",
+          }));
+          if (body.assignment.status === "CONFIRMED_SAFE") {
+            setConfirmationStatus("CONFIRMED_SAFE");
+          } else {
+            setConfirmationStatus("CONFIRMED_DISASTER");
+          }
+          if (typeof body.assignment.confirmedAffected === "number") {
+            setConfirmedAffectedInput(String(body.assignment.confirmedAffected));
+          }
+          if (typeof body.assignment.confirmedDisplaced === "number") {
+            setConfirmedDisplacedInput(String(body.assignment.confirmedDisplaced));
+          }
+        } else {
+          setLinkedAssignment(null);
+          setAssignmentError(
+            body.error ??
+              `Tiket penugasan '${assignmentIdParam}' tidak ditemukan.`
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLinkedAssignment(null);
+          setAssignmentError(
+            "Gagal memuat detail tiket penugasan konfirmasi lapangan."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAssignmentLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [assignmentIdParam]);
 
   // Simpan otomatis draf ke localStorage
   useEffect(() => {
@@ -143,7 +254,10 @@ export function FieldReportPanel() {
         const res = await apiFetch("/api/v1/field", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...item, mode: appMode }),
+          body: JSON.stringify({
+            ...item,
+            mode: item.assignmentId ? "live" : appMode,
+          }),
         });
         if (res.ok) {
           syncedCount += 1;
@@ -208,10 +322,38 @@ export function FieldReportPanel() {
     }
 
     const tempId = `fld_offline_${Date.now()}_${form.kalurahan.toLowerCase()}`;
+    const parsedAff =
+      confirmedAffectedInput.trim() !== ""
+        ? Number(confirmedAffectedInput)
+        : undefined;
+    const parsedDisp =
+      confirmedDisplacedInput.trim() !== ""
+        ? Number(confirmedDisplacedInput)
+        : undefined;
+
+    const assignmentExtras = linkedAssignment
+      ? {
+          assignmentId: linkedAssignment.id,
+          confirmationStatus,
+          confirmedAffected:
+            confirmationStatus === "CONFIRMED_DISASTER" &&
+            parsedAff !== undefined &&
+            Number.isFinite(parsedAff)
+              ? Math.max(0, Math.round(parsedAff))
+              : undefined,
+          confirmedDisplaced:
+            confirmationStatus === "CONFIRMED_DISASTER" &&
+            parsedDisp !== undefined &&
+            Number.isFinite(parsedDisp)
+              ? Math.max(0, Math.round(parsedDisp))
+              : undefined,
+        }
+      : {};
 
     if (isOfflineMode) {
       const nextItem: QueuedFieldReport = {
         ...form,
+        ...assignmentExtras,
         clientTempId: tempId,
         queuedAt: data?.hhmm ? `${data.hhmm} WIB` : "Luring",
       };
@@ -230,12 +372,18 @@ export function FieldReportPanel() {
       const res = await apiFetch("/api/v1/field", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...form, clientTempId: tempId, mode: appMode }),
+        body: JSON.stringify({
+          ...form,
+          ...assignmentExtras,
+          clientTempId: tempId,
+          mode: linkedAssignment ? "live" : appMode,
+        }),
       });
       const body = (await res.json()) as {
         ok: boolean;
         error?: string;
         report?: FieldReportDto;
+        linkedAssignment?: GroundCheckAssignmentClientDto | null;
       };
       if (!res.ok || !body.ok) {
         setFeedback({
@@ -245,16 +393,21 @@ export function FieldReportPanel() {
         return;
       }
 
+      if (body.linkedAssignment) {
+        setLinkedAssignment(body.linkedAssignment);
+      }
       setForm({ ...form, summary: "" });
       setFeedback({
         type: "ok",
-        message:
-          "Laporan lapangan terkirim (status: menunggu verifikasi Koordinator Lapangan/Operator MDMC).",
+        message: body.linkedAssignment
+          ? `Laporan lapangan terkirim dan tiket Ground Check ${body.linkedAssignment.id} otomatis diperbarui ke status "${body.linkedAssignment.status === "CONFIRMED_SAFE" ? "Terkonfirmasi Aman (Pantau Cuaca)" : "Bencana Terkonfirmasi"}".`
+          : "Laporan lapangan terkirim (status: menunggu verifikasi Koordinator Lapangan/Operator MDMC).",
       });
       await loadSnapshot();
     } catch {
       const nextItem: QueuedFieldReport = {
         ...form,
+        ...assignmentExtras,
         clientTempId: tempId,
         queuedAt: data?.hhmm ? `${data.hhmm} WIB` : "Luring",
       };
@@ -357,6 +510,88 @@ export function FieldReportPanel() {
         </div>
       </section>
 
+      {/* Banner Tiket Penugasan Konfirmasi Lapangan (?assignmentId=... · Fase N17-3) */}
+      {assignmentIdParam && (
+        <section
+          data-testid="field-assignment-banner"
+          className="rounded-xl border-2 border-sky-400 bg-sky-50 p-4 space-y-2.5 shadow-xs"
+        >
+          {assignmentLoading ? (
+            <div className="text-xs font-semibold text-sky-900">
+              Memuat detail tiket penugasan konfirmasi lapangan ({assignmentIdParam})...
+            </div>
+          ) : linkedAssignment ? (
+            <>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded bg-sky-700 px-2 py-0.5 text-[10px] font-bold text-white uppercase">
+                      <UserCheck className="h-3 w-3" aria-hidden="true" />
+                      Tiket Ground Check · {linkedAssignment.id}
+                    </span>
+                    <span
+                      data-testid="field-assignment-status-badge"
+                      className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                        linkedAssignment.status === "CONFIRMED_DISASTER"
+                          ? "bg-rose-600 text-white"
+                          : linkedAssignment.status === "CONFIRMED_SAFE"
+                            ? "bg-emerald-600 text-white"
+                            : "bg-amber-300 text-slate-950"
+                      }`}
+                    >
+                      {linkedAssignment.status}
+                    </span>
+                  </div>
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    {linkedAssignment.incidentTitle}
+                  </h2>
+                  <p className="text-xs text-slate-700">
+                    Wilayah: <strong>{linkedAssignment.regionName}</strong> · Unit:{" "}
+                    <strong>{linkedAssignment.assignedUnit}</strong> · Batas lapor:{" "}
+                    <strong>{linkedAssignment.deadlineMinutes} menit</strong>
+                  </p>
+                </div>
+
+                <Link
+                  href="/?mode=live"
+                  className="inline-flex items-center gap-1 rounded-md border border-sky-400 bg-white px-2.5 py-1 text-xs font-bold text-sky-950 hover:bg-sky-100"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Kembali ke Peta Radar Live
+                </Link>
+              </div>
+
+              <div className="rounded-lg border border-sky-200 bg-white p-2.5 text-[11px] text-slate-700 space-y-1">
+                <div className="font-bold text-slate-900">
+                  Checklist Verifikasi Lapangan (otomatis tertaut saat laporan dikirim):
+                </div>
+                <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                  {linkedAssignment.checklist.map((key) => (
+                    <li key={key} className="flex items-start gap-1.5">
+                      <ClipboardCheck
+                        className="h-3.5 w-3.5 shrink-0 mt-0.5 text-sky-700"
+                        aria-hidden="true"
+                      />
+                      <span>{GROUND_CHECK_CHECKLIST_LABELS[key] ?? key}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-rose-900">
+              <span>{assignmentError ?? "Tiket penugasan tidak ditemukan."}</span>
+              <Link
+                href="/?mode=live"
+                className="font-bold text-sky-900 hover:underline"
+              >
+                Kembali ke Beranda
+              </Link>
+            </div>
+          )}
+        </section>
+      )}
+
       {feedback && (
         <div
           role="status"
@@ -450,11 +685,17 @@ export function FieldReportPanel() {
                   onChange={(e) => setForm({ ...form, kabupaten: e.target.value })}
                   className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-slate-900"
                 >
-                  <option value="Sleman">Sleman</option>
-                  <option value="Bantul">Bantul</option>
-                  <option value="Kota Yogyakarta">Kota Yogyakarta</option>
-                  <option value="Kulon Progo">Kulon Progo</option>
-                  <option value="Gunungkidul">Gunungkidul</option>
+                  {!(DIY_KABUPATEN_OPTIONS as readonly string[]).includes(
+                    form.kabupaten
+                  ) &&
+                    form.kabupaten.trim().length > 0 && (
+                      <option value={form.kabupaten}>{form.kabupaten}</option>
+                    )}
+                  {DIY_KABUPATEN_OPTIONS.map((kab) => (
+                    <option key={kab} value={kab}>
+                      {kab}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -495,13 +736,11 @@ export function FieldReportPanel() {
                   onChange={(e) => setForm({ ...form, hazardType: e.target.value })}
                   className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-slate-900"
                 >
-                  <option value="lahar_dingin">Lahar Dingin</option>
-                  <option value="banjir">Banjir</option>
-                  <option value="longsor">Tanah Longsor</option>
-                  <option value="gempa">Gempa Bumi</option>
-                  <option value="erupsi">Erupsi Gunungapi</option>
-                  <option value="cuaca_ekstrem">Cuaca Ekstrem</option>
-                  <option value="kekeringan">Kekeringan</option>
+                  {ALL_12_HAZARD_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -540,6 +779,78 @@ export function FieldReportPanel() {
                 </select>
               </div>
             </div>
+
+            {linkedAssignment && (
+              <div className="rounded-lg border border-sky-300 bg-sky-50/70 p-3 space-y-2.5">
+                <div>
+                  <label
+                    htmlFor="fld-confirm-status"
+                    className="block font-bold text-sky-950 mb-1"
+                  >
+                    Hasil Konfirmasi Lapangan (untuk Tiket {linkedAssignment.id})
+                  </label>
+                  <select
+                    id="fld-confirm-status"
+                    data-testid="field-assignment-confirmation-select"
+                    value={confirmationStatus}
+                    onChange={(e) =>
+                      setConfirmationStatus(
+                        e.target.value as "CONFIRMED_DISASTER" | "CONFIRMED_SAFE"
+                      )
+                    }
+                    className="w-full rounded-md border border-sky-300 bg-white px-2.5 py-1.5 text-slate-900 font-semibold"
+                  >
+                    <option value="CONFIRMED_DISASTER">
+                      Terkonfirmasi Bencana Nyata (Buka Pengerahan QRD)
+                    </option>
+                    <option value="CONFIRMED_SAFE">
+                      Terkonfirmasi Aman (Pantau Cuaca — Tanpa Korban/Kerusakan)
+                    </option>
+                  </select>
+                </div>
+
+                {confirmationStatus === "CONFIRMED_DISASTER" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label
+                        htmlFor="fld-conf-aff"
+                        className="block text-[11px] font-semibold text-slate-700 mb-1"
+                      >
+                        Jiwa Terdampak (Estimasi Lapangan)
+                      </label>
+                      <input
+                        id="fld-conf-aff"
+                        data-testid="field-assignment-affected-input"
+                        type="number"
+                        min={0}
+                        placeholder="Opsional"
+                        value={confirmedAffectedInput}
+                        onChange={(e) => setConfirmedAffectedInput(e.target.value)}
+                        className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="fld-conf-disp"
+                        className="block text-[11px] font-semibold text-slate-700 mb-1"
+                      >
+                        Pengungsi (Jiwa)
+                      </label>
+                      <input
+                        id="fld-conf-disp"
+                        data-testid="field-assignment-displaced-input"
+                        type="number"
+                        min={0}
+                        placeholder="Opsional"
+                        value={confirmedDisplacedInput}
+                        onChange={(e) => setConfirmedDisplacedInput(e.target.value)}
+                        className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-slate-900"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div>
               <label htmlFor="fld-sum" className="block font-semibold text-slate-700 mb-1">

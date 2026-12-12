@@ -19,6 +19,7 @@ import type {
   TourStageStep,
 } from "@/lib/tour/chapters";
 import { Spotlight } from "./Spotlight";
+import { shouldShowStageCurtain } from "@/lib/tour/volunteerFlow";
 
 export interface StageStepSettledInfo {
   ok: boolean;
@@ -33,6 +34,10 @@ export interface StageProps {
   takeover: boolean;
   onToggleTakeover: () => void;
   onStepSettled: (info: StageStepSettledInfo) => void;
+  chapterNumber?: number;
+  chapterTitle?: string;
+  chapterTime?: string;
+  nextStepRoute?: string | null;
 }
 
 function buildStageIframeUrl(step: TourStageStep, stepKey: string): string {
@@ -50,6 +55,10 @@ export function Stage({
   takeover,
   onToggleTakeover,
   onStepSettled,
+  chapterNumber,
+  chapterTitle,
+  chapterTime,
+  nextStepRoute = null,
 }: StageProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const settledKeyRef = useRef<string | null>(null);
@@ -59,10 +68,16 @@ export function Stage({
   >(new Map());
 
   const [readyStepKey, setReadyStepKey] = useState<string | null>(null);
+  const [curtainTimedOutKey, setCurtainTimedOutKey] = useState<string | null>(
+    null
+  );
   const [spotlightRect, setSpotlightRect] = useState<SpotlightRect | null>(null);
   const [statusLabel, setStatusLabel] = useState<string>("Memuat layar MDIS...");
 
   const stageReady = readyStepKey === stepKey;
+  const curtainTimedOut = curtainTimedOutKey === stepKey;
+  const curtainVisible = shouldShowStageCurtain(stageReady, curtainTimedOut);
+
   const iframeSrc = useMemo(
     () => buildStageIframeUrl(step, stepKey),
     [step, stepKey]
@@ -70,14 +85,38 @@ export function Stage({
 
   const roleInfo = ROLE_MAP[step.roleId];
 
-  // Reset saat stepKey berubah
+  // Reset saat stepKey berubah + fallback timeout tirai 900ms agar transisi selalu mulus tanpa macet
   useEffect(() => {
     settledKeyRef.current = null;
     runningKeyRef.current = null;
     pendingResolversRef.current.clear();
     setSpotlightRect(null);
     setStatusLabel("Memuat layar MDIS...");
+
+    const fallbackTimer = window.setTimeout(() => {
+      setCurtainTimedOutKey(stepKey);
+    }, 900);
+
+    return () => {
+      window.clearTimeout(fallbackTimer);
+    };
   }, [stepKey]);
+
+  // Preloading ringan rute bab berikutnya begitu bab saat ini siap (N16-3)
+  useEffect(() => {
+    if (!stageReady || !nextStepRoute || typeof document === "undefined") return;
+    const [basePath] = nextStepRoute.split("?");
+    const href = basePath || "/";
+    const existing = document.head.querySelector(
+      `link[rel="prefetch"][data-mdis-tour-prefetch="${href}"]`
+    );
+    if (existing) return;
+    const link = document.createElement("link");
+    link.rel = "prefetch";
+    link.href = href;
+    link.setAttribute("data-mdis-tour-prefetch", href);
+    document.head.appendChild(link);
+  }, [stageReady, nextStepRoute]);
 
   const sendToIframe = (msg: StageToIframeMessage): void => {
     const win = iframeRef.current?.contentWindow;
@@ -254,43 +293,43 @@ export function Stage({
   return (
     <div
       data-testid="tour-stage-container"
-      className="flex h-full min-h-[640px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm"
+      className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-700/80 bg-[#0B1222] shadow-2xl"
     >
-      {/* Stage Top Chrome */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-900 px-3 py-2 text-xs text-white">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded bg-emerald-700 px-2 py-0.5 font-mono text-[11px] font-bold">
+      {/* Stage Top Chrome (Compact 36px) */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#080E1B] px-3 py-1.5 text-xs text-white">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className="inline-flex items-center gap-1 rounded bg-[#10B981] px-2 py-0.5 font-mono text-[10.5px] font-extrabold text-slate-950">
             {step.route}
           </span>
           <span
             data-testid="tour-stage-role-badge"
-            className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-200"
+            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10.5px] text-slate-200 truncate"
           >
-            <UserCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+            <UserCheck className="h-3 w-3 text-emerald-400 shrink-0" aria-hidden="true" />
             {roleInfo.jabatan}
           </span>
           <span
             data-testid="tour-stage-status"
-            className="hidden items-center gap-1 text-[11px] text-slate-300 sm:inline-flex"
+            className="hidden items-center gap-1 text-[10.5px] text-slate-300 xl:inline-flex"
           >
             {stageReady ? (
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              <CheckCircle2 className="h-3 w-3 text-emerald-400" aria-hidden="true" />
             ) : (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-300" aria-hidden="true" />
+              <Loader2 className="h-3 w-3 animate-spin text-amber-300" aria-hidden="true" />
             )}
             {statusLabel}
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             data-testid="tour-takeover-btn"
             onClick={onToggleTakeover}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[10.5px] font-bold transition ${
               takeover
-                ? "bg-emerald-600 text-white hover:bg-emerald-500"
-                : "bg-amber-500 text-slate-950 hover:bg-amber-400"
+                ? "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                : "bg-amber-400 text-slate-950 hover:bg-amber-300"
             }`}
           >
             {takeover ? (
@@ -309,10 +348,10 @@ export function Stage({
           <Link
             href={step.route}
             data-testid="tour-open-full-route"
-            className="inline-flex items-center gap-1 rounded-md border border-slate-600 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10.5px] font-medium text-slate-200 hover:bg-slate-800"
           >
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            Halaman Penuh
+            Penuh
           </Link>
         </div>
       </div>
@@ -321,17 +360,17 @@ export function Stage({
       {takeover && (
         <div
           data-testid="tour-takeover-banner"
-          className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"
+          className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/50 bg-amber-400 px-3 py-1.5 text-[11px] text-slate-950"
         >
-          <span className="inline-flex items-center gap-1.5 font-semibold">
-            <Hand className="h-4 w-4 text-amber-700" aria-hidden="true" />
-            Mode Ambil Alih Aktif — Anda berinteraksi langsung dengan halaman MDIS asli (autoplay dijeda).
+          <span className="inline-flex items-center gap-1.5 font-bold">
+            <Hand className="h-3.5 w-3.5" aria-hidden="true" />
+            Mode Ambil Alih Aktif — Interaksi bebas pada layar MDIS asli (autoplay dijeda).
           </span>
           <button
             type="button"
             data-testid="tour-resume-btn"
             onClick={onToggleTakeover}
-            className="inline-flex items-center gap-1 rounded bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800"
+            className="inline-flex items-center gap-1 rounded bg-slate-950 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-300 hover:bg-slate-800"
           >
             <Sparkles className="h-3 w-3" aria-hidden="true" />
             Kembali ke Tur Otomatis
@@ -339,8 +378,8 @@ export function Stage({
         </div>
       )}
 
-      {/* Same-Origin Iframe + Spotlight Overlay */}
-      <div className="relative flex-1 bg-slate-100">
+      {/* Same-Origin Iframe + Tirai Obsidian Crossfade (Zero White Flash) + Spotlight Overlay */}
+      <div className="relative flex-1 min-h-0 bg-[#060A13] overflow-hidden">
         <iframe
           key={stepKey}
           ref={iframeRef}
@@ -351,14 +390,42 @@ export function Stage({
             sendToIframe({ type: "stage:ping" });
             setTimeout(() => sendToIframe({ type: "stage:ping" }), 250);
           }}
-          className="h-full min-h-[590px] w-full border-0 bg-slate-50"
+          className={`h-full w-full border-0 bg-[#060A13] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            curtainVisible ? "opacity-0" : "opacity-100"
+          }`}
         />
+
+        {/* Tirai Transisi Obsidian Glassmorphism (opacity 0->1 220ms, 1->0 320ms cubic-bezier) */}
+        <div
+          data-testid="tour-stage-curtain"
+          data-visible={curtainVisible ? "true" : "false"}
+          aria-hidden={!curtainVisible}
+          className={`mdis-stage-curtain absolute inset-0 z-20 flex flex-col items-center justify-center gap-2.5 bg-[#060A13]/92 px-6 text-center backdrop-blur-md ${
+            curtainVisible
+              ? "opacity-100 visible"
+              : "opacity-0 invisible pointer-events-none"
+          }`}
+        >
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 font-mono text-[11px] font-extrabold text-emerald-200">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300" aria-hidden="true" />
+            {chapterNumber ? `BAB ${chapterNumber} / 20` : "MEMUAT LAYAR"}
+            {chapterTime ? ` · ${chapterTime} WIB` : ""}
+          </div>
+          {chapterTitle && (
+            <div className="max-w-lg text-sm font-extrabold tracking-tight text-white">
+              {chapterTitle}
+            </div>
+          )}
+          <div className="text-[11px] text-slate-400">
+            Menyelaraskan layar <code className="text-cyan-300">{step.route}</code> ({roleInfo.jabatan})...
+          </div>
+        </div>
 
         <Spotlight
           rect={spotlightRect}
           label={step.spotlightLabel}
           selector={step.spotlightSelector}
-          visible={!takeover && spotlightRect !== null}
+          visible={!takeover && !curtainVisible && spotlightRect !== null}
         />
       </div>
     </div>

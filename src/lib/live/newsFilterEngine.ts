@@ -18,6 +18,7 @@ import {
   SOFT_PENALTY_PHRASES,
   TITLE_PREVENTION_PREFIX_REGEX,
   isBlockedDomain,
+  matchEventVerbsWithMorphology,
   matchLexiconPhrases,
   normalizeLexiconText,
   stripPublisherFromNewsText,
@@ -194,8 +195,14 @@ export function evaluateNewsRelevance(
       }
     : null;
 
-  // Sensor resmi otoritas (BMKG/USGS) tidak terkena saringan kata kunci media
-  if (item.sourceType === "BMKG" || item.sourceType === "USGS") {
+  // Sensor resmi otoritas (BMKG/USGS/BNPB/PVMBG/VAAC) tidak terkena saringan kata kunci media
+  if (
+    item.sourceType === "BMKG" ||
+    item.sourceType === "USGS" ||
+    item.sourceType === "BNPB" ||
+    item.sourceType === "PVMBG" ||
+    item.sourceType === "VAAC"
+  ) {
     return {
       accepted: true,
       rejectCode: null,
@@ -220,8 +227,8 @@ export function evaluateNewsRelevance(
     };
   }
 
-  // Pencocokan sinyal kejadian aktual pada teks bersih (tanpa self-matching kata benda bencana!)
-  const matchedEventVerbs = matchLexiconPhrases(normClean, EVENT_VERBS);
+  // Pencocokan sinyal kejadian aktual pada teks bersih (morfologi aktif/pasif + tanpa self-matching kata benda bencana!)
+  const matchedEventVerbs = matchEventVerbsWithMorphology(normClean);
   const matchedImpactCues = matchLexiconPhrases(normClean, IMPACT_CUES);
   const matchedEmergencyOpsCues = matchLexiconPhrases(
     normClean,
@@ -231,7 +238,7 @@ export function evaluateNewsRelevance(
   const matchedSoftPenalties = matchLexiconPhrases(normRaw, SOFT_PENALTY_PHRASES);
 
   // Bukti kejadian fisik aktual langsung di judul bersih (pengecualian untuk kata imbauan/siagakan pendamping)
-  const titleEventVerbs = matchLexiconPhrases(normCleanTitle, EVENT_VERBS);
+  const titleEventVerbs = matchEventVerbsWithMorphology(normCleanTitle);
   const titlePhysicalImpacts = matchLexiconPhrases(normCleanTitle, [
     ...IMPACT_CUES_CASUALTY,
     ...IMPACT_CUES_DAMAGE,

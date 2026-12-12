@@ -4,7 +4,23 @@ import { commandPosts, fieldReports, type FieldReportRow } from "@/db/schema";
 import { fetchBmkgIncidents } from "@/lib/live/bmkgQuakeSource";
 import { fetchBmkgNowcastIncidents } from "@/lib/live/bmkgNowcastSource";
 import { fetchUsgsIncidents } from "@/lib/live/usgsSource";
+import { fetchBnpbGeoportalIncidents } from "@/lib/live/bnpbGeoportalSource";
+import {
+  PVMBG_VOLCANO_CATALOG,
+  fetchPvmbgVolcanoStatus,
+  type PvmbgVolcanoEntry,
+} from "@/lib/live/pvmbgVolcanoSource";
+import {
+  fetchDarwinVaacAdvisories,
+  type DarwinVaacAdvisoryRecord,
+} from "@/lib/live/darwinVaacSource";
 import { fetchHumanitarianIncidents } from "@/lib/live/humanitarianSource";
+import {
+  isWithinLivePeriodWindow,
+  loadArchivedLiveIncidentsByPeriod,
+  normalizeLivePeriodFilter,
+  upsertLiveIncidentsAndTimeline,
+} from "@/lib/live/livePersistence";
 import {
   UNVERIFIED_TIER3_ESTIMATION_LABEL,
   fetchNewsIncidents,
@@ -15,6 +31,7 @@ import { classifyTrustTier } from "@/lib/live/trustEngine";
 import {
   applyLifecycleToIncidents,
   type ActivePoskoSignal,
+  type MagmaVolcanoSignal,
   type TrustedMediaFollowUpSignal,
   type TrustedSignalsSnapshot,
   type VerifiedVolunteerSignal,
@@ -24,6 +41,10 @@ import {
   buildCoordinatorCorroboratingEntry,
   loadCoordinatorVerifications,
 } from "@/lib/live/verification";
+import {
+  loadLatestAssignmentsByIncident,
+  type VerificationAssignmentDto,
+} from "@/lib/live/verificationAssignments";
 import {
   classifyHazardFromText,
   classifyIncidentRegionScope,
@@ -45,6 +66,7 @@ import type {
   IncidentRecord,
   IncidentRegionScope,
   LifecycleStatus,
+  LivePeriodFilter,
   TrustTier,
 } from "@/lib/types/incident";
 
@@ -62,11 +84,20 @@ interface ExternalFeedCache {
   bmkgStatus: "live" | "cache" | "snapshot" | "error";
   bmkgNowcastStatus: "live" | "cached" | "offline";
   usgsStatus: "live" | "cached" | "offline";
+  bnpbStatus: "live" | "cached" | "offline";
+  pvmbgStatus: "live" | "cached" | "offline";
+  vaacStatus: "live" | "cached" | "offline";
   kemanusiaanStatus: "live" | "cached" | "offline";
   beritaStatus: "live" | "cached" | "offline";
   bmkgIncidents: IncidentRecord[];
   bmkgNowcastIncidents: IncidentRecord[];
   usgsIncidents: IncidentRecord[];
+  bnpbIncidents: IncidentRecord[];
+  pvmbgIncidents: IncidentRecord[];
+  pvmbgCatalog: PvmbgVolcanoEntry[];
+  pvmbgMagmaSignals: MagmaVolcanoSignal[];
+  vaacIncidents: IncidentRecord[];
+  vaacAdvisories: DarwinVaacAdvisoryRecord[];
   kemanusiaanIncidents: IncidentRecord[];
   beritaIncidents: IncidentRecord[];
   beritaRejected: RejectedNewsAuditItem[];
@@ -202,6 +233,7 @@ async function loadLiveActivePoskos(db: MdisDb): Promise<ActivePoskoSignal[]> {
 export interface LiveIncidentsResponse {
   ok: true;
   mode: "live";
+  period: LivePeriodFilter;
   connectionStatus: "online" | "partial" | "offline";
   fetchedAt: string;
   nextRefreshAt: string;
@@ -213,11 +245,16 @@ export interface LiveIncidentsResponse {
     bmkg: { status: "live" | "cache" | "snapshot" | "error"; count: number };
     bmkgNowcast: { status: "live" | "cached" | "offline"; count: number };
     usgs: { status: "live" | "cached" | "offline"; count: number };
+    bnpb: { status: "live" | "cached" | "offline"; count: number };
+    pvmbg: { status: "live" | "cached" | "offline"; count: number };
+    vaac: { status: "live" | "cached" | "offline"; count: number };
     kemanusiaan: { status: "live" | "cached" | "offline"; count: number };
     berita: { status: "live" | "cached" | "offline"; count: number };
     relawan: { status: "db"; count: number };
     osint: { status: "db"; count: number };
   };
+  vaacAdvisories: DarwinVaacAdvisoryRecord[];
+  pvmbgCatalog?: PvmbgVolcanoEntry[];
   regionCounts: {
     diy: number;
     nasional: number;
@@ -246,6 +283,7 @@ export interface AggregateLiveOptions {
   regionFilter?: string | null;
   tierFilter?: string | null;
   lifecycleFilter?: string | null;
+  periodFilter?: string | null;
   includeAudit?: boolean;
 }
 
@@ -290,11 +328,20 @@ export async function aggregateLiveIncidents(
       bmkgStatus: cache.bmkgStatus,
       bmkgNowcastStatus: cachedStatus(cache.bmkgNowcastStatus),
       usgsStatus: cachedStatus(cache.usgsStatus),
+      bnpbStatus: cachedStatus(cache.bnpbStatus),
+      pvmbgStatus: cachedStatus(cache.pvmbgStatus),
+      vaacStatus: cachedStatus(cache.vaacStatus),
       kemanusiaanStatus: cachedStatus(cache.kemanusiaanStatus),
       beritaStatus: cachedStatus(cache.beritaStatus),
       bmkgIncidents: cache.bmkgIncidents,
       bmkgNowcastIncidents: cache.bmkgNowcastIncidents,
       usgsIncidents: cache.usgsIncidents,
+      bnpbIncidents: cache.bnpbIncidents,
+      pvmbgIncidents: cache.pvmbgIncidents,
+      pvmbgCatalog: cache.pvmbgCatalog,
+      pvmbgMagmaSignals: cache.pvmbgMagmaSignals,
+      vaacIncidents: cache.vaacIncidents,
+      vaacAdvisories: cache.vaacAdvisories,
       kemanusiaanIncidents: cache.kemanusiaanIncidents,
       beritaIncidents: cache.beritaIncidents,
       beritaRejected: cache.beritaRejected,
@@ -310,6 +357,7 @@ export async function aggregateLiveIncidents(
     verifyRes,
     poskoRes,
     lifecycleOverrideRes,
+    assignmentRes,
   ] = await Promise.allSettled([
     (async () => {
       if (isCacheReusable(externalCache) && externalCache) {
@@ -326,6 +374,9 @@ export async function aggregateLiveIncidents(
           bmkgSettled,
           nowcastSettled,
           usgsSettled,
+          bnpbSettled,
+          pvmbgSettled,
+          vaacSettled,
           humanitarianSettled,
           newsSettled,
         ] = await Promise.allSettled([
@@ -338,6 +389,9 @@ export async function aggregateLiveIncidents(
           }),
           fetchBmkgNowcastIncidents({ fetchFn, nowMs: () => now }),
           fetchUsgsIncidents({ fetchFn, nowMs: () => now }),
+          fetchBnpbGeoportalIncidents({ fetchFn, nowMs: () => now }),
+          fetchPvmbgVolcanoStatus({ fetchFn, nowMs: () => now }),
+          fetchDarwinVaacAdvisories({ fetchFn, nowMs: () => now }),
           fetchHumanitarianIncidents({ fetchFn, nowMs: () => now }),
           fetchNewsIncidents({ fetchFn, nowMs: () => now }),
         ]);
@@ -360,6 +414,29 @@ export async function aggregateLiveIncidents(
           usgsSettled.status === "fulfilled" ? usgsSettled.value.status : "offline";
         const usgsIncidents =
           usgsSettled.status === "fulfilled" ? usgsSettled.value.incidents : [];
+
+        const bnpbStatus: "live" | "cached" | "offline" =
+          bnpbSettled.status === "fulfilled" ? bnpbSettled.value.status : "offline";
+        const bnpbIncidents =
+          bnpbSettled.status === "fulfilled" ? bnpbSettled.value.incidents : [];
+
+        const pvmbgStatus: "live" | "cached" | "offline" =
+          pvmbgSettled.status === "fulfilled" ? pvmbgSettled.value.status : "offline";
+        const pvmbgIncidents =
+          pvmbgSettled.status === "fulfilled" ? pvmbgSettled.value.incidents : [];
+        const pvmbgCatalog =
+          pvmbgSettled.status === "fulfilled" && pvmbgSettled.value.catalog.length > 0
+            ? pvmbgSettled.value.catalog
+            : [...PVMBG_VOLCANO_CATALOG];
+        const pvmbgMagmaSignals =
+          pvmbgSettled.status === "fulfilled" ? pvmbgSettled.value.magmaSignals : [];
+
+        const vaacStatus: "live" | "cached" | "offline" =
+          vaacSettled.status === "fulfilled" ? vaacSettled.value.status : "offline";
+        const vaacIncidents =
+          vaacSettled.status === "fulfilled" ? vaacSettled.value.incidents : [];
+        const vaacAdvisories =
+          vaacSettled.status === "fulfilled" ? vaacSettled.value.advisories : [];
 
         const kemanusiaanStatus: "live" | "cached" | "offline" =
           humanitarianSettled.status === "fulfilled"
@@ -402,6 +479,18 @@ export async function aggregateLiveIncidents(
             usgsSettled.status === "fulfilled"
               ? usgsSettled.value.sourceStatus
               : { status: "offline", lastSuccessAt: null, nextRetryAt: null },
+          bnpb_geoportal:
+            bnpbSettled.status === "fulfilled"
+              ? bnpbSettled.value.sourceStatus
+              : { status: "offline", lastSuccessAt: null, nextRetryAt: null },
+          pvmbg_magma:
+            pvmbgSettled.status === "fulfilled"
+              ? pvmbgSettled.value.sourceStatus
+              : { status: "offline", lastSuccessAt: null, nextRetryAt: null },
+          darwin_vaac:
+            vaacSettled.status === "fulfilled"
+              ? vaacSettled.value.sourceStatus
+              : { status: "offline", lastSuccessAt: null, nextRetryAt: null },
           ...(humanitarianSettled.status === "fulfilled"
             ? humanitarianSettled.value.sourcesStatus
             : {
@@ -430,11 +519,20 @@ export async function aggregateLiveIncidents(
           bmkgStatus,
           bmkgNowcastStatus,
           usgsStatus,
+          bnpbStatus,
+          pvmbgStatus,
+          vaacStatus,
           kemanusiaanStatus,
           beritaStatus,
           bmkgIncidents,
           bmkgNowcastIncidents,
           usgsIncidents,
+          bnpbIncidents,
+          pvmbgIncidents,
+          pvmbgCatalog,
+          pvmbgMagmaSignals,
+          vaacIncidents,
+          vaacAdvisories,
           kemanusiaanIncidents,
           beritaIncidents,
           beritaRejected,
@@ -447,11 +545,20 @@ export async function aggregateLiveIncidents(
           bmkgStatus,
           bmkgNowcastStatus,
           usgsStatus,
+          bnpbStatus,
+          pvmbgStatus,
+          vaacStatus,
           kemanusiaanStatus,
           beritaStatus,
           bmkgIncidents,
           bmkgNowcastIncidents,
           usgsIncidents,
+          bnpbIncidents,
+          pvmbgIncidents,
+          pvmbgCatalog,
+          pvmbgMagmaSignals,
+          vaacIncidents,
+          vaacAdvisories,
           kemanusiaanIncidents,
           beritaIncidents,
           beritaRejected,
@@ -465,6 +572,7 @@ export async function aggregateLiveIncidents(
     loadCoordinatorVerifications(db),
     loadLiveActivePoskos(db),
     loadCoordinatorLifecycleOverrides(db),
+    loadLatestAssignmentsByIncident(db),
   ]);
 
   const ext =
@@ -476,11 +584,20 @@ export async function aggregateLiveIncidents(
           bmkgStatus: "error" as const,
           bmkgNowcastStatus: "offline" as const,
           usgsStatus: "offline" as const,
+          bnpbStatus: "offline" as const,
+          pvmbgStatus: "offline" as const,
+          vaacStatus: "offline" as const,
           kemanusiaanStatus: "offline" as const,
           beritaStatus: "offline" as const,
           bmkgIncidents: [] as IncidentRecord[],
           bmkgNowcastIncidents: [] as IncidentRecord[],
           usgsIncidents: [] as IncidentRecord[],
+          bnpbIncidents: [] as IncidentRecord[],
+          pvmbgIncidents: [] as IncidentRecord[],
+          pvmbgCatalog: [...PVMBG_VOLCANO_CATALOG],
+          pvmbgMagmaSignals: [] as MagmaVolcanoSignal[],
+          vaacIncidents: [] as IncidentRecord[],
+          vaacAdvisories: [] as DarwinVaacAdvisoryRecord[],
           kemanusiaanIncidents: [] as IncidentRecord[],
           beritaIncidents: [] as IncidentRecord[],
           beritaRejected: [] as RejectedNewsAuditItem[],
@@ -499,6 +616,8 @@ export async function aggregateLiveIncidents(
     lifecycleOverrideRes.status === "fulfilled"
       ? lifecycleOverrideRes.value
       : new Map();
+  const assignmentsByIncident: Map<string, VerificationAssignmentDto> =
+    assignmentRes.status === "fulfilled" ? assignmentRes.value : new Map();
 
   // Pisahkan berita aktif vs berita penutupan (Resolution Cues) agar berita penutupan
   // tidak di-merge ke dalam klaster berita aktif oleh Trust Engine.
@@ -519,6 +638,9 @@ export async function aggregateLiveIncidents(
     ...ext.bmkgIncidents,
     ...ext.bmkgNowcastIncidents,
     ...ext.usgsIncidents,
+    ...ext.bnpbIncidents,
+    ...ext.pvmbgIncidents,
+    ...ext.vaacIncidents,
     ...ext.kemanusiaanIncidents,
     ...activeNewsCandidates,
     ...relawanIncidents,
@@ -604,7 +726,8 @@ export async function aggregateLiveIncidents(
     bmkgQuakes: ext.bmkgIncidents,
     bmkgNowcasts: ext.bmkgNowcastIncidents,
     usgsQuakes: ext.usgsIncidents,
-    humanitarianReports: ext.kemanusiaanIncidents,
+    humanitarianReports: [...ext.kemanusiaanIncidents, ...ext.bnpbIncidents],
+    magmaSignals: ext.pvmbgMagmaSignals,
     trustedMediaUpdates,
     activePoskos,
     volunteerReports: volunteerSignals,
@@ -655,9 +778,99 @@ export async function aggregateLiveIncidents(
       },
     }));
 
-  let classified = lifecycleEvaluated.filter(
-    (inc) => inc.lifecycleStatus !== "DITOLAK_NON_KEJADIAN"
-  );
+  let classified = lifecycleEvaluated
+    .filter((inc) => inc.lifecycleStatus !== "DITOLAK_NON_KEJADIAN")
+    .map((inc) => {
+      const ticket = assignmentsByIncident.get(inc.id);
+      if (!ticket) return inc;
+
+      if (ticket.status === "CONFIRMED_DISASTER") {
+        const nextHazard: HazardType =
+          ticket.confirmedHazardType && VALID_HAZARDS.has(ticket.confirmedHazardType)
+            ? (ticket.confirmedHazardType as HazardType)
+            : inc.hazard;
+        const nextAffected =
+          typeof ticket.confirmedAffected === "number" && ticket.confirmedAffected > 0
+            ? ticket.confirmedAffected
+            : inc.affected;
+        const nextDisplaced =
+          typeof ticket.confirmedDisplaced === "number" && ticket.confirmedDisplaced >= 0
+            ? ticket.confirmedDisplaced
+            : inc.displaced;
+        return {
+          ...inc,
+          hazard: nextHazard,
+          affected: nextAffected,
+          affectedLow: Math.round(nextAffected * 0.85),
+          affectedHigh: Math.round(nextAffected * 1.15),
+          displaced: nextDisplaced,
+          verificationStatus: "TERVERIFIKASI" as const,
+          confirmationState: "CONFIRMED_BY_VOLUNTEER" as const,
+          impactVerified: true,
+          summary: ticket.resultSummary || inc.summary,
+          // officialStatus TIDAK pernah diubah oleh konfirmasi relawan
+        };
+      }
+
+      if (ticket.status === "CONFIRMED_SAFE") {
+        return {
+          ...inc,
+          confirmationState: "CONFIRMED_SAFE" as const,
+          summary: ticket.resultSummary || inc.summary,
+        };
+      }
+
+      if (ticket.status === "IN_PROGRESS") {
+        return {
+          ...inc,
+          confirmationState: "IN_PROGRESS" as const,
+        };
+      }
+
+      if (ticket.status === "ASSIGNED") {
+        return {
+          ...inc,
+          confirmationState: "ASSIGNED" as const,
+        };
+      }
+
+      return inc;
+    });
+
+  // 4. Persistensi deterministik ke live_incidents & live_incident_timeline (100% terisolasi dari world_events)
+  try {
+    await upsertLiveIncidentsAndTimeline(db, classified, {
+      nowIso: new Date(now).toISOString(),
+    });
+  } catch {
+    // Non-blocking bila SQLite sementara sibuk
+  }
+
+  // 4b. Dukungan filter periode (LIVE | 6H | 24H | 7D | 30D): gabungkan arsip historis live_incidents bila period !== "LIVE"
+  const period = normalizeLivePeriodFilter(options.periodFilter);
+  if (period !== "LIVE") {
+    try {
+      const archived = await loadArchivedLiveIncidentsByPeriod(db, period, now);
+      const mergedById = new Map<string, IncidentRecord>();
+      for (const item of archived) {
+        if (isWithinLivePeriodWindow(item.occurredAt, period, now)) {
+          mergedById.set(item.id, item);
+        }
+      }
+      for (const item of classified) {
+        if (isWithinLivePeriodWindow(item.occurredAt, period, now)) {
+          mergedById.set(item.id, item);
+        }
+      }
+      classified = Array.from(mergedById.values()).sort(
+        (a, b) => (Date.parse(b.occurredAt) || 0) - (Date.parse(a.occurredAt) || 0)
+      );
+    } catch {
+      classified = classified.filter((inc) =>
+        isWithinLivePeriodWindow(inc.occurredAt, period, now)
+      );
+    }
+  }
 
   // Deteksi ID kejadian AKTIF_TERKONFIRMASI baru dibanding siklus sebelumnya
   const currentActiveIds = new Set(
@@ -730,11 +943,19 @@ export async function aggregateLiveIncidents(
   const filterUpper = (options.sourceFilter ?? "").trim().toUpperCase();
   if (filterUpper === "OTORITAS") {
     classified = classified.filter(
-      (i) => i.sourceType === "BMKG" || i.sourceType === "USGS"
+      (i) =>
+        i.sourceType === "BMKG" ||
+        i.sourceType === "USGS" ||
+        i.sourceType === "BNPB" ||
+        i.sourceType === "PVMBG" ||
+        i.sourceType === "VAAC"
     );
   } else if (
     filterUpper === "BMKG" ||
     filterUpper === "USGS" ||
+    filterUpper === "BNPB" ||
+    filterUpper === "PVMBG" ||
+    filterUpper === "VAAC" ||
     filterUpper === "KEMANUSIAAN" ||
     filterUpper === "BERITA" ||
     filterUpper === "RELAWAN" ||
@@ -748,7 +969,13 @@ export async function aggregateLiveIncidents(
     ext.bmkgNowcastStatus === "live" ||
     ext.bmkgNowcastStatus === "cached" ||
     ext.usgsStatus === "live" ||
-    ext.usgsStatus === "cached";
+    ext.usgsStatus === "cached" ||
+    ext.bnpbStatus === "live" ||
+    ext.bnpbStatus === "cached" ||
+    ext.pvmbgStatus === "live" ||
+    ext.pvmbgStatus === "cached" ||
+    ext.vaacStatus === "live" ||
+    ext.vaacStatus === "cached";
   const beritaOnline =
     ext.beritaStatus === "live" ||
     ext.beritaStatus === "cached" ||
@@ -780,6 +1007,7 @@ export async function aggregateLiveIncidents(
   const response: LiveIncidentsResponse = {
     ok: true,
     mode: "live",
+    period,
     connectionStatus,
     fetchedAt: ext.fetchedAt,
     nextRefreshAt,
@@ -794,6 +1022,9 @@ export async function aggregateLiveIncidents(
         count: ext.bmkgNowcastIncidents.length,
       },
       usgs: { status: ext.usgsStatus, count: ext.usgsIncidents.length },
+      bnpb: { status: ext.bnpbStatus, count: ext.bnpbIncidents.length },
+      pvmbg: { status: ext.pvmbgStatus, count: ext.pvmbgIncidents.length },
+      vaac: { status: ext.vaacStatus, count: ext.vaacIncidents.length },
       kemanusiaan: {
         status: ext.kemanusiaanStatus,
         count: ext.kemanusiaanIncidents.length,
@@ -802,6 +1033,8 @@ export async function aggregateLiveIncidents(
       relawan: { status: "db", count: relawanIncidents.length },
       osint: { status: "db", count: osintIncidents.length },
     },
+    vaacAdvisories: ext.vaacAdvisories,
+    pvmbgCatalog: ext.pvmbgCatalog,
     regionCounts: {
       diy: diyCount,
       nasional: nasionalCount,

@@ -235,6 +235,11 @@ export function ImpactPanel() {
   const [loadingIncident, setLoadingIncident] = useState<boolean>(
     Boolean(urlIncidentId && !isTourStage)
   );
+  const [shakemapFailed, setShakemapFailed] = useState<boolean>(false);
+
+  useEffect(() => {
+    setShakemapFailed(false);
+  }, [activeIncident?.id]);
 
   // Metadata Kalurahan Kemendagri real untuk tabel & zoom detail
   const [kalurahanMetaByName, setKalurahanMetaByName] = useState<
@@ -817,6 +822,58 @@ export function ImpactPanel() {
           </div>
         </div>
         )}
+
+        {/* Pratinjau ShakeMap BMKG & Skala MMI untuk Gempa / Tsunami (Fase N18 · Tahan Luring) */}
+        {!unverifiedTier3 &&
+          (activeIncident.hazard === "gempa" || activeIncident.hazard === "tsunami") &&
+          (activeIncident.shakemapUrl || activeIncident.feltReport) && (
+            <section
+              data-testid="impact-bmkg-shakemap-card"
+              className="rounded-xl border border-sky-200 bg-white p-5 shadow-xs space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-sky-950">
+                  Peta Guncangan BMKG (ShakeMap &amp; Intensitas MMI)
+                </h2>
+                {activeIncident.shakemapUrl && (
+                  <a
+                    href={activeIncident.shakemapUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-sky-800 underline"
+                  >
+                    Buka ShakeMap Asli BMKG
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+              {activeIncident.feltReport && (
+                <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-slate-800">
+                  <strong className="text-sky-950">Dirasakan (MMI):</strong>{" "}
+                  {activeIncident.feltReport}
+                </div>
+              )}
+              {activeIncident.shakemapUrl && !shakemapFailed ? (
+                <div className="overflow-hidden rounded-lg border border-sky-200 bg-slate-950">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activeIncident.shakemapUrl}
+                    alt={`BMKG ShakeMap ${activeIncident.title}`}
+                    loading="lazy"
+                    onError={() => setShakemapFailed(true)}
+                    className="mx-auto max-h-72 w-full object-contain"
+                  />
+                </div>
+              ) : activeIncident.shakemapUrl ? (
+                <div
+                  data-testid="impact-shakemap-offline-fallback"
+                  className="rounded-lg border border-dashed border-sky-300 bg-sky-50/50 p-3 text-xs text-slate-600"
+                >
+                  Pratinjau gambar ShakeMap BMKG tidak tersedia saat luring; koordinat gempa &amp; intensitas MMI resmi tetap ditampilkan.
+                </div>
+              ) : null}
+            </section>
+          )}
 
         {/* Tabel Rincian Kalurahan Terdampak (Klik untuk Zoom Langsung ke Kalurahan) */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">

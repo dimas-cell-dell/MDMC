@@ -21,6 +21,16 @@ import type {
   IncidentRegionScope,
 } from "@/lib/types/incident";
 
+export function buildBmkgShakemapUrl(shakemap?: string | null): string | null {
+  if (!shakemap) return null;
+  const trimmed = shakemap.trim();
+  if (!trimmed || trimmed === "-") return null;
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return `https://data.bmkg.go.id/DataMKG/TEWS/${trimmed.replace(/^\/+/, "")}`;
+}
+
 function parseBmkgCoordinates(item: BmkgQuakeItem): [number, number] | null {
   // Format BMKG: "-8.45,110.28" -> [lng, lat]
   if (item.coordinates && item.coordinates.includes(",")) {
@@ -148,6 +158,11 @@ function bmkgToIncident(item: BmkgQuakeItem): IncidentRecord {
     displaced: est.displaced,
     vulnerable: est.vulnerable,
     mmi,
+    shakemapUrl: buildBmkgShakemapUrl(item.shakemap),
+    feltReport:
+      item.dirasakan && item.dirasakan.trim() !== "-"
+        ? item.dirasakan.trim()
+        : null,
     summary: `Kedalaman ${item.kedalaman}. ${item.potensi}. Dirasakan: ${item.dirasakan}.`,
     estimationLabel:
       "Status Resmi dari BMKG TEWS; angka estimasi dampak awal bersifat indikatif — perlu kaji cepat relawan.",

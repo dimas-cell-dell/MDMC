@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type {
@@ -18,9 +19,12 @@ import {
   CloudRain,
   Compass,
   Droplets,
+  Flame,
   Globe2,
   Layers,
+  LocateFixed,
   MapPin,
+  Mountain,
   Pause,
   Play,
   RefreshCw,
@@ -34,7 +38,7 @@ import {
 } from "lucide-react";
 import {
   isLiveFetchAllowed,
-  useAppMode,
+  useOptionalAppMode,
   type GlobalAppMode,
 } from "@/contexts/AppModeContext";
 import { RAINVIEWER_TILE_SIZE, type LiveRadarResponse } from "@/lib/live/radar";
@@ -66,12 +70,44 @@ import {
 } from "@/lib/radar/weatherForecast";
 import { WindStreamCanvas } from "@/components/radar/WindStreamCanvas";
 import { MapLegend } from "@/components/map/MapLegend";
+import { MapSearchBox } from "@/components/map/MapSearchBox";
+import { IspuFloatingPanel } from "@/components/map/IspuFloatingPanel";
 import {
   LIVE_TRUST_TIER_MAP_STYLE,
   MAP_BOUNDARY_AND_ASSET_STYLE,
   RADAR_PRECIP_LEGEND,
   SIMULATION_HAZARD_MAP_STYLE,
+  VAAC_ASH_LEGEND_STYLE,
 } from "@/lib/map/legend-config";
+import { buildArcPulsePointsGeoJson } from "@/lib/map/logisticArcs";
+import {
+  buildLocalMapSearchIndex,
+  type LocalSearchItem,
+} from "@/lib/map/localSearchIndex";
+import {
+  findNearestActiveIncident,
+  requestBrowserGpsPosition,
+  type NearestIncidentSafetyReport,
+} from "@/lib/map/gpsDistance";
+import {
+  NATIONAL_CLUSTER_CONFIG,
+  buildActiveVolcanoesGeoJson,
+  buildVaacAshGeoJson,
+  toggleExclusiveMapPopover,
+  type ActiveMapPopover,
+  type VaacForecastHorizon,
+} from "@/lib/map/mapUpgrades";
+import {
+  PVMBG_VOLCANO_CATALOG,
+  type PvmbgVolcanoEntry,
+} from "@/lib/constants/volcanoes";
+import type { DarwinVaacAdvisoryRecord } from "@/lib/live/darwinVaacSource";
+import {
+  attachMapTileErrorFallback,
+  getKeylessMapStyle,
+  getKeylessRasterTileConfig,
+  removeBasemapRasterLayers,
+} from "@/lib/map/basemapStyles";
 
 export const DIY_DEFAULT_CENTER: [number, number] = [110.3695, -7.8014];
 export const DIY_DEFAULT_ZOOM = 9.6;
@@ -79,18 +115,11 @@ export const DIY_FOCUS_ZOOM = 9.8;
 export const INDONESIA_CENTER: [number, number] = [117.5, -2.5];
 export const INDONESIA_ZOOM = 4.8;
 
-const ESRI_IMAGERY_TILE =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-const ESRI_ROADS_TILE =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}";
-const ESRI_LABELS_TILE =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
-const OSM_STANDARD_TILE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ESRI_TOPO_TILE =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}";
 const SMOOTH_IMERG_TILE_URL = buildSmoothImergTileTemplate(
   NASA_IMERG_GIBS_TEMPLATE
 );
+
+export type RadarBasemapMode = "satellite" | "dark" | "osm" | "topo" | "offline";
 
 export const RADAR_ATTRIBUTION_TEXT =
   "© Esri Satellite · OpenStreetMap contributors · RainViewer · NASA GIBS · Open-Meteo · Batas Kemendagri DIY (MIT)";
@@ -141,6 +170,12 @@ export interface RadarCommandMapProps {
   onRegionScopeChange?: (scope: IncidentRegionScope) => void;
   selectedIncidentIntel?: SelectedIncidentMapIntel | null;
   onQuickActionFromMap?: (action: "dampak" | "kebutuhan" | "kelas" | "qrd") => void;
+  defaultBasemapMode?: RadarBasemapMode;
+  showLegend?: boolean;
+  showWindDefault?: boolean;
+  showRadarDefault?: boolean;
+  vaacAdvisories?: DarwinVaacAdvisoryRecord[];
+  volcanoCatalog?: readonly PvmbgVolcanoEntry[];
 }
 
 interface HoverKalurahanInfo {
@@ -155,6 +190,28 @@ interface HoverKalurahanInfo {
 
 interface HoverIncidentInfo {
   incident: IncidentRecord;
+  x: number;
+  y: number;
+}
+
+interface HoverClusterInfo {
+  pointCount: number;
+  x: number;
+  y: number;
+}
+
+interface HoverVolcanoInfo {
+  volcano: PvmbgVolcanoEntry;
+  x: number;
+  y: number;
+}
+
+interface HoverVaacInfo {
+  volcanoName: string;
+  flightLevel: string;
+  movementText: string;
+  advisoryNumber: string;
+  layerKind: string;
   x: number;
   y: number;
 }
@@ -390,92 +447,106 @@ function createTier3DashedRingImageData(): ImageData | null {
   return ctx.getImageData(0, 0, size, size);
 }
 
-function createTier1HazardGlyphImageData(hazard: HazardType): ImageData | null {
-  if (typeof document === "undefined") return null;
-  const size = 48;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
+type TacticalPinTone =
+  | "critical"
+  | "siaga"
+  | "authority"
+  | "confirmed"
+  | "unverified"
+  | "monitoring";
 
-  ctx.clearRect(0, 0, size, size);
+const ALL_TACTICAL_PIN_TONES: readonly TacticalPinTone[] = [
+  "critical",
+  "siaga",
+  "authority",
+  "confirmed",
+  "unverified",
+  "monitoring",
+];
+
+function drawHazardGlyphInPin(
+  ctx: CanvasRenderingContext2D,
+  hazard: HazardType,
+  cx: number,
+  cy: number,
+  scale = 0.62
+): void {
+  ctx.save();
+  ctx.translate(cx - 24 * scale, cy - 24 * scale);
+  ctx.scale(scale, scale);
   ctx.strokeStyle = "#ffffff";
   ctx.fillStyle = "#ffffff";
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 3.5;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
   switch (hazard) {
     case "gempa":
     case "likuifaksi": {
-      // Gelombang seismik zigzag
       ctx.beginPath();
-      ctx.moveTo(8, 25);
-      ctx.lineTo(15, 25);
-      ctx.lineTo(19, 13);
-      ctx.lineTo(25, 35);
-      ctx.lineTo(31, 17);
+      ctx.moveTo(7, 25);
+      ctx.lineTo(14, 25);
+      ctx.lineTo(19, 12);
+      ctx.lineTo(25, 36);
+      ctx.lineTo(31, 16);
       ctx.lineTo(35, 25);
-      ctx.lineTo(40, 25);
+      ctx.lineTo(41, 25);
       ctx.stroke();
       break;
     }
     case "tsunami":
     case "gelombang_ekstrem": {
-      // Ombak melengkung
       ctx.beginPath();
-      ctx.moveTo(9, 32);
-      ctx.quadraticCurveTo(18, 12, 31, 16);
+      ctx.moveTo(8, 31);
+      ctx.quadraticCurveTo(18, 11, 31, 15);
       ctx.quadraticCurveTo(23, 21, 27, 26);
-      ctx.quadraticCurveTo(33, 28, 39, 32);
+      ctx.quadraticCurveTo(33, 28, 40, 31);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(9, 36);
-      ctx.lineTo(39, 36);
+      ctx.moveTo(8, 36);
+      ctx.lineTo(40, 36);
       ctx.stroke();
       break;
     }
     case "erupsi": {
-      // Kerucut gunung api + asap
+      // Gunung api + kawah + awan abu
       ctx.beginPath();
-      ctx.moveTo(10, 36);
-      ctx.lineTo(20, 17);
-      ctx.lineTo(28, 17);
-      ctx.lineTo(38, 36);
+      ctx.moveTo(9, 37);
+      ctx.lineTo(19, 18);
+      ctx.lineTo(29, 18);
+      ctx.lineTo(39, 37);
       ctx.closePath();
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(24, 11, 3.5, 0, Math.PI * 2);
+      ctx.arc(24, 11, 4, 0, Math.PI * 2);
+      ctx.arc(19, 13, 2.8, 0, Math.PI * 2);
+      ctx.arc(29, 13, 2.8, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
     case "karhutla": {
-      // Api sederhana
       ctx.beginPath();
-      ctx.moveTo(24, 10);
-      ctx.quadraticCurveTo(35, 20, 32, 31);
-      ctx.quadraticCurveTo(28, 37, 24, 37);
-      ctx.quadraticCurveTo(16, 37, 15, 29);
-      ctx.quadraticCurveTo(14, 21, 24, 10);
+      ctx.moveTo(24, 9);
+      ctx.quadraticCurveTo(36, 20, 33, 31);
+      ctx.quadraticCurveTo(29, 38, 24, 38);
+      ctx.quadraticCurveTo(16, 38, 15, 30);
+      ctx.quadraticCurveTo(14, 21, 24, 9);
       ctx.fill();
       break;
     }
     case "cuaca_ekstrem": {
-      // Petir
       ctx.beginPath();
-      ctx.moveTo(27, 9);
-      ctx.lineTo(15, 25);
+      ctx.moveTo(27, 8);
+      ctx.lineTo(14, 25);
       ctx.lineTo(24, 25);
-      ctx.lineTo(20, 39);
-      ctx.lineTo(34, 21);
+      ctx.lineTo(19, 40);
+      ctx.lineTo(35, 21);
       ctx.lineTo(25, 21);
       ctx.closePath();
       ctx.fill();
       break;
     }
     case "kekeringan": {
-      // Matahari
       ctx.beginPath();
       ctx.arc(24, 24, 7, 0, Math.PI * 2);
       ctx.fill();
@@ -483,38 +554,157 @@ function createTier1HazardGlyphImageData(hazard: HazardType): ImageData | null {
         const a = (i * Math.PI) / 4;
         ctx.beginPath();
         ctx.moveTo(24 + Math.cos(a) * 11, 24 + Math.sin(a) * 11);
-        ctx.lineTo(24 + Math.cos(a) * 15, 24 + Math.sin(a) * 15);
+        ctx.lineTo(24 + Math.cos(a) * 15.5, 24 + Math.sin(a) * 15.5);
         ctx.stroke();
       }
       break;
     }
     case "longsor": {
-      // Lereng longsor + batu
       ctx.beginPath();
-      ctx.moveTo(10, 14);
+      ctx.moveTo(9, 14);
       ctx.lineTo(22, 14);
-      ctx.lineTo(36, 35);
-      ctx.lineTo(10, 35);
+      ctx.lineTo(37, 36);
+      ctx.lineTo(9, 36);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(31, 20, 3, 0, Math.PI * 2);
-      ctx.arc(36, 26, 2.5, 0, Math.PI * 2);
+      ctx.arc(31, 19, 3.2, 0, Math.PI * 2);
+      ctx.arc(37, 26, 2.7, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
     default: {
-      // Tetesan air (banjir, banjir_bandang, lahar_dingin)
+      // Banjir / Banjir Bandang / Lahar Dingin
       ctx.beginPath();
-      ctx.moveTo(24, 10);
-      ctx.quadraticCurveTo(35, 23, 33, 30);
-      ctx.arc(24, 29, 9, 0, Math.PI, false);
-      ctx.quadraticCurveTo(13, 23, 24, 10);
+      ctx.moveTo(24, 9);
+      ctx.quadraticCurveTo(36, 23, 33, 30);
+      ctx.arc(24, 29, 9.2, 0, Math.PI, false);
+      ctx.quadraticCurveTo(12, 23, 24, 9);
       ctx.fill();
       break;
     }
   }
 
-  return ctx.getImageData(0, 0, size, size);
+  ctx.restore();
+}
+
+function drawTeardropBody(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  fillTop: string,
+  fillBottom: string,
+  borderColor: string,
+  dashed = false
+): { cx: number; cy: number } {
+  const cx = w / 2;
+  const cy = 28;
+  const r = 21;
+  const tipY = h - 5;
+
+  // Drop shadow lembut di dasar ujung pin
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, tipY + 1, 10, 3.2, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(2, 6, 23, 0.45)";
+  ctx.fill();
+  ctx.restore();
+
+  // Bentuk Teardrop modern ala Disaster Radar Tactical Pin
+  const grad = ctx.createLinearGradient(cx, cy - r, cx, tipY);
+  grad.addColorStop(0, fillTop);
+  grad.addColorStop(1, fillBottom);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, Math.PI * 0.82, Math.PI * 0.18, false);
+  ctx.quadraticCurveTo(cx + r * 0.92, cy + r * 0.95, cx, tipY);
+  ctx.quadraticCurveTo(cx - r * 0.92, cy + r * 0.95, cx + Math.cos(Math.PI * 0.82) * r, cy + Math.sin(Math.PI * 0.82) * r);
+  ctx.closePath();
+
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.lineWidth = dashed ? 2.4 : 2.8;
+  ctx.strokeStyle = borderColor;
+  if (dashed) {
+    ctx.setLineDash([5, 3.5]);
+  }
+  ctx.stroke();
+
+  // Ring dalam halus untuk efek glass/taktis
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 4.5, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
+
+  return { cx, cy };
+}
+
+function createTacticalTeardropPinImageData(
+  tone: TacticalPinTone,
+  hazard: HazardType
+): ImageData | null {
+  if (typeof document === "undefined") return null;
+  const w = 64;
+  const h = 76;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.clearRect(0, 0, w, h);
+
+  const palette: Record<
+    TacticalPinTone,
+    { top: string; bottom: string; border: string; dashed?: boolean }
+  > = {
+    critical: { top: "#f97316", bottom: "#dc2626", border: "#ffffff" },
+    siaga: { top: "#f59e0b", bottom: "#c2410c", border: "#ffffff" },
+    authority: { top: "#0f172a", bottom: "#064e3b", border: "#34d399" },
+    confirmed: { top: "#d97706", bottom: "#92400e", border: "#fef3c7" },
+    unverified: { top: "#475569", bottom: "#1e293b", border: "#cbd5e1", dashed: true },
+    monitoring: { top: "#475569", bottom: "#334155", border: "#94a3b8" },
+  };
+
+  const p = palette[tone] ?? palette.authority;
+  const { cx, cy } = drawTeardropBody(
+    ctx,
+    w,
+    h,
+    p.top,
+    p.bottom,
+    p.border,
+    Boolean(p.dashed)
+  );
+  drawHazardGlyphInPin(ctx, hazard, cx, cy, 0.62);
+
+  return ctx.getImageData(0, 0, w, h);
+}
+
+function createVolcanoPinImageData(elevatedHigh: boolean): ImageData | null {
+  if (typeof document === "undefined") return null;
+  const w = 60;
+  const h = 72;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.clearRect(0, 0, w, h);
+
+  const { cx, cy } = elevatedHigh
+    ? drawTeardropBody(ctx, w, h, "#f97316", "#b91c1c", "#fef08a")
+    : drawTeardropBody(ctx, w, h, "#1e293b", "#0f172a", "#cbd5e1");
+
+  drawHazardGlyphInPin(ctx, "erupsi", cx, cy, 0.58);
+  return ctx.getImageData(0, 0, w, h);
+}
+
+function createTier1HazardGlyphImageData(hazard: HazardType): ImageData | null {
+  return createTacticalTeardropPinImageData("authority", hazard);
 }
 
 function registerTrustTierMapSprites(map: maplibregl.Map): void {
@@ -524,15 +714,41 @@ function registerTrustTierMapSprites(map: maplibregl.Map): void {
       map.addImage("tier3-dashed-ring", dashed, { pixelRatio: 2 });
     }
   }
+  if (!map.hasImage("vpin-high")) {
+    const vHigh = createVolcanoPinImageData(true);
+    if (vHigh) map.addImage("vpin-high", vHigh, { pixelRatio: 2 });
+  }
+  if (!map.hasImage("vpin-mid")) {
+    const vMid = createVolcanoPinImageData(false);
+    if (vMid) map.addImage("vpin-mid", vMid, { pixelRatio: 2 });
+  }
   for (const h of ALL_12_HAZARDS_FOR_SPRITES) {
-    const imgId = `tier1-icon-${h}`;
-    if (!map.hasImage(imgId)) {
+    const legacyId = `tier1-icon-${h}`;
+    if (!map.hasImage(legacyId)) {
       const glyph = createTier1HazardGlyphImageData(h);
-      if (glyph) {
-        map.addImage(imgId, glyph, { pixelRatio: 2 });
+      if (glyph) map.addImage(legacyId, glyph, { pixelRatio: 2 });
+    }
+    for (const tone of ALL_TACTICAL_PIN_TONES) {
+      const tId = `tpin-${tone}-${h}`;
+      if (!map.hasImage(tId)) {
+        const pin = createTacticalTeardropPinImageData(tone, h);
+        if (pin) map.addImage(tId, pin, { pixelRatio: 2 });
       }
     }
   }
+}
+
+function resolveTacticalPinTone(inc: IncidentRecord): TacticalPinTone {
+  const lc = inc.mode === "live" ? (inc.lifecycleStatus ?? "AKTIF_TERKONFIRMASI") : "AKTIF_TERKONFIRMASI";
+  if (lc === "PEMANTAUAN_LANJUTAN") return "monitoring";
+  const tier = inc.mode === "live" ? (inc.trustTier ?? "TIER_3_PERLU_VERIFIKASI") : "SIMULASI";
+  if (tier === "TIER_3_PERLU_VERIFIKASI") return "unverified";
+  if (tier === "TIER_2_TERKONFIRMASI") return "confirmed";
+  if (inc.severity === "awas" || inc.hazard === "erupsi" || inc.sourceType === "VAAC") {
+    return "critical";
+  }
+  if (inc.severity === "siaga") return "siaga";
+  return "authority";
 }
 
 function buildIncidentPoints(
@@ -554,6 +770,8 @@ function buildIncidentPoints(
         1,
         inc.corroboratingSources?.length ?? 1
       );
+      const pinTone = resolveTacticalPinTone(inc);
+      const tacticalPinIcon = `tpin-${pinTone}-${inc.hazard}`;
       const mapLabel =
         lifecycleStatus === "PEMANTAUAN_LANJUTAN"
           ? `[Pantauan] ${HAZARD_LABELS_ID[inc.hazard]} · Menunggu Konfirmasi`
@@ -579,7 +797,8 @@ function buildIncidentPoints(
           lifecycleStatus,
           corroboratingCount,
           tier2CountText: String(corroboratingCount),
-          tier1Icon: `tier1-icon-${inc.hazard}`,
+          tier1Icon: tacticalPinIcon,
+          tacticalPinIcon,
           mapLabel,
           selected: inc.id === selectedId ? 1 : 0,
         },
@@ -625,8 +844,17 @@ export function RadarCommandMap({
   onRegionScopeChange,
   selectedIncidentIntel = null,
   onQuickActionFromMap,
+  defaultBasemapMode = "satellite",
+  showLegend = true,
+  showWindDefault = true,
+  showRadarDefault = true,
+  vaacAdvisories = [],
+  volcanoCatalog = PVMBG_VOLCANO_CATALOG,
 }: RadarCommandMapProps) {
-  const { mode: contextMode, isOnline, modeHydrated } = useAppMode();
+  const appModeCtx = useOptionalAppMode();
+  const contextMode: GlobalAppMode = appModeCtx?.mode ?? "simulation";
+  const isOnline = appModeCtx?.isOnline ?? true;
+  const modeHydrated = appModeCtx?.modeHydrated ?? true;
   const activeMode: GlobalAppMode = modeProp ?? contextMode;
   const isLive = activeMode === "live";
 
@@ -634,6 +862,10 @@ export function RadarCommandMap({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const incidentsRef = useRef<IncidentRecord[]>(incidents);
   incidentsRef.current = incidents;
+  const volcanoCatalogRef = useRef<readonly PvmbgVolcanoEntry[]>(volcanoCatalog);
+  volcanoCatalogRef.current = volcanoCatalog;
+  const vaacAdvisoriesRef = useRef<DarwinVaacAdvisoryRecord[]>(vaacAdvisories);
+  vaacAdvisoriesRef.current = vaacAdvisories;
   const selectedIncidentIdRef = useRef<string | null>(selectedIncidentId);
   selectedIncidentIdRef.current = selectedIncidentId;
   const onSelectIncidentRef = useRef(onSelectIncident);
@@ -647,15 +879,23 @@ export function RadarCommandMap({
   const [registeredLayerIds, setRegisteredLayerIds] = useState<string[]>([]);
   const [layersCollapsed, setLayersCollapsed] = useState(false);
   const [webglFallback, setWebglFallback] = useState<string | null>(null);
-  const [basemapMode, setBasemapMode] = useState<
-    "satellite" | "osm" | "topo" | "offline"
-  >("satellite");
+  const [basemapMode, setBasemapMode] = useState<RadarBasemapMode>(
+    defaultBasemapMode
+  );
+  const basemapModeRef = useRef<RadarBasemapMode>(basemapMode);
+  basemapModeRef.current = basemapMode;
   const [currentZoom, setCurrentZoom] = useState<number>(initialZoom);
   const [currentCenter, setCurrentCenter] = useState<[number, number]>(initialCenter);
   const mapInstanceSeqRef = useRef<number>(0);
   const [mapInstanceId, setMapInstanceId] = useState<number>(0);
   const [hoveredKal, setHoveredKal] = useState<HoverKalurahanInfo | null>(null);
   const [hoveredIncident, setHoveredIncident] = useState<HoverIncidentInfo | null>(
+    null
+  );
+  const [hoveredCluster, setHoveredCluster] = useState<HoverClusterInfo | null>(null);
+  const [hoveredVolcano, setHoveredVolcano] = useState<HoverVolcanoInfo | null>(null);
+  const [hoveredVaac, setHoveredVaac] = useState<HoverVaacInfo | null>(null);
+  const [selectedVolcano, setSelectedVolcano] = useState<PvmbgVolcanoEntry | null>(
     null
   );
   const [selectedAnchorPx, setSelectedAnchorPx] = useState<{
@@ -666,15 +906,33 @@ export function RadarCommandMap({
   } | null>(null);
   const [mapHudDismissedId, setMapHudDismissedId] = useState<string | null>(null);
 
-  // Layer toggles (Zoom Earth-style: Satelit HD, Radar, Satelit Hujan NASA, Aliran Angin, Batas Wilayah)
-  const [showRadar, setShowRadar] = useState(true);
+  // Layer toggles (Zoom Earth-style: Satelit HD, Gelap Command, Radar, Satelit Hujan NASA, Aliran Angin, Batas Wilayah)
+  const [showRadar, setShowRadar] = useState(showRadarDefault);
   const [showSatellitePrecip, setShowSatellitePrecip] = useState(false);
-  const [showWindFlow, setShowWindFlow] = useState(true);
+  const [showWindFlow, setShowWindFlow] = useState(showWindDefault);
   const [showForecastStrip, setShowForecastStrip] = useState(true);
   const [showKabupaten, setShowKabupaten] = useState(true);
   const [showKalurahan, setShowKalurahan] = useState(true);
   const [showRivers, setShowRivers] = useState(true);
   const [showAum, setShowAum] = useState(true);
+  const [showVolcanoes, setShowVolcanoes] = useState(true);
+  const [showVaacAsh, setShowVaacAsh] = useState(true);
+  const [vaacHorizon, setVaacHorizon] = useState<VaacForecastHorizon>("forecast6h");
+
+  // ANTI-BUG #4: Popover mengambang saling eksklusif (Legenda / ISPU / Search / GPS)
+  const [activePopover, setActivePopover] = useState<ActiveMapPopover>("none");
+
+  // Cek Jarak GPS Relawan Opsional (Haversine km, aman di headless / izin ditolak)
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<
+    | { ok: true; lat: number; lng: number; report: NearestIncidentSafetyReport }
+    | { ok: false; message: string }
+    | null
+  >(null);
+
+  const clusterActive = isLive && regionScope === "NASIONAL";
+  const clusterActiveRef = useRef<boolean>(clusterActive);
+  clusterActiveRef.current = clusterActive;
 
   // Live weather & forecast state (Open-Meteo Live vs Simulasi deterministik)
   const [liveWeather, setLiveWeather] = useState<WeatherForecastPayload | null>(null);
@@ -730,11 +988,13 @@ export function RadarCommandMap({
   // 2. Sync offline basemap state with navigator.onLine
   useEffect(() => {
     if (!isOnline) {
-      setBasemapMode("offline");
+      setBasemapMode((prev) => (prev === "dark" ? "dark" : "offline"));
     } else {
-      setBasemapMode((prev) => (prev === "offline" ? "satellite" : prev));
+      setBasemapMode((prev) =>
+        prev === "offline" ? defaultBasemapMode : prev
+      );
     }
-  }, [isOnline]);
+  }, [isOnline, defaultBasemapMode]);
 
   // 3. Fetch Live Radar ONLY when mode === 'live' (strict isolation)
   const loadLiveRadar = useCallback(
@@ -902,6 +1162,37 @@ export function RadarCommandMap({
   const kabLabelsGeo = useMemo(() => buildCentroidPoints(kabGeo), [kabGeo]);
   const kalLabelsGeo = useMemo(() => buildCentroidPoints(kalGeo), [kalGeo]);
 
+  // Indeks pencarian 100% lokal/luring (insiden aktif + 45 gunung api + 38 provinsi + 438+ kalurahan DIY + 20 aset AUM)
+  const localSearchIndex = useMemo(() => {
+    const kalurahanList = kalLabelsGeo.features
+      .filter((f) => f.geometry.type === "Point")
+      .map((f) => ({
+        name: String(f.properties?.name ?? ""),
+        kapanewon: String(f.properties?.kapanewon ?? ""),
+        kabupaten: String(f.properties?.kabupaten ?? "DIY"),
+        coordinates: [
+          f.geometry.coordinates[0],
+          f.geometry.coordinates[1],
+        ] as [number, number],
+      }));
+
+    return buildLocalMapSearchIndex({
+      incidents,
+      aumAssets: regionData?.aumAssets ?? [],
+      kalurahanList,
+    });
+  }, [incidents, regionData?.aumAssets, kalLabelsGeo]);
+
+  const vaacGeoBundle = useMemo(
+    () => buildVaacAshGeoJson(vaacAdvisories, vaacHorizon),
+    [vaacAdvisories, vaacHorizon]
+  );
+
+  const activeVolcanoesGeo = useMemo(
+    () => buildActiveVolcanoesGeoJson(volcanoCatalog, 2),
+    [volcanoCatalog]
+  );
+
   useEffect(() => {
     if (kalLabelsGeo.features.length === 0) return;
     const mapCenters: Record<string, [number, number]> = {};
@@ -965,9 +1256,36 @@ export function RadarCommandMap({
         type: "geojson",
         data: buildIncidentPoints(incidentsRef.current, selectedIncidentId),
       },
+      "incidents-clustered-src": {
+        type: "geojson",
+        data: buildIncidentPoints(incidentsRef.current, selectedIncidentId),
+        ...NATIONAL_CLUSTER_CONFIG,
+      },
+      "vaac-observed-src": {
+        type: "geojson",
+        data: vaacGeoBundle.observed,
+      },
+      "vaac-forecast-src": {
+        type: "geojson",
+        data: vaacGeoBundle.forecast,
+      },
+      "vaac-labels-src": {
+        type: "geojson",
+        data: vaacGeoBundle.labels,
+      },
+      "pvmbg-volcanoes-src": {
+        type: "geojson",
+        data: activeVolcanoesGeo,
+      },
       "qrd-routes-src": {
         type: "geojson",
         data: qrdRouteGeoJson ?? EMPTY_LINES,
+      },
+      "qrd-arc-pulses-src": {
+        type: "geojson",
+        data: qrdRouteGeoJson
+          ? buildArcPulsePointsGeoJson(qrdRouteGeoJson, 0)
+          : EMPTY_POINTS,
       },
     };
 
@@ -1171,15 +1489,120 @@ export function RadarCommandMap({
           "line-width": ["case", ["==", ["get", "selected"], 1], 3, 2],
         },
       },
-      // Layer Rute QRD (digambar saat pengguna klik 'Tampilkan Rute di Peta')
+      // Layer Sebaran Abu Vulkanik Darwin VAAC (Observed oranye-amber transparan + Kerucut Prakiraan +6/+12/+18j + Label Arah)
+      {
+        id: "vaac-observed-fill",
+        type: "fill",
+        source: "vaac-observed-src",
+        layout: {
+          visibility: activeMode === "live" && showVaacAsh ? "visible" : "none",
+        },
+        paint: {
+          "fill-color": "#fb923c",
+          "fill-opacity": 0.38,
+        },
+      },
+      {
+        id: "vaac-observed-outline",
+        type: "line",
+        source: "vaac-observed-src",
+        layout: {
+          visibility: activeMode === "live" && showVaacAsh ? "visible" : "none",
+        },
+        paint: {
+          "line-color": VAAC_ASH_LEGEND_STYLE.observedStroke,
+          "line-width": 2.2,
+        },
+      },
+      {
+        id: "vaac-forecast-fill",
+        type: "fill",
+        source: "vaac-forecast-src",
+        layout: {
+          visibility: activeMode === "live" && showVaacAsh ? "visible" : "none",
+        },
+        paint: {
+          "fill-color": "#fde68a",
+          "fill-opacity": 0.26,
+        },
+      },
+      {
+        id: "vaac-forecast-line",
+        type: "line",
+        source: "vaac-forecast-src",
+        layout: {
+          visibility: activeMode === "live" && showVaacAsh ? "visible" : "none",
+        },
+        paint: {
+          "line-color": VAAC_ASH_LEGEND_STYLE.forecastStroke,
+          "line-width": 2.2,
+          "line-dasharray": [4, 3],
+        },
+      },
+      {
+        id: "vaac-ash-label",
+        type: "symbol",
+        source: "vaac-labels-src",
+        layout: {
+          visibility: activeMode === "live" && showVaacAsh ? "visible" : "none",
+          "text-field": ["get", "labelText"],
+          "text-size": 10.5,
+          "text-font": ["Open Sans Bold"],
+          "text-allow-overlap": false,
+          "text-padding": 4,
+        },
+        paint: {
+          "text-color": "#fef3c7",
+          "text-halo-color": "#0f172a",
+          "text-halo-width": 2,
+        },
+      },
+      // Layer Gunung Api Aktif PVMBG (Level II Waspada s.d. Level IV Awas)
+      {
+        id: "pvmbg-volcanoes-pulse",
+        type: "circle",
+        source: "pvmbg-volcanoes-src",
+        filter: [">=", ["get", "levelNumber"], 3],
+        layout: {
+          visibility: activeMode === "live" && showVolcanoes ? "visible" : "none",
+        },
+        paint: {
+          "circle-radius": 18,
+          "circle-color": "#f97316",
+          "circle-opacity": 0.22,
+          "circle-stroke-width": 1.8,
+          "circle-stroke-color": "#fb923c",
+          "circle-stroke-opacity": 0.85,
+        },
+      },
+      {
+        id: "pvmbg-volcanoes-pin",
+        type: "symbol",
+        source: "pvmbg-volcanoes-src",
+        layout: {
+          visibility: activeMode === "live" && showVolcanoes ? "visible" : "none",
+          "icon-image": ["get", "pinIcon"],
+          "icon-anchor": "bottom",
+          "icon-size": [
+            "case",
+            [">=", ["get", "levelNumber"], 3],
+            0.82,
+            0.66,
+          ],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": false,
+        },
+      },
+      // Layer Rute & Arc Logistik QRD Melengkung Beranimasi (#06B6D4 / #10B981)
       {
         id: "qrd-routes-casing",
         type: "line",
         source: "qrd-routes-src",
         paint: {
-          "line-color": MAP_BOUNDARY_AND_ASSET_STYLE.qrdRouteCasing,
-          "line-width": 6,
-          "line-opacity": 0.9,
+          "line-color": "#060A13",
+          "line-width": 7,
+          "line-opacity": 0.72,
+          "line-blur": 1.5,
         },
       },
       {
@@ -1187,9 +1610,30 @@ export function RadarCommandMap({
         type: "line",
         source: "qrd-routes-src",
         paint: {
-          "line-color": MAP_BOUNDARY_AND_ASSET_STYLE.qrdRouteColor,
-          "line-width": 3.5,
+          "line-color": [
+            "coalesce",
+            ["get", "arcColor"],
+            "#06B6D4",
+          ],
+          "line-width": 3.4,
           "line-dasharray": MAP_BOUNDARY_AND_ASSET_STYLE.qrdRouteDash,
+          "line-opacity": 0.95,
+        },
+      },
+      {
+        id: "qrd-arc-pulses-layer",
+        type: "circle",
+        source: "qrd-arc-pulses-src",
+        paint: {
+          "circle-radius": 5.2,
+          "circle-color": "#F8FAFC",
+          "circle-stroke-width": 3,
+          "circle-stroke-color": [
+            "coalesce",
+            ["get", "arcColor"],
+            "#06B6D4",
+          ],
+          "circle-opacity": 0.96,
         },
       },
       // Layer Aset AUM & RS PKU
@@ -1237,6 +1681,41 @@ export function RadarCommandMap({
           "circle-stroke-width": 1.8,
           "circle-stroke-color": "#94a3b8",
           "circle-stroke-opacity": 0.85,
+        },
+      },
+      // Cincin Beacon Berkedip untuk Seluruh Titik Kejadian Aktif (Command Center)
+      {
+        id: "incident-beacon-pulse",
+        type: "circle",
+        source: "incidents-pts-src",
+        filter: [
+          "all",
+          ["!=", ["get", "lifecycleStatus"], "PEMANTAUAN_LANJUTAN"],
+          ["!=", ["get", "trustTier"], "TIER_3_PERLU_VERIFIKASI"],
+        ],
+        paint: {
+          "circle-radius": ["case", ["==", ["get", "selected"], 1], 24, 17],
+          "circle-color": [
+            "match",
+            ["get", "severity"],
+            "awas",
+            "#F43F5E",
+            "siaga",
+            "#F59E0B",
+            "#06B6D4",
+          ],
+          "circle-opacity": 0.16,
+          "circle-stroke-width": 1.8,
+          "circle-stroke-color": [
+            "match",
+            ["get", "severity"],
+            "awas",
+            "#F43F5E",
+            "siaga",
+            "#F59E0B",
+            "#10B981",
+          ],
+          "circle-stroke-opacity": 0.72,
         },
       },
       {
@@ -1338,94 +1817,34 @@ export function RadarCommandMap({
         type: "circle",
         source: "incidents-pts-src",
         paint: {
-          "circle-radius": [
-            "case",
-            ["==", ["get", "lifecycleStatus"], "PEMANTAUAN_LANJUTAN"],
-            ["case", ["==", ["get", "selected"], 1], 10.5, 8.5],
-            [
-              "match",
-              ["get", "trustTier"],
-              "TIER_1_OTORITAS",
-              ["case", ["==", ["get", "selected"], 1], 14, 11.5],
-              "TIER_2_TERKONFIRMASI",
-              ["case", ["==", ["get", "selected"], 1], 13, 10.5],
-              "TIER_3_PERLU_VERIFIKASI",
-              ["case", ["==", ["get", "selected"], 1], 9, 7.5],
-              ["case", ["==", ["get", "selected"], 1], 9, 7],
-            ],
-          ],
+          "circle-radius": ["case", ["==", ["get", "selected"], 1], 5.5, 4.2],
           "circle-color": [
             "case",
             ["==", ["get", "lifecycleStatus"], "PEMANTAUAN_LANJUTAN"],
-            "#5b7694",
+            "#64748b",
             [
               "match",
-              ["get", "trustTier"],
-              "TIER_1_OTORITAS",
-              LIVE_TRUST_TIER_MAP_STYLE.TIER_1_OTORITAS.pinColor,
-              "TIER_2_TERKONFIRMASI",
-              LIVE_TRUST_TIER_MAP_STYLE.TIER_2_TERKONFIRMASI.pinColor,
-              "TIER_3_PERLU_VERIFIKASI",
-              LIVE_TRUST_TIER_MAP_STYLE.TIER_3_PERLU_VERIFIKASI.pinColor,
-              [
-                "match",
-                ["get", "severity"],
-                "awas",
-                SIMULATION_HAZARD_MAP_STYLE.pinFill.awas,
-                "siaga",
-                SIMULATION_HAZARD_MAP_STYLE.pinFill.siaga,
-                SIMULATION_HAZARD_MAP_STYLE.pinFill.waspada,
-              ],
+              ["get", "severity"],
+              "awas",
+              "#ef4444",
+              "siaga",
+              "#f97316",
+              "#10b981",
             ],
           ],
-          "circle-opacity": [
-            "case",
-            ["==", ["get", "lifecycleStatus"], "PEMANTAUAN_LANJUTAN"],
-            0.65,
-            [
-              "match",
-              ["get", "trustTier"],
-              "TIER_3_PERLU_VERIFIKASI",
-              0.78,
-              1,
-            ],
-          ],
-          "circle-stroke-width": [
-            "case",
-            ["==", ["get", "lifecycleStatus"], "PEMANTAUAN_LANJUTAN"],
-            1.8,
-            [
-              "match",
-              ["get", "trustTier"],
-              "TIER_1_OTORITAS",
-              2.8,
-              "TIER_2_TERKONFIRMASI",
-              2.4,
-              "TIER_3_PERLU_VERIFIKASI",
-              1.6,
-              2.4,
-            ],
-          ],
-          "circle-stroke-color": [
-            "case",
-            ["==", ["get", "lifecycleStatus"], "PEMANTAUAN_LANJUTAN"],
-            "#cbd5e1",
-            "#ffffff",
-          ],
+          "circle-opacity": 0.95,
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#ffffff",
         },
       },
       {
         id: "incident-tier1-icon",
         type: "symbol",
         source: "incidents-pts-src",
-        filter: [
-          "all",
-          ["==", ["get", "trustTier"], "TIER_1_OTORITAS"],
-          ["!=", ["get", "lifecycleStatus"], "PEMANTAUAN_LANJUTAN"],
-        ],
         layout: {
-          "icon-image": ["get", "tier1Icon"],
-          "icon-size": ["case", ["==", ["get", "selected"], 1], 0.85, 0.72],
+          "icon-image": ["get", "tacticalPinIcon"],
+          "icon-anchor": "bottom",
+          "icon-size": ["case", ["==", ["get", "selected"], 1], 1.05, 0.88],
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
         },
@@ -1441,13 +1860,16 @@ export function RadarCommandMap({
         ],
         layout: {
           "text-field": ["get", "tier2CountText"],
-          "text-size": ["case", ["==", ["get", "selected"], 1], 11.5, 10],
+          "text-size": ["case", ["==", ["get", "selected"], 1], 11, 9.5],
           "text-font": ["Open Sans Bold"],
+          "text-offset": [1.05, -2.6],
           "text-allow-overlap": true,
           "text-ignore-placement": true,
         },
         paint: {
-          "text-color": LIVE_TRUST_TIER_MAP_STYLE.TIER_2_TERKONFIRMASI.textColor,
+          "text-color": "#fef3c7",
+          "text-halo-color": "#0f172a",
+          "text-halo-width": 2,
         },
       },
       // Label Sungai
@@ -1514,7 +1936,7 @@ export function RadarCommandMap({
           "text-field": ["get", "mapLabel"],
           "text-size": ["case", ["==", ["get", "selected"], 1], 11.5, 10],
           "text-font": ["Open Sans Bold"],
-          "text-offset": [0, 1.65],
+          "text-offset": [0, 0.9],
           "text-anchor": "top",
           "text-allow-overlap": false,
         },
@@ -1552,15 +1974,186 @@ export function RadarCommandMap({
           ],
           "text-halo-width": 2.4,
         },
+      },
+      // Layer Clustering Native MapLibre Taktis (khusus Mode Live cakupan Seluruh Indonesia)
+      {
+        id: "incident-clusters-halo",
+        type: "circle",
+        source: "incidents-clustered-src",
+        filter: ["has", "point_count"],
+        layout: {
+          visibility: clusterActiveRef.current ? "visible" : "none",
+        },
+        paint: {
+          "circle-color": [
+            "step",
+            ["get", "point_count"],
+            "#38bdf8",
+            5,
+            "#f97316",
+            15,
+            "#ef4444",
+          ],
+          "circle-radius": [
+            "step",
+            ["get", "point_count"],
+            24,
+            5,
+            30,
+            15,
+            36,
+          ],
+          "circle-opacity": 0.22,
+          "circle-stroke-width": 1.6,
+          "circle-stroke-color": [
+            "step",
+            ["get", "point_count"],
+            "#38bdf8",
+            5,
+            "#fb923c",
+            15,
+            "#f87171",
+          ],
+          "circle-stroke-opacity": 0.65,
+        },
+      },
+      {
+        id: "incident-clusters",
+        type: "circle",
+        source: "incidents-clustered-src",
+        filter: ["has", "point_count"],
+        layout: {
+          visibility: clusterActiveRef.current ? "visible" : "none",
+        },
+        paint: {
+          "circle-color": [
+            "step",
+            ["get", "point_count"],
+            "#0f172a",
+            5,
+            "#7c2d12",
+            15,
+            "#7f1d1d",
+          ],
+          "circle-radius": [
+            "step",
+            ["get", "point_count"],
+            17,
+            5,
+            22,
+            15,
+            27,
+          ],
+          "circle-stroke-width": 2.8,
+          "circle-stroke-color": [
+            "step",
+            ["get", "point_count"],
+            "#38bdf8",
+            5,
+            "#fb923c",
+            15,
+            "#f87171",
+          ],
+          "circle-opacity": 0.95,
+        },
+      },
+      {
+        id: "incident-cluster-count",
+        type: "symbol",
+        source: "incidents-clustered-src",
+        filter: ["has", "point_count"],
+        layout: {
+          visibility: clusterActiveRef.current ? "visible" : "none",
+          "text-field": ["get", "point_count_abbreviated"],
+          "text-font": ["Open Sans Bold"],
+          "text-size": 12.5,
+          "text-allow-overlap": true,
+        },
+        paint: {
+          "text-color": "#f8fafc",
+          "text-halo-color": "#020617",
+          "text-halo-width": 1.4,
+        },
+      },
+      {
+        id: "incident-cluster-unclustered-pulse",
+        type: "circle",
+        source: "incidents-clustered-src",
+        filter: ["!", ["has", "point_count"]],
+        layout: {
+          visibility: clusterActiveRef.current ? "visible" : "none",
+        },
+        paint: {
+          "circle-radius": ["case", ["==", ["get", "selected"], 1], 24, 17],
+          "circle-color": [
+            "match",
+            ["get", "severity"],
+            "awas",
+            "#ef4444",
+            "siaga",
+            "#f97316",
+            "#10b981",
+          ],
+          "circle-opacity": 0.2,
+          "circle-stroke-width": 1.6,
+          "circle-stroke-color": [
+            "match",
+            ["get", "severity"],
+            "awas",
+            "#f87171",
+            "siaga",
+            "#fb923c",
+            "#34d399",
+          ],
+          "circle-stroke-opacity": 0.72,
+        },
+      },
+      {
+        id: "incident-cluster-unclustered",
+        type: "circle",
+        source: "incidents-clustered-src",
+        filter: ["!", ["has", "point_count"]],
+        layout: {
+          visibility: clusterActiveRef.current ? "visible" : "none",
+        },
+        paint: {
+          "circle-radius": ["case", ["==", ["get", "selected"], 1], 5.5, 4],
+          "circle-color": "#ffffff",
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#0f172a",
+        },
+      },
+      {
+        id: "incident-cluster-unclustered-pin",
+        type: "symbol",
+        source: "incidents-clustered-src",
+        filter: ["!", ["has", "point_count"]],
+        layout: {
+          visibility: clusterActiveRef.current ? "visible" : "none",
+          "icon-image": ["get", "tacticalPinIcon"],
+          "icon-anchor": "bottom",
+          "icon-size": ["case", ["==", ["get", "selected"], 1], 1.05, 0.88],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+        },
       }
     );
 
     let map: maplibregl.Map | null = null;
-    let cartoFailed = false;
+    let detachErrorFallback: (() => void) | null = null;
+    let satelliteFailed = false;
     let osmFailed = false;
+    let topoFailed = false;
 
     try {
       registerSmoothImergProtocol(maplibregl);
+
+      const initialBgColor =
+        basemapModeRef.current === "dark"
+          ? "#060A13"
+          : useRasterOnline
+            ? "#0c1929"
+            : "#e8f4f8";
 
       map = new maplibregl.Map({
         container: containerRef.current,
@@ -1569,12 +2162,12 @@ export function RadarCommandMap({
         minZoom: 4.5,
         maxZoom: 17,
         attributionControl: false,
-        style: {
-          version: 8,
+        style: getKeylessMapStyle("offline", {
+          backgroundColor: initialBgColor,
           glyphs: `${origin}/api/v1/map/glyphs/{fontstack}/{range}.pbf`,
           sources,
           layers,
-        },
+        }),
       });
 
       map.addControl(new maplibregl.NavigationControl(), "top-right");
@@ -1586,6 +2179,26 @@ export function RadarCommandMap({
           const dashed = createTier3DashedRingImageData();
           if (dashed && !map.hasImage(missingId)) {
             map.addImage(missingId, dashed, { pixelRatio: 2 });
+          }
+          return;
+        }
+        if (missingId === "vpin-high" || missingId === "vpin-mid") {
+          const vImg = createVolcanoPinImageData(missingId === "vpin-high");
+          if (vImg && !map.hasImage(missingId)) {
+            map.addImage(missingId, vImg, { pixelRatio: 2 });
+          }
+          return;
+        }
+        if (missingId.startsWith("tpin-")) {
+          const rest = missingId.slice("tpin-".length);
+          const dashIdx = rest.indexOf("-");
+          if (dashIdx > 0) {
+            const tone = rest.slice(0, dashIdx) as TacticalPinTone;
+            const hazard = rest.slice(dashIdx + 1) as HazardType;
+            const pin = createTacticalTeardropPinImageData(tone, hazard);
+            if (pin && !map.hasImage(missingId)) {
+              map.addImage(missingId, pin, { pixelRatio: 2 });
+            }
           }
           return;
         }
@@ -1697,25 +2310,115 @@ export function RadarCommandMap({
         setHoveredKal(null);
       });
 
-      // Klik pin insiden (prioritas utama) atau poligon zona bahaya -> buka Command Drawer
-      // Menggunakan 1 handler terpadu agar klik titik pin (mis. Gempa merah di atas poligon banjir)
-      // tidak tertimpa oleh poligon lain yang tumpang-tindih di bawahnya.
+      // Klik pin insiden (prioritas utama), klaster nasional, gunung api aktif, awan abu VAAC, atau poligon zona bahaya
       map.on("click", (e: maplibregl.MapMouseEvent) => {
         if (!map) return;
-        const pad = 8;
+        const pad = 12;
         const hitBox: [[number, number], [number, number]] = [
           [e.point.x - pad, e.point.y - pad],
           [e.point.x + pad, e.point.y + pad],
         ];
 
+        const queryExistingLayers = (layerIds: string[]) => {
+          const present = layerIds.filter((id) => Boolean(map?.getLayer(id)));
+          if (present.length === 0) return [];
+          return map!.queryRenderedFeatures(hitBox, { layers: present });
+        };
+
         let hitIncident: IncidentRecord | undefined;
 
-        if (map.getLayer("incident-points")) {
-          const pinHits = map.queryRenderedFeatures(hitBox, {
-            layers: ["incident-points"],
+        // 0. Prioritas klik pin tunggal pada mode klaster nasional
+        if (clusterActiveRef.current) {
+          const unclusteredHits = queryExistingLayers([
+            "incident-cluster-unclustered-pin",
+            "incident-cluster-unclustered",
+          ]);
+          if (unclusteredHits.length > 0) {
+            const id = String(unclusteredHits[0].properties?.id ?? "");
+            hitIncident = incidentsRef.current.find((inc) => inc.id === id);
+          }
+        }
+
+        // 0b. Klik klaster nasional -> easeTo ke zoom ekspansi atau buka daun klaster bila bertumpuk pada koordinat sama
+        if (!hitIncident && clusterActiveRef.current && map.getLayer("incident-clusters")) {
+          const clusterHits = map.queryRenderedFeatures(hitBox, {
+            layers: ["incident-clusters"],
           });
+          const topCluster = clusterHits[0];
+          const clusterId = Number(topCluster?.properties?.cluster_id);
+          if (
+            topCluster &&
+            topCluster.geometry.type === "Point" &&
+            Number.isFinite(clusterId)
+          ) {
+            const clusterSource = map.getSource("incidents-clustered-src") as
+              | maplibregl.GeoJSONSource
+              | undefined;
+            const coords = topCluster.geometry.coordinates as [number, number];
+            const openFirstLeaf = () => {
+              if (
+                clusterSource &&
+                typeof clusterSource.getClusterLeaves === "function"
+              ) {
+                void Promise.resolve(clusterSource.getClusterLeaves(clusterId, 5, 0))
+                  .then((leaves) => {
+                    const firstId = String(leaves?.[0]?.properties?.id ?? "");
+                    const matched = incidentsRef.current.find(
+                      (inc) => inc.id === firstId
+                    );
+                    if (matched) {
+                      setSelectedVolcano(null);
+                      onSelectIncidentRef.current?.(matched);
+                    }
+                  })
+                  .catch(() => {
+                    // Abaikan
+                  });
+              }
+            };
+
+            if (clusterSource && typeof clusterSource.getClusterExpansionZoom === "function") {
+              void Promise.resolve(clusterSource.getClusterExpansionZoom(clusterId))
+                .then((expansionZoom) => {
+                  const curZoom = map?.getZoom() ?? 5;
+                  if (
+                    expansionZoom === undefined ||
+                    expansionZoom >= 12.5 ||
+                    curZoom >= 9.0
+                  ) {
+                    map?.easeTo({
+                      center: coords,
+                      zoom: Math.max(curZoom, 9.6),
+                      duration: 550,
+                    });
+                    openFirstLeaf();
+                  } else {
+                    map?.easeTo({
+                      center: coords,
+                      zoom: Math.min(12.5, Math.max(expansionZoom + 0.5, curZoom + 1.6)),
+                      duration: 550,
+                    });
+                  }
+                })
+                .catch(() => {
+                  map?.easeTo({
+                    center: coords,
+                    zoom: Math.min(12, map.getZoom() + 2),
+                    duration: 550,
+                  });
+                });
+            }
+            return;
+          }
+        }
+
+        // 1. Klik pin individual (Mode DIY Live & Mode Simulasi)
+        if (!hitIncident && !clusterActiveRef.current) {
+          const pinHits = queryExistingLayers([
+            "incident-tier1-icon",
+            "incident-points",
+          ]);
           if (pinHits.length > 0) {
-            // Pilih pin terdekat dari titik klik mouse
             let bestDist = Number.POSITIVE_INFINITY;
             for (const f of pinHits) {
               const id = String(f.properties?.id ?? "");
@@ -1731,12 +2434,82 @@ export function RadarCommandMap({
           }
         }
 
-        if (!hitIncident && map.getLayer("sim-hazard-zones")) {
+        if (hitIncident) {
+          setSelectedVolcano(null);
+          const isNat = (hitIncident.regionScope ?? "DIY") === "NASIONAL";
+          map.flyTo({
+            center: hitIncident.coordinates,
+            zoom: Math.max(map.getZoom(), isNat ? 9.2 : 11.6),
+            duration: 750,
+          });
+          onSelectIncidentRef.current?.(hitIncident);
+          return;
+        }
+
+        // 2. Klik pin Gunung Api Aktif PVMBG -> tampilkan kartu status gunung api & fokus ke kawah
+        const volcanoHits = queryExistingLayers(["pvmbg-volcanoes-pin"]);
+        if (volcanoHits.length > 0) {
+          const vid = String(volcanoHits[0].properties?.id ?? "");
+          const volcano = volcanoCatalogRef.current.find((v) => v.id === vid);
+          if (volcano) {
+            const shortName = volcano.name.replace(/^Gunung\s+/i, "").toLowerCase();
+            const matchingVaacOrErupsi = incidentsRef.current.find(
+              (inc) =>
+                (inc.hazard === "erupsi" ||
+                  inc.sourceType === "VAAC" ||
+                  inc.sourceType === "PVMBG") &&
+                inc.title.toLowerCase().includes(shortName)
+            );
+            map.flyTo({
+              center: volcano.coordinates,
+              zoom: Math.max(map.getZoom(), 9.8),
+              duration: 700,
+            });
+            if (matchingVaacOrErupsi) {
+              setSelectedVolcano(null);
+              onSelectIncidentRef.current?.(matchingVaacOrErupsi);
+            } else {
+              setSelectedVolcano(volcano);
+            }
+            return;
+          }
+        }
+
+        // 3. Klik poligon Sebaran Abu Vulkanik Darwin VAAC -> buka buletin VAAC terkait
+        const vaacHits = queryExistingLayers([
+          "vaac-observed-fill",
+          "vaac-forecast-fill",
+        ]);
+        if (vaacHits.length > 0) {
+          const vaacId = String(vaacHits[0].properties?.id ?? "");
+          const vaacVolcano = String(vaacHits[0].properties?.volcanoName ?? "")
+            .replace(/^Gunung\s+/i, "")
+            .toLowerCase();
+          const matchedVaac = incidentsRef.current.find(
+            (inc) =>
+              inc.id === vaacId ||
+              (inc.sourceType === "VAAC" &&
+                vaacVolcano.length > 0 &&
+                inc.title.toLowerCase().includes(vaacVolcano))
+          );
+          if (matchedVaac) {
+            setSelectedVolcano(null);
+            map.flyTo({
+              center: matchedVaac.coordinates,
+              zoom: Math.max(map.getZoom(), 8.2),
+              duration: 700,
+            });
+            onSelectIncidentRef.current?.(matchedVaac);
+            return;
+          }
+        }
+
+        // 4. Klik poligon zona bahaya insiden / simulasi
+        if (map.getLayer("sim-hazard-zones")) {
           const polyHits = map.queryRenderedFeatures(e.point, {
             layers: ["sim-hazard-zones"],
           });
           if (polyHits.length > 0) {
-            // Jika beberapa poligon saling tumpang-tindih, pilih zona paling spesifik (areaKm2 terkecil)
             const matched = polyHits
               .map((f) =>
                 incidentsRef.current.find(
@@ -1750,29 +2523,75 @@ export function RadarCommandMap({
         }
 
         if (hitIncident) {
+          setSelectedVolcano(null);
           map.flyTo({
             center: hitIncident.coordinates,
             zoom: Math.max(map.getZoom(), 11.6),
             duration: 750,
           });
           onSelectIncidentRef.current?.(hitIncident);
+        } else {
+          setSelectedVolcano(null);
         }
       });
 
-      // Hover interaktif pada pin insiden & zona bahaya (Lingkaran A: tampilkan ringkasan Dampak, Kebutuhan, & Kelas)
+      // Hover interaktif penuh pada seluruh pin (DIY & Nasional), klaster, gunung api aktif PVMBG, abu vulkanik VAAC, & zona bahaya
       map.on("mousemove", (e: maplibregl.MapMouseEvent) => {
         if (!map) return;
-        const pad = 8;
+        const pad = 11;
         const hitBox: [[number, number], [number, number]] = [
           [e.point.x - pad, e.point.y - pad],
           [e.point.x + pad, e.point.y + pad],
         ];
 
+        const queryExistingLayers = (layerIds: string[]) => {
+          const present = layerIds.filter((id) => Boolean(map?.getLayer(id)));
+          if (present.length === 0) return [];
+          return map!.queryRenderedFeatures(hitBox, { layers: present });
+        };
+
         let hoverTarget: IncidentRecord | undefined;
-        if (map.getLayer("incident-points")) {
-          const pinHits = map.queryRenderedFeatures(hitBox, {
-            layers: ["incident-points"],
+
+        // 1. Cek pin tunggal pada mode klaster nasional
+        if (clusterActiveRef.current) {
+          const unclusteredHits = queryExistingLayers([
+            "incident-cluster-unclustered-pin",
+            "incident-cluster-unclustered",
+          ]);
+          if (unclusteredHits.length > 0) {
+            const id = String(unclusteredHits[0].properties?.id ?? "");
+            hoverTarget = incidentsRef.current.find((inc) => inc.id === id);
+          }
+        }
+
+        // 2. Cek klaster nasional
+        if (!hoverTarget && clusterActiveRef.current && map.getLayer("incident-clusters")) {
+          const clusterHits = map.queryRenderedFeatures(hitBox, {
+            layers: ["incident-clusters"],
           });
+          if (clusterHits.length > 0) {
+            const count = Number(clusterHits[0].properties?.point_count ?? 0);
+            if (count > 0) {
+              map.getCanvas().style.cursor = "pointer";
+              setHoveredIncident(null);
+              setHoveredVolcano(null);
+              setHoveredVaac(null);
+              setHoveredCluster({
+                pointCount: count,
+                x: e.point.x,
+                y: e.point.y,
+              });
+              return;
+            }
+          }
+        }
+
+        // 3. Cek pin individual (DIY Live & Simulasi)
+        if (!hoverTarget && !clusterActiveRef.current) {
+          const pinHits = queryExistingLayers([
+            "incident-tier1-icon",
+            "incident-points",
+          ]);
           if (pinHits.length > 0) {
             let bestDist = Number.POSITIVE_INFINITY;
             for (const f of pinHits) {
@@ -1789,7 +2608,63 @@ export function RadarCommandMap({
           }
         }
 
-        if (!hoverTarget && map.getLayer("sim-hazard-zones")) {
+        if (hoverTarget) {
+          map.getCanvas().style.cursor = "pointer";
+          setHoveredCluster(null);
+          setHoveredVolcano(null);
+          setHoveredVaac(null);
+          setHoveredIncident({
+            incident: hoverTarget,
+            x: e.point.x,
+            y: e.point.y,
+          });
+          return;
+        }
+
+        // 4. Cek pin Gunung Api Aktif PVMBG
+        const volcanoHits = queryExistingLayers(["pvmbg-volcanoes-pin"]);
+        if (volcanoHits.length > 0) {
+          const vid = String(volcanoHits[0].properties?.id ?? "");
+          const volcano = volcanoCatalogRef.current.find((v) => v.id === vid);
+          if (volcano) {
+            map.getCanvas().style.cursor = "pointer";
+            setHoveredIncident(null);
+            setHoveredCluster(null);
+            setHoveredVaac(null);
+            setHoveredVolcano({
+              volcano,
+              x: e.point.x,
+              y: e.point.y,
+            });
+            return;
+          }
+        }
+
+        // 5. Cek poligon Sebaran Abu Vulkanik Darwin VAAC
+        const vaacHits = queryExistingLayers([
+          "vaac-observed-fill",
+          "vaac-forecast-fill",
+        ]);
+        if (vaacHits.length > 0) {
+          const props = vaacHits[0].properties ?? {};
+          map.getCanvas().style.cursor = "pointer";
+          setHoveredIncident(null);
+          setHoveredCluster(null);
+          setHoveredVolcano(null);
+          setHoveredVaac({
+            volcanoName: String(props.volcanoName ?? "Gunung Api"),
+            flightLevel: String(props.flightLevel ?? "SFC/FL150"),
+            movementText: String(props.movementText ?? ""),
+            advisoryNumber: String(props.advisoryNumber ?? "-"),
+            layerKind: String(props.layerKind ?? "observed"),
+            x: e.point.x,
+            y: e.point.y,
+          });
+          return;
+        }
+
+        // 6. Cek poligon zona bahaya insiden / simulasi
+        if (map.getLayer("sim-hazard-zones")) {
           const polyHits = map.queryRenderedFeatures(e.point, {
             layers: ["sim-hazard-zones"],
           });
@@ -1802,43 +2677,63 @@ export function RadarCommandMap({
               )
               .filter((x): x is IncidentRecord => Boolean(x));
             matched.sort((a, b) => a.areaKm2 - b.areaKm2);
-            hoverTarget = matched[0];
+            if (matched[0]) {
+              map.getCanvas().style.cursor = "pointer";
+              setHoveredCluster(null);
+              setHoveredVolcano(null);
+              setHoveredVaac(null);
+              setHoveredIncident({
+                incident: matched[0],
+                x: e.point.x,
+                y: e.point.y,
+              });
+              return;
+            }
           }
         }
 
-        if (hoverTarget) {
-          map.getCanvas().style.cursor = "pointer";
-          setHoveredIncident({
-            incident: hoverTarget,
-            x: e.point.x,
-            y: e.point.y,
-          });
-        } else {
-          map.getCanvas().style.cursor = "";
-          setHoveredIncident(null);
-        }
+        map.getCanvas().style.cursor = "";
+        setHoveredIncident(null);
+        setHoveredCluster(null);
+        setHoveredVolcano(null);
+        setHoveredVaac(null);
       });
 
       map.getCanvas().addEventListener("mouseleave", () => {
         setHoveredIncident(null);
+        setHoveredCluster(null);
+        setHoveredVolcano(null);
+        setHoveredVaac(null);
       });
 
-      // Fallback berjenjang: Satelit HD -> OSM Standard -> Esri Topo -> Vektor Lokal Luring (tanpa console error)
-      let satelliteFailed = false;
-      map.on("error", (ev) => {
-        const sourceId = (ev as { sourceId?: string }).sourceId;
-        if (sourceId === "basemap-raster" && map) {
-          if (!satelliteFailed) {
+      // Auto-fallback bebas API key: bila tile basemap gagal (401/403/404/luring), jatuh halus ke cadangan / offline
+      detachErrorFallback = attachMapTileErrorFallback(map, {
+        onFallbackToOffline: () => {
+          if (!map) return;
+          const activeMode = basemapModeRef.current;
+          if (activeMode === "dark") {
+            try {
+              if (map.getLayer("diy-kabupaten-fill")) {
+                map.setPaintProperty("diy-kabupaten-fill", "fill-opacity", 0.16);
+              }
+            } catch {
+              // Abaikan
+            }
+            return;
+          }
+          if (activeMode === "satellite" && !satelliteFailed) {
             satelliteFailed = true;
             setBasemapMode("osm");
-          } else if (!cartoFailed) {
-            cartoFailed = true;
-            setBasemapMode("topo");
-          } else if (!osmFailed) {
+          } else if (activeMode === "osm" && !osmFailed) {
             osmFailed = true;
+            setBasemapMode("topo");
+          } else if (activeMode === "topo" && !topoFailed) {
+            topoFailed = true;
+            setBasemapMode("offline");
+          } else {
             setBasemapMode("offline");
           }
-        }
+        },
       });
 
       mapRef.current = map;
@@ -1852,6 +2747,7 @@ export function RadarCommandMap({
     }
 
     return () => {
+      detachErrorFallback?.();
       setMapReady(false);
       if (map) {
         map.remove();
@@ -2061,31 +2957,123 @@ export function RadarCommandMap({
     }
   }, [simPulsePhase, isLive, mapReady]);
 
+  // 7b. Animasi denyut beacon kejadian aktif (Live & Simulasi) + partikel arc logistik QRD
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !isLive) return;
-    let expanded = false;
+    if (!map || !mapReady) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    let tick = 0;
     const timer = window.setInterval(() => {
-      if (!map.getLayer("incident-tier1-pulse")) return;
-      expanded = !expanded;
+      tick = (tick + 1) % 24;
+      const expanded = tick % 2 === 0;
       try {
-        map.setPaintProperty("incident-tier1-pulse", "circle-radius", [
-          "case",
-          ["==", ["get", "selected"], 1],
-          expanded ? 28 : 23,
-          expanded ? 23 : 18,
-        ]);
-        map.setPaintProperty(
-          "incident-tier1-pulse",
-          "circle-opacity",
-          expanded ? 0.14 : 0.28
-        );
+        if (map.getLayer("incident-beacon-pulse")) {
+          map.setPaintProperty("incident-beacon-pulse", "circle-radius", [
+            "case",
+            ["==", ["get", "selected"], 1],
+            expanded ? 30 : 21,
+            expanded ? 22 : 15,
+          ]);
+          map.setPaintProperty(
+            "incident-beacon-pulse",
+            "circle-opacity",
+            expanded ? 0.08 : 0.24
+          );
+          map.setPaintProperty(
+            "incident-beacon-pulse",
+            "circle-stroke-opacity",
+            expanded ? 0.22 : 0.78
+          );
+        }
+        if (isLive && map.getLayer("incident-tier1-pulse")) {
+          map.setPaintProperty("incident-tier1-pulse", "circle-radius", [
+            "case",
+            ["==", ["get", "selected"], 1],
+            expanded ? 28 : 23,
+            expanded ? 23 : 18,
+          ]);
+          map.setPaintProperty(
+            "incident-tier1-pulse",
+            "circle-opacity",
+            expanded ? 0.14 : 0.28
+          );
+        }
+        if (isLive && map.getLayer("incident-cluster-unclustered-pulse")) {
+          map.setPaintProperty("incident-cluster-unclustered-pulse", "circle-radius", [
+            "case",
+            ["==", ["get", "selected"], 1],
+            expanded ? 28 : 20,
+            expanded ? 22 : 15,
+          ]);
+          map.setPaintProperty(
+            "incident-cluster-unclustered-pulse",
+            "circle-stroke-opacity",
+            expanded ? 0.25 : 0.78
+          );
+        }
+        if (isLive && map.getLayer("incident-clusters-halo")) {
+          map.setPaintProperty(
+            "incident-clusters-halo",
+            "circle-opacity",
+            expanded ? 0.12 : 0.28
+          );
+        }
+        if (isLive && map.getLayer("pvmbg-volcanoes-pulse")) {
+          map.setPaintProperty(
+            "pvmbg-volcanoes-pulse",
+            "circle-radius",
+            expanded ? 24 : 15
+          );
+          map.setPaintProperty(
+            "pvmbg-volcanoes-pulse",
+            "circle-stroke-opacity",
+            expanded ? 0.28 : 0.85
+          );
+        }
       } catch {
         // Abaikan bila peta sedang dibongkar
       }
-    }, 950);
+    }, 850);
     return () => window.clearInterval(timer);
   }, [isLive, mapReady]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const pulseSrc = map.getSource("qrd-arc-pulses-src") as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (!pulseSrc) return;
+
+    if (!qrdRouteGeoJson || qrdRouteGeoJson.features.length === 0) {
+      pulseSrc.setData(EMPTY_POINTS);
+      return;
+    }
+
+    pulseSrc.setData(buildArcPulsePointsGeoJson(qrdRouteGeoJson, 0.15));
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    let phase = 0;
+    const timer = window.setInterval(() => {
+      phase = (phase + 0.05) % 1;
+      try {
+        pulseSrc.setData(buildArcPulsePointsGeoJson(qrdRouteGeoJson, phase));
+      } catch {
+        // Abaikan bila peta sedang dibongkar
+      }
+    }, 140);
+    return () => window.clearInterval(timer);
+  }, [qrdRouteGeoJson, mapReady]);
 
   // 8. Sinkronisasi data insiden & rute QRD ke MapLibre
   useEffect(() => {
@@ -2106,14 +3094,96 @@ export function RadarCommandMap({
     const ptSrc = map.getSource("incidents-pts-src") as
       | maplibregl.GeoJSONSource
       | undefined;
+    const ptsData =
+      incidents.length > 0
+        ? buildIncidentPoints(incidents, selectedIncidentId)
+        : EMPTY_POINTS;
     if (ptSrc) {
-      ptSrc.setData(
-        incidents.length > 0
-          ? buildIncidentPoints(incidents, selectedIncidentId)
-          : EMPTY_POINTS
-      );
+      ptSrc.setData(ptsData);
     }
-  }, [incidents, selectedIncidentId, mapReady]);
+
+    const clusterSrc = map.getSource("incidents-clustered-src") as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (clusterSrc) {
+      clusterSrc.setData(ptsData);
+    }
+
+    // Sinkronkan visibilitas mode klaster nasional vs pin individual 3-Tier
+    const setLayerVis = (id: string, visible: boolean) => {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+      }
+    };
+    const showClusters = clusterActive;
+    setLayerVis("incident-clusters-halo", showClusters);
+    setLayerVis("incident-clusters", showClusters);
+    setLayerVis("incident-cluster-count", showClusters);
+    setLayerVis("incident-cluster-unclustered-pulse", showClusters);
+    setLayerVis("incident-cluster-unclustered", showClusters);
+    setLayerVis("incident-cluster-unclustered-pin", showClusters);
+    for (const nonClusterLayer of [
+      "incident-monitoring-ring",
+      "incident-beacon-pulse",
+      "incident-tier1-pulse",
+      "incident-points-halo",
+      "incident-tier3-dashed",
+      "incident-points",
+      "incident-tier1-icon",
+      "incident-tier2-count",
+      "incident-labels",
+    ]) {
+      setLayerVis(nonClusterLayer, !showClusters);
+    }
+  }, [incidents, selectedIncidentId, clusterActive, mapReady]);
+
+  // 8b. Sinkronisasi layer poligon Sebaran Abu Vulkanik (Darwin VAAC)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const obsSrc = map.getSource("vaac-observed-src") as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    const fcSrc = map.getSource("vaac-forecast-src") as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    const lblSrc = map.getSource("vaac-labels-src") as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (obsSrc) obsSrc.setData(vaacGeoBundle.observed);
+    if (fcSrc) fcSrc.setData(vaacGeoBundle.forecast);
+    if (lblSrc) lblSrc.setData(vaacGeoBundle.labels);
+
+    const visible = isLive && showVaacAsh;
+    for (const id of [
+      "vaac-observed-fill",
+      "vaac-observed-outline",
+      "vaac-forecast-fill",
+      "vaac-forecast-line",
+      "vaac-ash-label",
+    ]) {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+      }
+    }
+  }, [vaacGeoBundle, isLive, showVaacAsh, mapReady]);
+
+  // 8c. Sinkronisasi layer Gunung Api Aktif PVMBG (Level II Waspada s.d. Level IV Awas)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const vSrc = map.getSource("pvmbg-volcanoes-src") as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (vSrc) vSrc.setData(activeVolcanoesGeo);
+
+    const visible = isLive && showVolcanoes;
+    for (const id of ["pvmbg-volcanoes-pulse", "pvmbg-volcanoes-pin"]) {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+      }
+    }
+  }, [activeVolcanoesGeo, isLive, showVolcanoes, mapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -2153,101 +3223,93 @@ export function RadarCommandMap({
     setVis("diy-aum-points", showAum);
   }, [showKabupaten, showKalurahan, showRivers, showAum, mapReady]);
 
-  // 9b. Sinkronisasi pilihan Basemap (Satelit HD Hybrid / OSM Jalan / Esri Topo / Vektor Luring)
+  // 9b. Sinkronisasi pilihan Basemap 100% bebas API key via basemapStyles.ts (Satelit HD / Gelap Esri Dark Gray / OSM Jalan / Esri Topo / Vektor Luring)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
     try {
-      const cleanupLayer = (id: string) => {
-        if (map.getLayer(id)) map.removeLayer(id);
-      };
-      const cleanupSource = (id: string) => {
-        if (map.getSource(id)) map.removeSource(id);
-      };
+      removeBasemapRasterLayers(map);
 
-      cleanupLayer("basemap-labels-layer");
-      cleanupLayer("basemap-roads-layer");
-      cleanupLayer("basemap-raster-layer");
-      cleanupSource("basemap-labels");
-      cleanupSource("basemap-roads");
-      cleanupSource("basemap-raster");
-
+      const tileCfg = getKeylessRasterTileConfig(basemapMode);
       const isSat = basemapMode === "satellite";
+      const isDark = basemapMode === "dark";
+      const isDarkSurface = isSat || isDark;
 
-      // Sesuaikan kontras batas & label wilayah DIY terhadap latar gelap (Satelit HD) vs terang (OSM/Topo/Luring)
+      // Sesuaikan kontras batas & label wilayah DIY terhadap latar gelap (Satelit HD / Gelap Command) vs terang (OSM/Topo/Luring)
       if (map.getLayer("bg-canvas")) {
         map.setPaintProperty(
           "bg-canvas",
           "background-color",
-          isSat ? "#0c1929" : "#e8f4f8"
+          basemapMode === "offline" ? "#e8f4f8" : tileCfg.backgroundColor
         );
       }
       if (map.getLayer("diy-kabupaten-line")) {
         map.setPaintProperty(
           "diy-kabupaten-line",
           "line-color",
-          isSat ? "#f1f5f9" : "#1e293b"
+          isDark ? "#34D399" : isSat ? "#f1f5f9" : "#1e293b"
         );
       }
       if (map.getLayer("diy-kapanewon-line")) {
         map.setPaintProperty(
           "diy-kapanewon-line",
           "line-color",
-          isSat ? "#cbd5e1" : "#64748b"
+          isDark ? "#475569" : isSat ? "#cbd5e1" : "#64748b"
         );
       }
       if (map.getLayer("diy-kalurahan-line")) {
         map.setPaintProperty(
           "diy-kalurahan-line",
           "line-color",
-          isSat ? "#e2e8f0" : "#475569"
+          isDark ? "#64748b" : isSat ? "#e2e8f0" : "#475569"
         );
       }
       if (map.getLayer("diy-kabupaten-label")) {
         map.setPaintProperty(
           "diy-kabupaten-label",
           "text-color",
-          isSat ? "#ffffff" : "#0f172a"
+          isDarkSurface ? "#F8FAFC" : "#0f172a"
         );
         map.setPaintProperty(
           "diy-kabupaten-label",
           "text-halo-color",
-          isSat ? "#0f172a" : "#ffffff"
+          isDark ? "#060A13" : isSat ? "#0f172a" : "#ffffff"
         );
       }
       if (map.getLayer("diy-kalurahan-label")) {
         map.setPaintProperty(
           "diy-kalurahan-label",
           "text-color",
-          isSat ? "#f8fafc" : "#334155"
+          isDarkSurface ? "#e2e8f0" : "#334155"
         );
         map.setPaintProperty(
           "diy-kalurahan-label",
           "text-halo-color",
-          isSat ? "#0f172a" : "#ffffff"
+          isDark ? "#060A13" : isSat ? "#0f172a" : "#ffffff"
         );
       }
 
-      if (basemapMode === "offline") {
+      if (basemapMode === "offline" || !tileCfg.primaryTileUrl) {
         if (map.getLayer("diy-kabupaten-fill")) {
           map.setPaintProperty("diy-kabupaten-fill", "fill-opacity", 0.72);
         }
         return;
       }
 
-      const tileUrl =
-        basemapMode === "satellite"
-          ? ESRI_IMAGERY_TILE
-          : basemapMode === "topo"
-            ? ESRI_TOPO_TILE
-            : OSM_STANDARD_TILE;
+      // Mode Gelap (Command): gunakan Esri World Dark Gray Canvas bebas API key saat daring, fallback vektor obsidian saat luring
+      if (isDark && typeof window !== "undefined" && !window.navigator.onLine) {
+        if (map.getLayer("diy-kabupaten-fill")) {
+          map.setPaintProperty("diy-kabupaten-fill", "fill-opacity", 0.14);
+        }
+        return;
+      }
 
       map.addSource("basemap-raster", {
         type: "raster",
-        tiles: [tileUrl],
+        tiles: [tileCfg.primaryTileUrl],
         tileSize: 256,
-        maxzoom: 19,
-        attribution: RADAR_ATTRIBUTION_TEXT,
+        maxzoom: tileCfg.primaryMaxzoom,
+        attribution: tileCfg.attribution,
       });
 
       const beforeLayer = map.getLayer(SMOOTH_IMERG_LAYER_ID)
@@ -2263,39 +3325,24 @@ export function RadarCommandMap({
           id: "basemap-raster-layer",
           type: "raster",
           source: "basemap-raster",
-          paint: { "raster-opacity": 1 },
+          paint: { "raster-opacity": tileCfg.primaryOpacity },
         },
         beforeLayer
       );
 
-      if (isSat) {
-        map.addSource("basemap-roads", {
+      for (const overlay of tileCfg.overlays) {
+        map.addSource(overlay.sourceId, {
           type: "raster",
-          tiles: [ESRI_ROADS_TILE],
+          tiles: [overlay.tileUrl],
           tileSize: 256,
-          maxzoom: 19,
-        });
-        map.addSource("basemap-labels", {
-          type: "raster",
-          tiles: [ESRI_LABELS_TILE],
-          tileSize: 256,
-          maxzoom: 19,
+          maxzoom: overlay.maxzoom,
         });
         map.addLayer(
           {
-            id: "basemap-roads-layer",
+            id: overlay.layerId,
             type: "raster",
-            source: "basemap-roads",
-            paint: { "raster-opacity": 0.45 },
-          },
-          beforeLayer
-        );
-        map.addLayer(
-          {
-            id: "basemap-labels-layer",
-            type: "raster",
-            source: "basemap-labels",
-            paint: { "raster-opacity": 0.92 },
+            source: overlay.sourceId,
+            paint: { "raster-opacity": overlay.opacity },
           },
           beforeLayer
         );
@@ -2305,7 +3352,7 @@ export function RadarCommandMap({
         map.setPaintProperty(
           "diy-kabupaten-fill",
           "fill-opacity",
-          isSat ? 0.04 : 0.08
+          isDark ? 0.12 : isSat ? 0.04 : 0.08
         );
       }
     } catch {
@@ -2341,6 +3388,45 @@ export function RadarCommandMap({
       duration: 850,
     });
   };
+
+  const handleSelectLocalSearch = useCallback(
+    (item: LocalSearchItem) => {
+      if (item.regionScope !== regionScope) {
+        onRegionScopeChange?.(item.regionScope);
+      }
+      mapRef.current?.flyTo({
+        center: item.coordinates,
+        zoom: item.zoom,
+        duration: 800,
+      });
+      if (item.incident) {
+        onSelectIncidentRef.current?.(item.incident);
+      }
+    },
+    [regionScope, onRegionScopeChange]
+  );
+
+  const handleCheckGpsLocation = useCallback(async () => {
+    const nextPopover = toggleExclusiveMapPopover(activePopover, "gps");
+    setActivePopover(nextPopover);
+    if (nextPopover !== "gps") {
+      return;
+    }
+    setGpsBusy(true);
+    const res = await requestBrowserGpsPosition();
+    setGpsBusy(false);
+    if (!res.ok) {
+      setGpsStatus({ ok: false, message: res.message });
+      return;
+    }
+    const report = findNearestActiveIncident([res.lng, res.lat], incidentsRef.current);
+    setGpsStatus({ ok: true, lat: res.lat, lng: res.lng, report });
+    mapRef.current?.flyTo({
+      center: [res.lng, res.lat],
+      zoom: Math.max(mapRef.current.getZoom(), 11.2),
+      duration: 700,
+    });
+  }, [activePopover]);
 
   const activeLiveFrame =
     isLive && radarData && radarData.frames.length > 0
@@ -2386,6 +3472,7 @@ export function RadarCommandMap({
       data-testid="radar-command-map"
       data-map-mode={activeMode}
       data-region-scope={regionScope}
+      data-clustering-active={clusterActive ? "true" : "false"}
       data-basemap-mode={basemapMode}
       data-zoom={currentZoom}
       data-map-center={`${currentCenter[0].toFixed(4)},${currentCenter[1].toFixed(4)}`}
@@ -2394,6 +3481,8 @@ export function RadarCommandMap({
       data-registered-layers={registeredLayerIds.join(",")}
       data-qrd-routes-count={qrdRouteGeoJson?.features.length ?? 0}
       data-visible-incident-count={incidents.length}
+      data-vaac-active-count={vaacGeoBundle.activeCount}
+      data-active-volcanoes-count={activeVolcanoesGeo.features.length}
       data-visible-lifecycle-statuses={Array.from(
         new Set(
           incidents.map((i) => i.lifecycleStatus ?? "AKTIF_TERKONFIRMASI")
@@ -2434,7 +3523,7 @@ export function RadarCommandMap({
         visible={showWindFlow && !webglFallback}
         windDirDeg={activeWindDirDeg}
         windKmh={activeWindKmh}
-        darkBackdrop={basemapMode === "satellite"}
+        darkBackdrop={basemapMode === "satellite" || basemapMode === "dark"}
       />
 
       {/* Lingkaran A (Hover): Ringkasan Instan Dampak, Kebutuhan, & Kelas saat kursor menyentuh zona bencana */}
@@ -2735,7 +3824,7 @@ export function RadarCommandMap({
       })()}
 
       {/* Tooltip Hover Kalurahan saat zoom >= 11.5 (jika tidak sedang hover pin bencana) */}
-      {hoveredKal && !hoveredIncident && (
+      {hoveredKal && !hoveredIncident && !hoveredCluster && !hoveredVolcano && !hoveredVaac && (
         <div
           data-testid="kalurahan-hover-tooltip"
           style={{
@@ -2756,11 +3845,207 @@ export function RadarCommandMap({
         </div>
       )}
 
+      {/* Tooltip Hover Klaster Nasional */}
+      {hoveredCluster && !hoveredIncident && (
+        <div
+          data-testid="map-cluster-hover-card"
+          style={{
+            left: Math.max(292, Math.min(hoveredCluster.x + 16, 720)),
+            top: Math.max(14, hoveredCluster.y - 62),
+          }}
+          className="pointer-events-none absolute z-20 w-[236px] rounded-xl border border-sky-400/35 bg-slate-950/92 px-3 py-2.5 text-[11px] text-slate-100 shadow-2xl backdrop-blur-md"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-extrabold text-white">
+              Klaster {hoveredCluster.pointCount} Kejadian
+            </span>
+            <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-200">
+              NASIONAL
+            </span>
+          </div>
+          <p className="mt-1 text-[10px] text-slate-300 leading-snug">
+            Klik untuk memperbesar peta dan memecah pin individual atau membuka kejadian utama.
+          </p>
+        </div>
+      )}
+
+      {/* Tooltip Hover Gunung Api Aktif PVMBG */}
+      {hoveredVolcano && !hoveredIncident && !hoveredCluster && (
+        <div
+          data-testid="map-volcano-hover-card"
+          style={{
+            left: Math.max(292, Math.min(hoveredVolcano.x + 16, 680)),
+            top: Math.max(14, hoveredVolcano.y - 96),
+          }}
+          className="pointer-events-none absolute z-20 w-[264px] rounded-xl border border-orange-400/40 bg-slate-950/92 p-3 text-[11px] text-slate-100 shadow-2xl backdrop-blur-md space-y-1.5"
+        >
+          <div className="flex flex-wrap items-center gap-1 text-[9px] font-bold uppercase">
+            <span className="rounded bg-orange-500/25 border border-orange-400/40 px-1.5 py-0.5 text-orange-200">
+              Status Resmi PVMBG/MAGMA
+            </span>
+            <span
+              className={`rounded px-1.5 py-0.5 font-extrabold ${
+                hoveredVolcano.volcano.levelNumber >= 4
+                  ? "bg-red-600 text-white"
+                  : hoveredVolcano.volcano.levelNumber === 3
+                    ? "bg-orange-500 text-slate-950"
+                    : "bg-yellow-400 text-slate-950"
+              }`}
+            >
+              {hoveredVolcano.volcano.activityLevel}
+            </span>
+          </div>
+          <div className="font-extrabold text-white text-xs">
+            {hoveredVolcano.volcano.name}
+          </div>
+          <div className="text-[10px] text-slate-300">
+            {hoveredVolcano.volcano.provinceName} · Radius bahaya kawah{" "}
+            <strong className="text-amber-200">
+              {hoveredVolcano.volcano.dangerRadiusKm} km
+            </strong>
+          </div>
+          <div className="flex items-center justify-between border-t border-white/10 pt-1 text-[9.5px] text-sky-200">
+            <span>
+              {hoveredVolcano.volcano.dataOrigin === "live_magma"
+                ? "MAGMA ESDM Live"
+                : `Katalog rilis ${hoveredVolcano.volcano.releasedAt}`}
+            </span>
+            <span className="font-semibold">Klik untuk detail →</span>
+          </div>
+        </div>
+      )}
+
+      {/* Tooltip Hover Poligon Sebaran Abu Vulkanik Darwin VAAC */}
+      {hoveredVaac && !hoveredIncident && !hoveredCluster && !hoveredVolcano && (
+        <div
+          data-testid="map-vaac-hover-card"
+          style={{
+            left: Math.max(292, Math.min(hoveredVaac.x + 16, 680)),
+            top: Math.max(14, hoveredVaac.y - 96),
+          }}
+          className="pointer-events-none absolute z-20 w-[272px] rounded-xl border border-amber-400/45 bg-slate-950/92 p-3 text-[11px] text-slate-100 shadow-2xl backdrop-blur-md space-y-1.5"
+        >
+          <div className="flex flex-wrap items-center gap-1 text-[9px] font-bold uppercase">
+            <span className="rounded bg-amber-500/25 border border-amber-400/40 px-1.5 py-0.5 text-amber-200">
+              Status Resmi Darwin VAAC / BoM
+            </span>
+            <span className="rounded bg-orange-600 px-1.5 py-0.5 text-white">
+              {hoveredVaac.layerKind === "forecast"
+                ? `Prakiraan ${vaacHorizon === "forecast6h" ? "+6j" : vaacHorizon === "forecast12h" ? "+12j" : "+18j"}`
+                : "Teramati (Obs)"}
+            </span>
+          </div>
+          <div className="font-extrabold text-white text-xs">
+            Sebaran Abu Vulkanik · {hoveredVaac.volcanoName}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+            <div className="rounded bg-white/10 px-2 py-1">
+              <div className="text-[9px] text-slate-400">Ketinggian</div>
+              <div className="font-mono font-bold text-amber-200">
+                {hoveredVaac.flightLevel}
+              </div>
+            </div>
+            <div className="rounded bg-white/10 px-2 py-1">
+              <div className="text-[9px] text-slate-400">Arah Gerak</div>
+              <div className="font-mono font-bold text-sky-200">
+                {hoveredVaac.movementText || "Pantau peta"}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-white/10 pt-1 text-[9.5px] text-amber-200">
+            <span>Buletin {hoveredVaac.advisoryNumber}</span>
+            <span className="font-semibold">Klik untuk buka VAAC →</span>
+          </div>
+        </div>
+      )}
+
+      {/* Kartu Terapung Gunung Api Terpilih (bila klik pin PVMBG yang belum memiliki kartu insiden terpisah) */}
+      {selectedVolcano && (
+        <section
+          data-testid="map-selected-volcano-card"
+          aria-label={`Detail status resmi ${selectedVolcano.name}`}
+          className={`absolute top-14 z-20 w-[308px] max-w-[calc(100%-24px)] rounded-xl border border-orange-400/45 bg-slate-950/94 p-3.5 text-xs text-slate-100 shadow-2xl backdrop-blur-md space-y-2.5 transition-all ${
+            rightDrawerOpen ? "right-3 lg:right-[480px]" : "right-14"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2 border-b border-white/15 pb-2">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-1 text-[9px] font-bold">
+                <span className="rounded bg-orange-500/25 border border-orange-400/40 px-1.5 py-0.5 text-orange-200">
+                  Status Resmi PVMBG/MAGMA
+                </span>
+                <span
+                  className={`rounded px-1.5 py-0.5 font-extrabold ${
+                    selectedVolcano.levelNumber >= 4
+                      ? "bg-red-600 text-white"
+                      : selectedVolcano.levelNumber === 3
+                        ? "bg-orange-500 text-slate-950"
+                        : "bg-yellow-400 text-slate-950"
+                  }`}
+                >
+                  {selectedVolcano.activityLevel}
+                </span>
+              </div>
+              <div className="font-extrabold text-white text-sm leading-tight">
+                {selectedVolcano.name}
+              </div>
+              <div className="text-[10.5px] text-slate-300">
+                {selectedVolcano.provinceName} · {selectedVolcano.elevationM} mdpl
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Tutup kartu gunung api"
+              onClick={() => setSelectedVolcano(null)}
+              className="shrink-0 rounded p-0.5 text-slate-300 hover:bg-white/15 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+            <div className="rounded-lg border border-white/10 bg-white/10 p-2">
+              <div className="text-[9px] uppercase text-slate-400">Radius Bahaya</div>
+              <div className="font-mono font-extrabold text-amber-200">
+                {selectedVolcano.dangerRadiusKm} km dari kawah
+              </div>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-white/10 p-2">
+              <div className="text-[9px] uppercase text-slate-400">Sumber Data</div>
+              <div className="font-semibold text-emerald-200 truncate">
+                {selectedVolcano.dataOrigin === "live_magma"
+                  ? "MAGMA ESDM Live"
+                  : `Katalog ${selectedVolcano.releasedAt}`}
+              </div>
+            </div>
+          </div>
+
+          <p className="text-[10.5px] leading-relaxed text-slate-200">
+            {selectedVolcano.recommendation}
+          </p>
+
+          <div className="grid grid-cols-2 gap-1.5 pt-0.5 text-[10.5px]">
+            <Link
+              href="/gunung-api"
+              className="inline-flex items-center justify-center rounded-md border border-white/25 bg-white/10 px-2 py-1.5 font-bold text-white hover:bg-white/20 transition"
+            >
+              Direktori Gunung Api →
+            </Link>
+            <Link
+              href="/kebutuhan?hazard=erupsi"
+              className="inline-flex items-center justify-center rounded-md bg-orange-600 px-2 py-1.5 font-bold text-white hover:bg-orange-500 transition"
+            >
+              Hitung Kebutuhan Erupsi
+            </Link>
+          </div>
+        </section>
+      )}
+
       {/* Kontrol Mengambang Kiri Atas: Layer, Basemap Satelit/OSM, Cuaca & Filter */}
       {showFloatingControls && (
         <div
           data-testid="radar-layer-controls"
-          className="absolute left-3 top-3 z-10 w-[274px] max-h-[calc(100%-300px)] overflow-y-auto space-y-2 rounded-xl border border-slate-200/90 bg-white/95 p-2.5 text-xs shadow-lg backdrop-blur-md"
+          className="absolute left-3 top-3 z-10 w-[278px] max-h-[calc(100%-324px)] overflow-y-auto space-y-2 rounded-xl border border-slate-200/90 bg-white/95 p-2.5 text-xs shadow-lg backdrop-blur-md"
         >
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
             <span className="inline-flex items-center gap-1.5 font-bold text-slate-900">
@@ -2878,97 +4163,184 @@ export function RadarCommandMap({
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  data-testid="toggle-layer-kabupaten"
-                  onClick={() => setShowKabupaten((v) => !v)}
-                  className={`flex items-center justify-between rounded-md border px-2 py-1 font-medium transition ${
-                    showKabupaten
-                      ? "border-slate-400 bg-slate-100 text-slate-950"
-                      : "border-slate-200 bg-white text-slate-600"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                    Batas 5 Kabupaten/Kota
-                  </span>
-                  <span className="text-[10px] font-bold">
-                    {showKabupaten ? "ON" : "OFF"}
-                  </span>
-                </button>
+                {isLive && (
+                  <div className="space-y-1 rounded-lg border border-orange-200/80 bg-orange-50/45 p-1.5">
+                    <button
+                      type="button"
+                      data-testid="toggle-layer-volcanoes"
+                      onClick={() => setShowVolcanoes((v) => !v)}
+                      className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-[10.5px] font-semibold transition ${
+                        showVolcanoes
+                          ? "border-orange-300 bg-white text-orange-950 shadow-2xs"
+                          : "border-slate-200 bg-white/70 text-slate-600"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <Mountain className="h-3.5 w-3.5 shrink-0 text-orange-600" aria-hidden="true" />
+                        <span className="truncate">
+                          Gunung Api Aktif ({activeVolcanoesGeo.features.length})
+                        </span>
+                      </span>
+                      <span className="text-[10px] font-bold">
+                        {showVolcanoes ? "ON" : "OFF"}
+                      </span>
+                    </button>
 
-                <button
-                  type="button"
-                  data-testid="toggle-layer-kalurahan"
-                  onClick={() => setShowKalurahan((v) => !v)}
-                  className={`flex items-center justify-between rounded-md border px-2 py-1 font-medium transition ${
-                    showKalurahan
-                      ? "border-indigo-300 bg-indigo-50 text-indigo-950"
-                      : "border-slate-200 bg-white text-slate-600"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                    Batas Kalurahan (Auto z≥11.5)
-                  </span>
-                  <span className="text-[10px] font-bold">
-                    {showKalurahan ? "ON" : "OFF"}
-                  </span>
-                </button>
+                    <button
+                      type="button"
+                      data-testid="toggle-layer-vaac-ash"
+                      onClick={() => setShowVaacAsh((v) => !v)}
+                      className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-[10.5px] font-semibold transition ${
+                        showVaacAsh
+                          ? "border-amber-400 bg-amber-50 text-amber-950 shadow-2xs"
+                          : "border-slate-200 bg-white/70 text-slate-600"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <Flame className="h-3.5 w-3.5 shrink-0 text-orange-600" aria-hidden="true" />
+                        <span className="truncate">Prediksi Abu Vulkanik (VAAC)</span>
+                      </span>
+                      <span className="text-[10px] font-bold">
+                        {showVaacAsh ? "ON" : "OFF"}
+                      </span>
+                    </button>
 
-                <button
-                  type="button"
-                  data-testid="toggle-layer-rivers"
-                  onClick={() => setShowRivers((v) => !v)}
-                  className={`flex items-center justify-between rounded-md border px-2 py-1 font-medium transition ${
-                    showRivers
-                      ? "border-cyan-300 bg-cyan-50 text-cyan-950"
-                      : "border-slate-200 bg-white text-slate-600"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Waves className="h-3.5 w-3.5" aria-hidden="true" />
-                    7 Sungai Utama DIY
-                  </span>
-                  <span className="text-[10px] font-bold">{showRivers ? "ON" : "OFF"}</span>
-                </button>
+                    {showVaacAsh && (
+                      <div className="flex items-center justify-between gap-1 px-0.5 pt-0.5 text-[9.5px]">
+                        <span className="text-slate-700 font-semibold">
+                          Arah Abu ({vaacGeoBundle.activeCount} aktif):
+                        </span>
+                        <div className="inline-flex items-center gap-0.5">
+                          {(
+                            [
+                              { key: "forecast6h", label: "+6h" },
+                              { key: "forecast12h", label: "+12h" },
+                              { key: "forecast18h", label: "+18h" },
+                            ] as const
+                          ).map((h) => (
+                            <button
+                              key={h.key}
+                              type="button"
+                              data-testid={`vaac-horizon-${h.key}`}
+                              onClick={() => setVaacHorizon(h.key)}
+                              className={`rounded px-1.5 py-0.5 font-bold transition ${
+                                vaacHorizon === h.key
+                                  ? "bg-orange-600 text-white shadow-2xs"
+                                  : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-100"
+                              }`}
+                            >
+                              {h.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
-                <button
-                  type="button"
-                  data-testid="toggle-layer-aum"
-                  onClick={() => setShowAum((v) => !v)}
-                  className={`flex items-center justify-between rounded-md border px-2 py-1 font-medium transition ${
-                    showAum
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-950"
-                      : "border-slate-200 bg-white text-slate-600"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Aset AUM &amp; RS PKU ({regionData?.aumAssets.length ?? 0})
-                  </span>
-                  <span className="text-[10px] font-bold">{showAum ? "ON" : "OFF"}</span>
-                </button>
+                <div className="grid grid-cols-2 gap-1 text-[10px]">
+                  <button
+                    type="button"
+                    data-testid="toggle-layer-kabupaten"
+                    title="Batas 5 Kabupaten/Kota DIY"
+                    onClick={() => setShowKabupaten((v) => !v)}
+                    className={`flex items-center justify-between gap-1 rounded-md border px-1.5 py-1 font-medium transition ${
+                      showKabupaten
+                        ? "border-slate-400 bg-slate-100 text-slate-950"
+                        : "border-slate-200 bg-white text-slate-600"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1 truncate">
+                      <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Kab/Kota</span>
+                    </span>
+                    <span className="text-[9px] font-bold">
+                      {showKabupaten ? "ON" : "OFF"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="toggle-layer-kalurahan"
+                    title="Batas Kalurahan DIY (otomatis z≥11.5)"
+                    onClick={() => setShowKalurahan((v) => !v)}
+                    className={`flex items-center justify-between gap-1 rounded-md border px-1.5 py-1 font-medium transition ${
+                      showKalurahan
+                        ? "border-indigo-300 bg-indigo-50 text-indigo-950"
+                        : "border-slate-200 bg-white text-slate-600"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1 truncate">
+                      <Layers className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Kalurahan</span>
+                    </span>
+                    <span className="text-[9px] font-bold">
+                      {showKalurahan ? "ON" : "OFF"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="toggle-layer-rivers"
+                    title="7 Sungai Utama DIY"
+                    onClick={() => setShowRivers((v) => !v)}
+                    className={`flex items-center justify-between gap-1 rounded-md border px-1.5 py-1 font-medium transition ${
+                      showRivers
+                        ? "border-cyan-300 bg-cyan-50 text-cyan-950"
+                        : "border-slate-200 bg-white text-slate-600"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1 truncate">
+                      <Waves className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">7 Sungai</span>
+                    </span>
+                    <span className="text-[9px] font-bold">
+                      {showRivers ? "ON" : "OFF"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="toggle-layer-aum"
+                    title={`Aset AUM & RS PKU (${regionData?.aumAssets.length ?? 0})`}
+                    onClick={() => setShowAum((v) => !v)}
+                    className={`flex items-center justify-between gap-1 rounded-md border px-1.5 py-1 font-medium transition ${
+                      showAum
+                        ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+                        : "border-slate-200 bg-white text-slate-600"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1 truncate">
+                      <Building2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">AUM ({regionData?.aumAssets.length ?? 0})</span>
+                    </span>
+                    <span className="text-[9px] font-bold">{showAum ? "ON" : "OFF"}</span>
+                  </button>
+                </div>
               </div>
 
-              {/* 4 Pilihan Peta Dasar (Default: Satelit HD Hybrid ala Zoom Earth) */}
-              <div className="grid grid-cols-4 gap-1 border-t border-slate-100 pt-1.5 text-[10px]">
+              {/* 5 Pilihan Peta Dasar (Satelit HD / Gelap Command / Jalan / Topo / Luring) */}
+              <div className="grid grid-cols-5 gap-1 border-t border-slate-100 pt-1.5 text-[10px]">
                 {(
                   [
-                    { key: "satellite", label: "Satelit" },
-                    { key: "osm", label: "Jalan" },
-                    { key: "topo", label: "Topo" },
-                    { key: "offline", label: "Luring" },
+                    { key: "satellite", label: "Satelit", title: "Satelit HD Hybrid" },
+                    { key: "dark", label: "Gelap", title: "Gelap (Command Dark Mode)" },
+                    { key: "osm", label: "Jalan", title: "OpenStreetMap Jalan" },
+                    { key: "topo", label: "Topo", title: "Esri World Topo" },
+                    { key: "offline", label: "Luring", title: "Vektor Lokal Luring" },
                   ] as const
                 ).map((bm) => (
                   <button
                     key={bm.key}
                     type="button"
+                    title={bm.title}
                     data-testid={`basemap-btn-${bm.key}`}
                     onClick={() => setBasemapMode(bm.key)}
                     className={`rounded-md border px-1 py-1 font-semibold transition ${
                       basemapMode === bm.key
-                        ? "border-slate-900 bg-slate-900 text-white"
+                        ? bm.key === "dark"
+                          ? "border-emerald-500 bg-[#060A13] text-emerald-300"
+                          : "border-slate-900 bg-slate-900 text-white"
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
@@ -3156,9 +4528,22 @@ export function RadarCommandMap({
             <>
               {activeLiveFrame ? (
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-sky-500/25 border border-sky-400/40 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-200">
+                  <span className="rounded bg-cyan-500/20 border border-cyan-400/40 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-200">
                     {activeLiveFrame.labelWib}
                   </span>
+                  <input
+                    type="range"
+                    data-testid="radar-time-scrubber"
+                    aria-label="Filter time-playback frame radar"
+                    min={0}
+                    max={Math.max(0, (radarData?.frames.length ?? 1) - 1)}
+                    value={radarFrameIndex}
+                    onChange={(e) => {
+                      setRadarPlaying(false);
+                      setRadarFrameIndex(Number(e.target.value));
+                    }}
+                    className="hidden sm:block w-16 accent-cyan-400"
+                  />
                   <span className="text-[11px] font-medium text-slate-300">
                     {activeLiveFrame.kind === "nowcast" ? "Prakiraan" : "Radar Live"} (
                     {radarFrameIndex + 1}/{radarData?.frames.length ?? 0})
@@ -3192,6 +4577,19 @@ export function RadarCommandMap({
               >
                 ZONA SIMULASI · MODEL KONSEPTUAL
               </span>
+              <input
+                type="range"
+                data-testid="radar-time-scrubber"
+                aria-label="Filter time-playback progres simulasi"
+                min={0}
+                max={35}
+                value={simPulsePhase % 36}
+                onChange={(e) => {
+                  setRadarPlaying(false);
+                  setSimPulsePhase(Number(e.target.value));
+                }}
+                className="hidden sm:block w-14 accent-amber-400"
+              />
               <span className="font-mono text-[11px] font-bold text-white">
                 {simClockHhmm} WIB
               </span>
@@ -3214,16 +4612,148 @@ export function RadarCommandMap({
         </div>
       )}
 
-      {/* Pojok Kiri Bawah: Legenda Peta Interaktif (Default Terlipat, Tepat di Atas Bilah Atribusi) */}
-      <MapLegend
-        mode={activeMode}
-        radarActive={showRadar}
-        satellitePrecipActive={showSatellitePrecip}
-        showKabupaten={showKabupaten}
-        showKalurahan={showKalurahan}
-        showRivers={showRivers}
-        showAum={showAum}
-      />
+      {/* Kotak Pencarian Peta 100% Lokal/Luring + FlyTo (Anti-Bug #4: tidak menutupi Layer Panel maupun Drawer) */}
+      {showFloatingControls && (
+        <div
+          className={`hidden md:block absolute top-3 z-20 transition-all ${
+            rightDrawerOpen
+              ? "left-[296px] w-[264px]"
+              : "left-[296px] w-[300px]"
+          }`}
+        >
+          <MapSearchBox
+            index={localSearchIndex}
+            isOpen={activePopover === "search"}
+            onOpenChange={(open) =>
+              setActivePopover((prev) =>
+                open ? "search" : prev === "search" ? "none" : prev
+              )
+            }
+            onSelectResult={handleSelectLocalSearch}
+          />
+        </div>
+      )}
+
+      {/* Pojok Kiri Bawah: Legenda Peta Interaktif (Default Terlipat, Mutually Exclusive dengan ISPU/Search/GPS) */}
+      {showLegend && (
+        <MapLegend
+          mode={activeMode}
+          radarActive={showRadar}
+          satellitePrecipActive={showSatellitePrecip}
+          vaacAshActive={showVaacAsh}
+          showKabupaten={showKabupaten}
+          showKalurahan={showKalurahan}
+          showRivers={showRivers}
+          showAum={showAum}
+          open={activePopover === "legend"}
+          onOpenChange={(next) =>
+            setActivePopover((prev) =>
+              next ? "legend" : prev === "legend" ? "none" : prev
+            )
+          }
+        />
+      )}
+
+      {/* Sebelah Tombol Legenda: Panel ISPU Terlipat & Tombol Cek Jarak GPS Relawan (Mutually Exclusive · Anti-Bug #4) */}
+      {showLegend && showFloatingControls && (
+        <div
+          data-testid="map-bottom-left-tools"
+          className="absolute bottom-12 md:bottom-9 left-[122px] z-30 flex items-center gap-1.5"
+        >
+          <IspuFloatingPanel
+            mode={activeMode}
+            lat={weatherCoords[1]}
+            lng={weatherCoords[0]}
+            locationLabel={
+              selectedIncidentObj?.kabupatenNames[0] ??
+              (regionScope === "DIY" ? "Yogyakarta (DIY)" : "Indonesia")
+            }
+            isOpen={activePopover === "ispu"}
+            onOpenChange={(next) =>
+              setActivePopover((prev) =>
+                next ? "ispu" : prev === "ispu" ? "none" : prev
+              )
+            }
+          />
+
+          <div className="relative">
+            {activePopover === "gps" && (
+              <section
+                data-testid="map-gps-panel"
+                role="region"
+                aria-label="Cek Jarak GPS ke Kejadian Terdekat"
+                className="absolute bottom-full left-0 mb-2 w-[280px] max-w-[calc(100vw-136px)] rounded-xl border border-slate-300 bg-white/96 p-3 text-[11px] text-slate-900 shadow-2xl backdrop-blur-md space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-slate-900">
+                    <LocateFixed className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                    Cek Lokasi Saya (GPS)
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Tutup panel GPS"
+                    onClick={() => setActivePopover("none")}
+                    className="rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                {gpsBusy ? (
+                  <p className="text-slate-600">Membaca koordinat GPS perangkat...</p>
+                ) : gpsStatus?.ok ? (
+                  <div className="space-y-1.5">
+                    <div className="font-mono text-[10px] text-slate-600">
+                      Posisi: {gpsStatus.lat.toFixed(4)}, {gpsStatus.lng.toFixed(4)}
+                    </div>
+                    <div
+                      data-testid="gps-safety-badge"
+                      className={`inline-flex rounded px-2 py-0.5 text-[10px] font-extrabold ${
+                        gpsStatus.report.safetyLevel === "ZONA_RISIKO"
+                          ? "bg-rose-600 text-white"
+                          : gpsStatus.report.safetyLevel === "WASPADA_DEKAT"
+                            ? "bg-amber-400 text-slate-950"
+                            : "bg-emerald-600 text-white"
+                      }`}
+                    >
+                      {gpsStatus.report.safetyLevel === "ZONA_RISIKO"
+                        ? "RADIUS DEKAT (≤ 10 km)"
+                        : gpsStatus.report.safetyLevel === "WASPADA_DEKAT"
+                          ? "WASPADA (≤ 35 km)"
+                          : "RADIUS AMAN"}
+                    </div>
+                    <p className="text-[11px] leading-snug text-slate-800">
+                      {gpsStatus.report.statusMessage}
+                    </p>
+                  </div>
+                ) : gpsStatus ? (
+                  <p
+                    data-testid="gps-error-message"
+                    className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-[10.5px] text-amber-950"
+                  >
+                    {gpsStatus.message}
+                  </p>
+                ) : null}
+              </section>
+            )}
+
+            <button
+              type="button"
+              data-testid="map-gps-check-btn"
+              aria-expanded={activePopover === "gps"}
+              onClick={() => void handleCheckGpsLocation()}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md transition ${
+                activePopover === "gps"
+                  ? "border-emerald-400 bg-slate-900 text-emerald-200"
+                  : "border-white/25 bg-slate-900/95 text-white hover:bg-slate-800"
+              }`}
+            >
+              <LocateFixed className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+              <span className="hidden sm:inline">GPS</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Atribusi wajib pojok kanan bawah */}
       <div

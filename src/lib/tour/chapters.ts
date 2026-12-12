@@ -69,6 +69,17 @@ export interface TourFactPillSpec {
   format?: "number" | "idr" | "pct" | "text";
 }
 
+export interface TourCauseEffect {
+  trigger: string;
+  systemAction: string;
+  decisionImpact: string;
+}
+
+export interface TourMobileSplitConfig {
+  presetId: "lahar_gendol" | "banjir_code" | "longsor_menoreh" | "gempa_bantul";
+  offlineSignalMode?: boolean;
+}
+
 export interface TourChapterConfig {
   bab: number;
   targetTime: string;
@@ -85,6 +96,8 @@ export interface TourChapterConfig {
   narrativeTemplates: readonly string[];
   factPills: readonly TourFactPillSpec[];
   keyTakeaway: string;
+  causeEffect?: TourCauseEffect;
+  mobileSplit?: TourMobileSplitConfig;
 }
 
 export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
@@ -624,6 +637,127 @@ export const TOUR_CHAPTERS: readonly TourChapterConfig[] = [
     keyTakeaway: "Sistem tetap berguna di kondisi darurat paling ekstrem saat internet padam.",
   },
 ] as const;
+
+export const TOUR_CHAPTER_CAUSE_EFFECT: Record<number, TourCauseEffect> = {
+  1: {
+    trigger: "Sensor curah hujan lereng Merapi melonjak pada dini hari (SIMULASI).",
+    systemAction: "Peta DIY menandai koridor sungai hulu & proyeksi hujan 6 jam.",
+    decisionImpact: "Operator DIY mengaktifkan pemantauan koridor rawan sejak awal.",
+  },
+  2: {
+    trigger: "Ambang hujan lereng & peluang 6 jam melewati batas Waspada/Siaga.",
+    systemAction: "Mesin Siaga menaikkan status Internal MDMC (Oranye) terpisah dari Status Resmi.",
+    decisionImpact: "MDMC DIY bersiap dini tanpa mengklaim status resmi BMKG/BNPB.",
+  },
+  3: {
+    trigger: "Aturan korpus masih berstatus USULAN sebelum operasi dimulai.",
+    systemAction: "Pimpinan memverifikasi kutipan & mengesahkan aturan demo; Pusat mengirim koordinasi.",
+    decisionImpact: "Seluruh keputusan operasi berdiri di atas rujukan pasal yang sah.",
+  },
+  4: {
+    trigger: "Status Siaga internal memerlukan pengerahan struktur wilayah hingga ranting.",
+    systemAction: "PWM menerbitkan Instruksi berjenjang PDM → PCM → PRM (MDMC dilarang 422).",
+    decisionImpact: "Garis komando persyarikatan berjalan tertib sesuai SK PP 264/2012.",
+  },
+  5: {
+    trigger: "Salah satu ranting belum mengirim tanda terima instruksi melewati tenggat.",
+    systemAction: "Mesin eskalasi otomatis menandai merah & mengangkat notifikasi ke induk langsung.",
+    decisionImpact: "Tidak ada PRM/PCM di zona rawan yang terlewat diam-diam.",
+  },
+  6: {
+    trigger: "Aliran lahar dingin menerjang hulu Kali Gendol; relawan melapor via HP.",
+    systemAction: "Laporan HP relawan terkirim ke Pusdalops → diverifikasi Koordinator → peta & QRD aktif.",
+    decisionImpact: "Verifikasi berjenjang mencegah pengerahan salah sasaran.",
+  },
+  7: {
+    trigger: "Laporan lapangan terverifikasi memicu kaji cepat 3–12 jam terstruktur.",
+    systemAction: "Operator mengisi Asesmen I–X (termasuk Bag. VIII AUM) & mengirim Lapor Naik.",
+    decisionImpact: "PWM DIY hingga MDMC PP memperoleh data kaji cepat seragam.",
+  },
+  8: {
+    trigger: "Poligon bahaya lahar dingin memotong permukiman koridor lereng Merapi.",
+    systemAction: "Interseksi spasial Turf.js menghitung warga terdampak, pengungsi, & rentang ±20%.",
+    decisionImpact: "Pimpinan melihat skala dampak sekaligus batas ketidakpastiannya.",
+  },
+  9: {
+    trigger: "Data dampak Sleman perlu diterjemahkan menjadi sumber daya operasional nyata.",
+    systemAction: "Mesin Kebutuhan menghitung 10 kompetensi, 4 SPM Sphere 2018, & menandai unit unknown.",
+    decisionImpact: "Perencanaan posko & logistik transparan, teraudit, dan jujur data.",
+  },
+  10: {
+    trigger: "Evaluasi rasio kecukupan daerah memenuhi ambang skala Daerah.",
+    systemAction: "Sistem mengusulkan Kelas C (Internal MDMC) & menyusun draf SK Poskorda.",
+    decisionImpact: "PDM Sleman mengesahkan Poskorda dengan dokumen administratif siap cetak.",
+  },
+  11: {
+    trigger: "Poskorda aktif membutuhkan unit pertolongan & medis secepat mungkin.",
+    systemAction: "QRD menyeleksi unit MDMC, RS PKU, & AUM terdekat (≤ 5 dtk) + draf Surat Tugas.",
+    decisionImpact: "Tim lapangan bergerak cepat dengan dasar tugas & rute terukur.",
+  },
+  12: {
+    trigger: "Kabar bohong erupsi besar beredar di grup pesan dan memicu kepanikan warga.",
+    systemAction: "Panel Data-Informasi menyusun klarifikasi cepat merujuk status resmi PVMBG/BMKG.",
+    decisionImpact: "Informasi lapangan terkendali dan relawan tetap fokus menyelamatkan warga.",
+  },
+  13: {
+    trigger: "Pengungsi memerlukan titik pelayanan dasar yang aman dan sesuai standar.",
+    systemAction: "Posyan dibuka di aset AUM di luar zona bahaya (validasi maks 2 kalurahan/Posyan).",
+    decisionImpact: "Standar layanan Pedoman MDMC 2019 terjaga otomatis oleh sistem.",
+  },
+  14: {
+    trigger: "Hujan lebat di DAS Opak–Oyo meluaskan banjir ke wilayah Kabupaten Bantul.",
+    systemAction: "Sistem menggabungkan dampak spasial Sleman + Bantul dari satu sumber fakta.",
+    decisionImpact: "Skala gabungan 2 kabupaten langsung terdeteksi untuk evaluasi ulang.",
+  },
+  15: {
+    trigger: "Dua kabupaten terdampak menurunkan rasio kecukupan daerah di bawah ambang.",
+    systemAction: "PWM DIY mengesahkan eskalasi ke Kelas Respons B (Poskorwil) & koordinasi Pusat.",
+    decisionImpact: "Kenaikan kendali dari Daerah ke Wilayah berlangsung mulus & terukur.",
+  },
+  16: {
+    trigger: "Operasi lintas kabupaten membutuhkan mobilisasi relawan lintas PDM & Ortom.",
+    systemAction: "Sistem memeriksa 3 syarat wajib relawan sebelum mengaktifkan status bertugas.",
+    decisionImpact: "Keselamatan, kesehatan, dan legalitas tugas relawan terlindungi.",
+  },
+  17: {
+    trigger: "Penghimpunan dana kemanusiaan & logistik mulai mengalir melalui Lazismu DIY.",
+    systemAction: "Donasi rekening fiktif SIMULASI dicatat ke laporan publik harian & tembusan Pusat.",
+    decisionImpact: "Akuntabilitas keuangan OMOR dan status audit LPPK transparan sejak hari ke-1.",
+  },
+  18: {
+    trigger: "Warga penyintas menyampaikan kebutuhan khusus lansia & kelompok rentan.",
+    systemAction: "Antrean MEAL mencatat keluhan & menautkan prioritas Fikih Kebencanaan Tarjih.",
+    decisionImpact: "Respons kemanusiaan menjaga martabat penyintas, bukan sekadar distribusi barang.",
+  },
+  19: {
+    trigger: "Rapat evaluasi harian ditutup dan pimpinan butuh laporan situasi baku.",
+    systemAction: "SITREP #1 A–L & versi WhatsApp (≤ 1.500 kar) dirangkai otomatis dari facts.ts.",
+    decisionImpact: "Angka laporan harian 100% identik dengan layar & siap dikirim berjenjang.",
+  },
+  20: {
+    trigger: "Gempa malam M5,9 mengguncang Bantul saat jaringan seluler terputus.",
+    systemAction: "HP relawan masuk Mode Luring Antre Radio; QRD menyiapkan naskah ORARI/RAPI ≤ 5 dtk.",
+    decisionImpact: "Komando darurat tetap beroperasi penuh meski internet & seluler padam.",
+  },
+};
+
+export const TOUR_MOBILE_SPLIT_CHAPTERS: Readonly<
+  Record<number, TourMobileSplitConfig>
+> = {
+  6: { presetId: "lahar_gendol", offlineSignalMode: false },
+  7: { presetId: "lahar_gendol", offlineSignalMode: false },
+  20: { presetId: "gempa_bantul", offlineSignalMode: true },
+};
+
+export function getChapterCauseEffect(bab: number): TourCauseEffect {
+  return (
+    TOUR_CHAPTER_CAUSE_EFFECT[bab] ?? {
+      trigger: "Peristiwa lapangan terdeteksi dalam skenario simulasi.",
+      systemAction: "MDIS memproses data secara deterministik dari satu sumber fakta.",
+      decisionImpact: "Pimpinan memperoleh rekomendasi transparan berbasis aturan.",
+    }
+  );
+}
 
 export function getTourChapter(bab: number): TourChapterConfig | undefined {
   return TOUR_CHAPTERS.find((c) => c.bab === bab);

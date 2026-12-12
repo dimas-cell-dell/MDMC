@@ -34,6 +34,12 @@ import {
 import { useMdis } from "@/components/shell/MdisProvider";
 import { DasarAturan } from "@/components/DasarAturan";
 import { VolunteerMobilizationCard } from "@/components/radar/VolunteerMobilizationCard";
+import {
+  GroundCheckCard,
+  type GroundCheckActionResult,
+  type GroundCheckAssignFormPayload,
+  type GroundCheckConfirmFormPayload,
+} from "@/components/radar/GroundCheckCard";
 import type { SelectedIncidentMapIntel } from "@/components/radar/RadarCommandMap";
 import type {
   CorroboratingSource,
@@ -66,6 +72,12 @@ import {
   getTrustTierVisualMeta,
   isUnverifiedTier3,
 } from "@/lib/radar/commandHelpers";
+import {
+  formatFooterQrdStatusSummary,
+  resolveBmkgCapDisplay,
+  resolveGroundCheckUiState,
+  type GroundCheckAssignmentClientDto,
+} from "@/lib/radar/groundCheckHelpers";
 
 export type DrawerTab = "dampak" | "kebutuhan" | "kelas" | "qrd";
 
@@ -80,6 +92,7 @@ export interface IncidentCommandDrawerProps {
   onIntelReady?: (intel: SelectedIncidentMapIntel | null) => void;
   onIncidentVerified?: (updated: IncidentRecord) => void;
   onIncidentLifecycleUpdated?: (updated: IncidentRecord) => void;
+  onIncidentGroundCheckUpdated?: (updated: IncidentRecord) => void;
 }
 
 interface NeedsApiResponse {
@@ -116,6 +129,7 @@ export function IncidentCommandDrawer({
   onIntelReady,
   onIncidentVerified,
   onIncidentLifecycleUpdated,
+  onIncidentGroundCheckUpdated,
 }: IncidentCommandDrawerProps) {
   const { activeRole, apiFetch } = useMdis();
 
@@ -145,6 +159,19 @@ export function IncidentCommandDrawer({
     status: number;
     message: string;
   } | null>(null);
+
+  // Tab 1: Penugasan Konfirmasi Lapangan Relawan / Ground Check (Fase N17)
+  const [groundCheckAssignment, setGroundCheckAssignment] =
+    useState<GroundCheckAssignmentClientDto | null>(null);
+  const [groundCheckLoading, setGroundCheckLoading] = useState(false);
+  const [assignFormOpen, setAssignFormOpen] = useState(false);
+  const [confirmFormOpen, setConfirmFormOpen] = useState(false);
+  const groundCheckSectionRef = useRef<HTMLDivElement | null>(null);
+  const [shakemapFailed, setShakemapFailed] = useState(false);
+
+  useEffect(() => {
+    setShakemapFailed(false);
+  }, [incident?.id, incident?.shakemapUrl]);
 
   // Tab 2: Kebutuhan
   const [needsTab, setNeedsTab] = useState<NeedTab>("kompetensi");
@@ -234,6 +261,8 @@ export function IncidentCommandDrawer({
         targetLat: inc.coordinates[1],
         targetLng: inc.coordinates[0],
         maxUnits: 5,
+        provinceName: inc.provinceName,
+        regionScope: inc.regionScope,
       }),
     });
 
@@ -251,9 +280,11 @@ export function IncidentCommandDrawer({
     }
     setNeedsLoading(false);
 
+    let resolvedProposedClass: ResponseClassCode | undefined;
     if (kelasRes.status === "fulfilled" && kelasRes.value.ok) {
       const body = (await kelasRes.value.json()) as KelasApiResponse;
       setKelasData(body.ok ? body : null);
+      resolvedProposedClass = body.evaluation?.proposedClass;
     } else {
       setKelasData(null);
     }
@@ -262,9 +293,46 @@ export function IncidentCommandDrawer({
     if (qrdRes.status === "fulfilled" && qrdRes.value.ok) {
       const body = (await qrdRes.value.json()) as QrdApiResponse;
       if (body.ok && body.plan) {
-        setQrdPlan(body.plan);
-        setQrdElapsedMs(body.elapsedMs);
-        setSelectedQrdUnitId(body.plan.selectedUnits[0]?.unitId ?? null);
+        let finalPlan = body.plan;
+        let finalElapsed = body.elapsedMs;
+
+        // Jika luar DIY & skala mencapai Kelas A, muat ulang opsi Dukungan Nasional DIY
+        if (
+          finalPlan.routingScope === "national_pwm" &&
+          resolvedProposedClass === "A" &&
+          !finalPlan.nationalRouting?.diyNationalSupportEligible
+        ) {
+          try {
+            const classARes = await fetch("/api/v1/qrd", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                scenarioKey: "custom",
+                hazardType: inc.hazard,
+                targetLabel: inc.title,
+                targetLat: inc.coordinates[1],
+                targetLng: inc.coordinates[0],
+                maxUnits: 5,
+                provinceName: inc.provinceName,
+                regionScope: inc.regionScope,
+                responseClass: "A",
+              }),
+            });
+            if (classARes.ok) {
+              const classABody = (await classARes.json()) as QrdApiResponse;
+              if (classABody.ok && classABody.plan) {
+                finalPlan = classABody.plan;
+                finalElapsed = classABody.elapsedMs;
+              }
+            }
+          } catch {
+            // Pertahankan hasil awal bila gagal
+          }
+        }
+
+        setQrdPlan(finalPlan);
+        setQrdElapsedMs(finalElapsed);
+        setSelectedQrdUnitId(finalPlan.selectedUnits[0]?.unitId ?? null);
       } else {
         setQrdPlan(null);
       }
@@ -276,6 +344,56 @@ export function IncidentCommandDrawer({
 
   const lastLoadedKeyRef = useRef<string | null>(null);
   const unverifiedTier3 = incident ? isUnverifiedTier3(incident) : false;
+
+  // Muat tiket penugasan konfirmasi relawan (Ground Check) terbaru untuk insiden Mode Live (Fase N17)
+  useEffect(() => {
+    if (!incident || incident.mode !== "live") {
+      setGroundCheckAssignment(null);
+      setGroundCheckLoading(false);
+      setAssignFormOpen(false);
+      setConfirmFormOpen(false);
+      return;
+    }
+
+    let cancelled = false;
+    setGroundCheckLoading(true);
+    setAssignFormOpen(false);
+    setConfirmFormOpen(false);
+
+    fetch(
+      `/api/v1/verification-assignments?incidentId=${encodeURIComponent(incident.id)}`,
+      { cache: "no-store" }
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          body: {
+            ok?: boolean;
+            latest?: GroundCheckAssignmentClientDto | null;
+            assignments?: GroundCheckAssignmentClientDto[];
+          } | null
+        ) => {
+          if (cancelled) return;
+          if (body?.ok) {
+            setGroundCheckAssignment(
+              body.latest ?? body.assignments?.[0] ?? null
+            );
+          } else {
+            setGroundCheckAssignment(null);
+          }
+        }
+      )
+      .catch(() => {
+        if (!cancelled) setGroundCheckAssignment(null);
+      })
+      .finally(() => {
+        if (!cancelled) setGroundCheckLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [incident?.id, incident?.mode]);
 
   useEffect(() => {
     if (!incident) {
@@ -289,7 +407,7 @@ export function IncidentCommandDrawer({
       return;
     }
 
-    const loadKey = `${incident.id}:${unverifiedTier3 ? "unverified" : "verified"}`;
+    const loadKey = `${incident.id}:${unverifiedTier3 ? "unverified" : "verified"}:${incident.hazard}:${incident.affected}:${incident.displaced}`;
     const prevKey = lastLoadedKeyRef.current;
     if (prevKey === loadKey) {
       return;
@@ -368,6 +486,180 @@ export function IncidentCommandDrawer({
     incident.mode === "live"
       ? getLifecycleVisualMeta(incident.lifecycleStatus)
       : null;
+  const groundCheckUi = resolveGroundCheckUiState(
+    incident,
+    groundCheckAssignment
+  );
+  const capDisplay = resolveBmkgCapDisplay(incident);
+  const footerQrdStatus = formatFooterQrdStatusSummary(
+    qrdPlan,
+    qrdLoading,
+    activeRole.jabatan
+  );
+  const qrdFullHref = `/qrd?incident=${encodeURIComponent(incident.id)}&mode=${incident.mode}&hazard=${encodeURIComponent(incident.hazard)}&lat=${incident.coordinates[1]}&lng=${incident.coordinates[0]}&label=${encodeURIComponent(incident.title)}${incident.provinceName ? `&province=${encodeURIComponent(incident.provinceName)}` : ""}${incident.regionScope ? `&regionScope=${encodeURIComponent(incident.regionScope)}` : ""}`;
+
+  const handleSubmitGroundCheckAssignment = async (
+    payload: GroundCheckAssignFormPayload
+  ): Promise<GroundCheckActionResult> => {
+    try {
+      const res = await apiFetch("/api/v1/verification-assignments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          incidentId: incident.id,
+          incidentTitle: incident.title,
+          regionName: payload.regionName,
+          hazardType: incident.hazard,
+          assignedUnit: payload.assignedUnit,
+          assigneeName: payload.assigneeName,
+          assigneeContact: payload.assigneeContact || null,
+          deadlineMinutes: payload.deadlineMinutes,
+          checklist: payload.checklist,
+          notes: payload.notes || null,
+        }),
+      });
+      const body = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        assignment?: GroundCheckAssignmentClientDto;
+      };
+      if (res.ok && body.ok && body.assignment) {
+        setGroundCheckAssignment(body.assignment);
+        onIncidentGroundCheckUpdated?.({
+          ...incident,
+          confirmationState: "ASSIGNED",
+        });
+        return {
+          ok: true,
+          status: res.status,
+          message: `Tiket ${body.assignment.id} berhasil dikirim ke ${body.assignment.assignedUnit}.`,
+        };
+      }
+      return {
+        ok: false,
+        status: res.status,
+        message: body.error ?? `Penugasan ditolak (HTTP ${res.status}).`,
+      };
+    } catch {
+      return {
+        ok: false,
+        status: 500,
+        message: "Gagal menghubungi endpoint penugasan konfirmasi lapangan.",
+      };
+    }
+  };
+
+  const handleSubmitGroundCheckConfirmation = async (
+    payload: GroundCheckConfirmFormPayload
+  ): Promise<GroundCheckActionResult> => {
+    if (!groundCheckAssignment) {
+      return {
+        ok: false,
+        status: 422,
+        message: "Belum ada tiket penugasan aktif untuk diperbarui.",
+      };
+    }
+    try {
+      const res = await apiFetch(
+        `/api/v1/verification-assignments/${encodeURIComponent(groundCheckAssignment.id)}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            status: payload.status,
+            resultSummary: payload.resultSummary,
+            confirmedHazardType: payload.confirmedHazardType,
+            confirmedAffected: payload.confirmedAffected,
+            confirmedDisplaced: payload.confirmedDisplaced,
+            confirmedSource: "RELAWAN",
+          }),
+        }
+      );
+      const body = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        assignment?: GroundCheckAssignmentClientDto;
+      };
+      if (res.ok && body.ok && body.assignment) {
+        setGroundCheckAssignment(body.assignment);
+        if (payload.status === "CONFIRMED_DISASTER") {
+          const nextAffected =
+            typeof payload.confirmedAffected === "number" &&
+            payload.confirmedAffected > 0
+              ? payload.confirmedAffected
+              : incident.affected;
+          const nextDisplaced =
+            typeof payload.confirmedDisplaced === "number" &&
+            payload.confirmedDisplaced >= 0
+              ? payload.confirmedDisplaced
+              : incident.displaced;
+          const nextHazard = payload.confirmedHazardType ?? incident.hazard;
+          onIncidentGroundCheckUpdated?.({
+            ...incident,
+            hazard: nextHazard,
+            affected: nextAffected,
+            affectedLow: Math.round(nextAffected * 0.85),
+            affectedHigh: Math.round(nextAffected * 1.15),
+            displaced: nextDisplaced,
+            verificationStatus: "TERVERIFIKASI",
+            confirmationState: "CONFIRMED_BY_VOLUNTEER",
+            impactVerified: true,
+            summary: payload.resultSummary || incident.summary,
+            // officialStatus TIDAK pernah diubah oleh konfirmasi relawan
+          });
+        } else {
+          onIncidentGroundCheckUpdated?.({
+            ...incident,
+            confirmationState: "CONFIRMED_SAFE",
+            summary: payload.resultSummary || incident.summary,
+          });
+        }
+        return {
+          ok: true,
+          status: res.status,
+          message:
+            payload.status === "CONFIRMED_DISASTER"
+              ? "Hasil konfirmasi bencana tersimpan — tombol pengerahan QRD & Surat Tugas kini dibuka."
+              : "Hasil konfirmasi aman tersimpan (Pantau Cuaca).",
+        };
+      }
+      return {
+        ok: false,
+        status: res.status,
+        message: body.error ?? `Pembaruan konfirmasi ditolak (HTTP ${res.status}).`,
+      };
+    } catch {
+      return {
+        ok: false,
+        status: 500,
+        message: "Gagal menghubungi endpoint konfirmasi relawan.",
+      };
+    }
+  };
+
+  const handlePrimaryFooterAction = () => {
+    if (groundCheckUi.primaryFooterAction === "ground-check") {
+      setActiveTab("dampak");
+      if (
+        groundCheckUi.state === "ASSIGNED" ||
+        groundCheckUi.state === "IN_PROGRESS"
+      ) {
+        setAssignFormOpen(false);
+        setConfirmFormOpen(true);
+      } else {
+        setConfirmFormOpen(false);
+        setAssignFormOpen(true);
+      }
+      window.setTimeout(() => {
+        groundCheckSectionRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      }, 60);
+      return;
+    }
+    void handleDispatchSuratTugas();
+  };
   const corroboratingList: CorroboratingSource[] =
     incident.corroboratingSources && incident.corroboratingSources.length > 0
       ? incident.corroboratingSources
@@ -605,6 +897,10 @@ export function IncidentCommandDrawer({
           targetLng: incident.coordinates[0],
           unitIds: top5Units.map((u) => u.unitId),
           commsStatus: "normal",
+          provinceName: incident.provinceName,
+          regionScope: incident.regionScope,
+          responseClass: evaluation?.proposedClass,
+          incidentId: incident.mode === "live" ? incident.id : undefined,
         }),
       });
       const body = (await res.json()) as {
@@ -651,7 +947,11 @@ export function IncidentCommandDrawer({
                 className={`rounded px-1.5 py-0.5 ${
                   incident.sourceType === "SIMULASI"
                     ? "bg-amber-400 text-slate-950"
-                    : incident.sourceType === "BMKG" || incident.sourceType === "USGS"
+                    : incident.sourceType === "BMKG" ||
+                        incident.sourceType === "USGS" ||
+                        incident.sourceType === "BNPB" ||
+                        incident.sourceType === "PVMBG" ||
+                        incident.sourceType === "VAAC"
                       ? "bg-sky-500 text-white"
                       : "bg-emerald-500 text-white"
                 }`}
@@ -671,9 +971,15 @@ export function IncidentCommandDrawer({
               {lifecycleMeta && (
                 <span
                   data-testid="drawer-header-lifecycle-badge"
-                  className={`${lifecycleMeta.badgeClassName} rounded px-1.5 py-0.5 text-[10px] font-bold`}
+                  className={`${
+                    !unverifiedTier3 && groundCheckUi.headerBadgeClassName
+                      ? groundCheckUi.headerBadgeClassName
+                      : lifecycleMeta.badgeClassName
+                  } rounded px-1.5 py-0.5 text-[10px] font-bold`}
                 >
-                  {lifecycleMeta.label}
+                  {!unverifiedTier3 && groundCheckUi.headerBadgeLabel
+                    ? groundCheckUi.headerBadgeLabel
+                    : lifecycleMeta.label}
                 </span>
               )}
               <span className="text-slate-300 font-normal">
@@ -802,6 +1108,32 @@ export function IncidentCommandDrawer({
               </div>
             )}
 
+            {/* Kartu Verifikasi Lapangan & Penugasan Relawan (Tepat di Bawah Banner Biru · Fase N17) */}
+            {!unverifiedTier3 && groundCheckUi.showCard && (
+              <div ref={groundCheckSectionRef}>
+                <GroundCheckCard
+                  incident={incident}
+                  assignment={groundCheckAssignment}
+                  loading={groundCheckLoading}
+                  activeRoleJabatan={activeRole.jabatan}
+                  assignFormOpen={assignFormOpen}
+                  onOpenAssignForm={() => {
+                    setConfirmFormOpen(false);
+                    setAssignFormOpen(true);
+                  }}
+                  onCloseAssignForm={() => setAssignFormOpen(false)}
+                  confirmFormOpen={confirmFormOpen}
+                  onOpenConfirmForm={() => {
+                    setAssignFormOpen(false);
+                    setConfirmFormOpen(true);
+                  }}
+                  onCloseConfirmForm={() => setConfirmFormOpen(false)}
+                  onSubmitAssignment={handleSubmitGroundCheckAssignment}
+                  onSubmitConfirmation={handleSubmitGroundCheckConfirmation}
+                />
+              </div>
+            )}
+
             {unverifiedTier3 ? (
               <div
                 data-testid="drawer-unverified-impact-notice"
@@ -834,6 +1166,24 @@ export function IncidentCommandDrawer({
               </div>
             ) : (
               <>
+                {groundCheckUi.impactSectionSubheader && (
+                  <div
+                    data-testid="drawer-indicative-exposure-header"
+                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-extrabold flex items-center justify-between gap-2 ${
+                      groundCheckUi.needsConfirmationBeforeQrd
+                        ? "border-amber-300 bg-amber-50 text-amber-950"
+                        : "border-emerald-300 bg-emerald-50 text-emerald-950"
+                    }`}
+                  >
+                    <span>{groundCheckUi.impactSectionSubheader}</span>
+                    {groundCheckUi.needsConfirmationBeforeQrd && (
+                      <span className="shrink-0 rounded bg-amber-200 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-950">
+                        Indikatif
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {/* Grid 4 Metrik Utama */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -901,6 +1251,171 @@ export function IncidentCommandDrawer({
                     </div>
                   </div>
                 </div>
+
+                {/* Pratinjau ShakeMap BMKG & Intensitas MMI (Fase N18 · Fallback Aman Saat Luring) */}
+                {(incident.hazard === "gempa" || incident.hazard === "tsunami") &&
+                  (incident.shakemapUrl || incident.feltReport) && (
+                    <div
+                      data-testid="drawer-bmkg-shakemap-card"
+                      className="rounded-xl border border-sky-200 bg-sky-50/70 p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wide text-sky-950">
+                          Peta Guncangan BMKG (ShakeMap &amp; MMI)
+                        </span>
+                        {incident.shakemapUrl && (
+                          <a
+                            href={incident.shakemapUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[10px] font-bold text-sky-800 underline hover:text-sky-950"
+                          >
+                            Buka ShakeMap ↗
+                          </a>
+                        )}
+                      </div>
+                      {incident.feltReport && (
+                        <div className="rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-800">
+                          <span className="font-bold text-sky-950">Dirasakan (MMI): </span>
+                          {incident.feltReport}
+                        </div>
+                      )}
+                      {incident.shakemapUrl && !shakemapFailed ? (
+                        <div className="overflow-hidden rounded-lg border border-sky-200 bg-slate-950">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={incident.shakemapUrl}
+                            alt={`BMKG ShakeMap ${incident.title}`}
+                            loading="lazy"
+                            onError={() => setShakemapFailed(true)}
+                            className="h-auto max-h-56 w-full object-contain"
+                          />
+                        </div>
+                      ) : incident.shakemapUrl ? (
+                        <div
+                          data-testid="drawer-shakemap-offline-fallback"
+                          className="rounded-lg border border-dashed border-sky-300 bg-white/90 p-2.5 text-[10.5px] text-slate-600"
+                        >
+                          Pratinjau gambar ShakeMap BMKG tidak dapat dimuat saat luring; data koordinat &amp; skala MMI tetap tersedia di atas.
+                        </div>
+                      ) : null}
+                    </div>
+                  )}
+
+                {/* Pratinjau Prediksi Sebaran Abu Vulkanik Darwin VAAC (+6j / +12j / +18j) */}
+                {incident.vaacMeta && (
+                  <div
+                    data-testid="drawer-vaac-ash-card"
+                    className="rounded-xl border border-amber-300 bg-amber-50/75 p-3 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wide text-amber-950">
+                        Prediksi Arah Abu Vulkanik (Darwin VAAC)
+                      </span>
+                      <Link
+                        href="/gunung-api"
+                        className="text-[10px] font-bold text-orange-800 underline hover:text-orange-950"
+                      >
+                        Direktori Gunung Api →
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                      <div className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5">
+                        <div className="text-[9px] uppercase text-slate-500">Ketinggian Abu</div>
+                        <div className="font-mono font-bold text-slate-900">
+                          {incident.vaacMeta.flightLevel ?? "SFC/FL150"}
+                        </div>
+                      </div>
+                      <div className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5">
+                        <div className="text-[9px] uppercase text-slate-500">Arah &amp; Kecepatan</div>
+                        <div className="font-mono font-bold text-orange-900">
+                          {incident.vaacMeta.movementText || "Lihat poligon di peta"}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                      <span className="rounded bg-white border border-amber-200 px-2 py-0.5 text-slate-700">
+                        Buletin: {incident.vaacMeta.advisoryNumber ?? "-"}
+                      </span>
+                      {incident.vaacMeta.polygons.observed && (
+                        <span className="rounded bg-orange-600 px-2 py-0.5 text-white">
+                          Teramati (Obs)
+                        </span>
+                      )}
+                      {incident.vaacMeta.polygons.forecast6h && (
+                        <span className="rounded bg-amber-500 px-2 py-0.5 text-slate-950">
+                          +6j Tersedia
+                        </span>
+                      )}
+                      {incident.vaacMeta.polygons.forecast12h && (
+                        <span className="rounded bg-amber-400 px-2 py-0.5 text-slate-950">
+                          +12j Tersedia
+                        </span>
+                      )}
+                      {incident.vaacMeta.polygons.forecast18h && (
+                        <span className="rounded bg-amber-300 px-2 py-0.5 text-slate-950">
+                          +18j Tersedia
+                        </span>
+                      )}
+                    </div>
+                    {incident.vaacMeta.graphicUrl && (
+                      <div className="flex items-center justify-between text-[10px] pt-0.5">
+                        <span className="text-slate-600">
+                          Ubah horizon +6h / +12h / +18h di panel Layer kiri peta.
+                        </span>
+                        <a
+                          href={incident.vaacMeta.graphicUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="shrink-0 font-bold text-orange-800 underline hover:text-orange-950"
+                        >
+                          Peta BoM VAAC ↗
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Rincian Fisik BNPB (ANTI-BUG #1: Pisahkan tegas rumah terendam vs rusak vs tinggi air cm) */}
+                {(typeof incident.submergedHouses === "number" ||
+                  typeof incident.waterLevelCm === "number" ||
+                  (typeof incident.damagedHouses === "number" &&
+                    incident.damagedHouses > 0)) && (
+                  <div
+                    data-testid="drawer-physical-impact-card"
+                    className="rounded-xl border border-slate-200 bg-white p-3 space-y-1.5"
+                  >
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                      Rincian Kerusakan Fisik &amp; Genangan
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="rounded-lg bg-slate-50 p-2 border border-slate-100">
+                        <div className="text-[10px] text-slate-500">Rumah Terendam</div>
+                        <div className="font-mono font-bold text-slate-900">
+                          {typeof incident.submergedHouses === "number"
+                            ? incident.submergedHouses.toLocaleString("id-ID")
+                            : "—"}
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 p-2 border border-slate-100">
+                        <div className="text-[10px] text-slate-500">Rumah Rusak</div>
+                        <div className="font-mono font-bold text-slate-900">
+                          {typeof incident.damagedHouses === "number"
+                            ? incident.damagedHouses.toLocaleString("id-ID")
+                            : "—"}
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 p-2 border border-slate-100">
+                        <div className="text-[10px] text-slate-500">Tinggi Air</div>
+                        <div className="font-mono font-bold text-slate-900">
+                          {typeof incident.waterLevelCm === "number"
+                            ? `${incident.waterLevelCm} cm`
+                            : "Tdk tertulis"}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Rincian Kelompok Rentan */}
                 <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
@@ -1089,6 +1604,112 @@ export function IncidentCommandDrawer({
               </div>
             )}
 
+            {/* Detail Peringatan Dini BMKG CAP (Masa Berlaku WIB, Urgency/Severity/Certainty, & Tautan <web> + XML) */}
+            {capDisplay && (
+              <div
+                data-testid="drawer-bmkg-cap-meta"
+                className="rounded-xl border border-sky-200 bg-sky-50/60 p-3 space-y-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wide text-sky-950">
+                    Detail Peringatan Dini BMKG (CAP)
+                  </span>
+                  <span
+                    data-testid="drawer-cap-sent-wib"
+                    className="rounded bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-sky-900 border border-sky-200"
+                  >
+                    {capDisplay.sentWib}
+                  </span>
+                </div>
+
+                <div className="rounded-lg border border-sky-200 bg-white p-2.5 space-y-1.5 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="text-[10px] font-bold uppercase text-slate-500">
+                      Masa Berlaku (WIB)
+                    </span>
+                    <span
+                      data-testid="drawer-cap-validity-wib"
+                      className="font-mono text-[10.5px] font-bold text-slate-900"
+                    >
+                      {capDisplay.effectiveWib || capDisplay.sentWib}
+                      {capDisplay.expiresWib
+                        ? ` – ${capDisplay.expiresWib}`
+                        : " (aktif sesuai rilis BMKG)"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5 pt-1 text-center">
+                    <div className="rounded bg-slate-50 border border-slate-200 px-1.5 py-1">
+                      <div className="text-[9px] uppercase text-slate-500">
+                        Urgency
+                      </div>
+                      <div
+                        data-testid="drawer-cap-urgency"
+                        className="text-[10.5px] font-bold text-slate-900"
+                      >
+                        {capDisplay.urgency ?? "Immediate"}
+                      </div>
+                    </div>
+                    <div className="rounded bg-slate-50 border border-slate-200 px-1.5 py-1">
+                      <div className="text-[9px] uppercase text-slate-500">
+                        Severity
+                      </div>
+                      <div
+                        data-testid="drawer-cap-severity"
+                        className="text-[10.5px] font-bold text-slate-900"
+                      >
+                        {capDisplay.capSeverity ?? "Moderate"}
+                      </div>
+                    </div>
+                    <div className="rounded bg-slate-50 border border-slate-200 px-1.5 py-1">
+                      <div className="text-[9px] uppercase text-slate-500">
+                        Certainty
+                      </div>
+                      <div
+                        data-testid="drawer-cap-certainty"
+                        className="text-[10.5px] font-bold text-slate-900"
+                      >
+                        {capDisplay.certainty ?? "Observed"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {capDisplay.areaDesc && (
+                    <p className="text-[10.5px] text-slate-600 leading-snug pt-1 border-t border-slate-100">
+                      <strong>Area CAP:</strong> {capDisplay.areaDesc}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {capDisplay.primaryOfficialUrl && (
+                    <a
+                      href={capDisplay.primaryOfficialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="btn-open-bmkg-official-web"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-sky-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-sky-800 transition"
+                    >
+                      Buka Sumber Resmi BMKG
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  )}
+                  {capDisplay.rawCapXmlUrl && (
+                    <a
+                      href={capDisplay.rawCapXmlUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="link-open-bmkg-raw-cap"
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-900 hover:underline"
+                    >
+                      Lihat Data Mentah CAP (XML)
+                      <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Kartu Sumber & Verifikasi (Trust Tier 3 Lapis + Daftar corroboratingSources[]) */}
             <div
               data-testid="drawer-sources-verification"
@@ -1260,21 +1881,33 @@ export function IncidentCommandDrawer({
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px]">
               <span className="font-mono text-slate-500">
                 Koordinat: {incident.coordinates[1].toFixed(4)},{" "}
                 {incident.coordinates[0].toFixed(4)}
               </span>
-              {!unverifiedTier3 && (
-                <Link
-                  href={`/dampak?incident=${encodeURIComponent(incident.id)}&mode=${incident.mode}`}
-                  data-testid="drawer-open-full-dampak"
-                  className="inline-flex items-center gap-1 font-semibold text-emerald-800 hover:underline"
-                >
-                  Buka Tampilan Penuh (/dampak)
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </Link>
-              )}
+              <div className="flex flex-wrap items-center gap-3">
+                {incident.mode === "live" && (
+                  <Link
+                    href={`/kejadian/${encodeURIComponent(incident.id)}`}
+                    data-testid="drawer-open-incident-timeline"
+                    className="inline-flex items-center gap-1 font-semibold text-sky-800 hover:underline"
+                  >
+                    Kronologi (/kejadian)
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                )}
+                {!unverifiedTier3 && (
+                  <Link
+                    href={`/dampak?incident=${encodeURIComponent(incident.id)}&mode=${incident.mode}`}
+                    data-testid="drawer-open-full-dampak"
+                    className="inline-flex items-center gap-1 font-semibold text-emerald-800 hover:underline"
+                  >
+                    Buka Tampilan Penuh (/dampak)
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -1760,9 +2393,30 @@ export function IncidentCommandDrawer({
               </div>
             ) : qrdPlan ? (
               <>
+                {qrdPlan.routingScope === "national_pwm" &&
+                  qrdPlan.nationalRouting && (
+                    <div
+                      data-testid="drawer-qrd-national-routing-banner"
+                      className="rounded-xl border border-sky-300 bg-sky-50 p-3 space-y-1.5 text-[11px]"
+                    >
+                      <div className="font-extrabold text-sky-950">
+                        {qrdPlan.nationalRouting.coordinationLabel}
+                      </div>
+                      <p className="text-sky-900 leading-snug">
+                        {qrdPlan.nationalRouting.summary}
+                      </p>
+                      <p className="text-[10.5px] font-medium text-slate-700">
+                        {qrdPlan.nationalRouting.diySupportNote}
+                      </p>
+                    </div>
+                  )}
+
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px]">
                   <span className="font-semibold text-emerald-950">
-                    Top {top5Units.length} Unit Terdekat (MDMC, RS PKU, AUM, Ortom)
+                    {qrdPlan.routingScope === "national_pwm" &&
+                    qrdPlan.nationalRouting
+                      ? `Koordinasi Wilayah (${qrdPlan.nationalRouting.pwmName} & MDMC PP)`
+                      : `Top ${top5Units.length} Unit Terdekat (MDMC, RS PKU, AUM, Ortom)`}
                   </span>
                   <span className="font-mono font-bold text-emerald-800">
                     {qrdElapsedMs} ms (≤ 5.000 ms)
@@ -1870,6 +2524,34 @@ export function IncidentCommandDrawer({
                   })}
                 </div>
 
+                {/* Opsi Dukungan Nasional DIY (Hanya tampil jika Luar DIY & Skala Kelas A) */}
+                {qrdPlan.routingScope === "national_pwm" &&
+                  qrdPlan.nationalRouting?.diyNationalSupportEligible &&
+                  qrdPlan.diySupportUnits &&
+                  qrdPlan.diySupportUnits.length > 0 && (
+                    <div
+                      data-testid="drawer-qrd-diy-national-support"
+                      className="rounded-xl border border-amber-300 bg-amber-50/70 p-3 space-y-1.5 text-[11px]"
+                    >
+                      <div className="font-extrabold text-amber-950">
+                        Opsi Dukungan Nasional (Skala Kelas A · Lintas PWM)
+                      </div>
+                      {qrdPlan.diySupportUnits.map((unit) => (
+                        <div
+                          key={unit.unitId}
+                          className="rounded-lg border border-amber-200 bg-white p-2 space-y-0.5"
+                        >
+                          <div className="font-bold text-slate-900">
+                            {unit.name}
+                          </div>
+                          <div className="text-[10px] text-slate-600">
+                            {unit.availableSummary}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                 {/* Panel Mengapa Unit Ini? */}
                 {activeWhyUnit && (
                   <div
@@ -1903,7 +2585,7 @@ export function IncidentCommandDrawer({
                     Unduh Draf Surat Tugas (PDF)
                   </a>
                   <Link
-                    href={`/qrd?incident=${encodeURIComponent(incident.id)}&mode=${incident.mode}&hazard=${encodeURIComponent(incident.hazard)}&lat=${incident.coordinates[1]}&lng=${incident.coordinates[0]}&label=${encodeURIComponent(incident.title)}`}
+                    href={qrdFullHref}
                     data-testid="drawer-open-full-qrd"
                     className="inline-flex items-center gap-1 font-semibold text-emerald-800 hover:underline"
                   >
@@ -2005,17 +2687,19 @@ export function IncidentCommandDrawer({
         )}
 
         <div className="flex items-center justify-between gap-2 text-[10px] text-slate-600">
-          <span className="truncate">
-            {qrdLoading ? (
-              "Menyiapkan unit QRD..."
-            ) : top5Units[0] ? (
+          <span
+            data-testid="drawer-footer-qrd-status"
+            className="truncate"
+          >
+            {footerQrdStatus.isNational ? (
               <>
-                <strong className="text-emerald-900">QRD Siap:</strong>{" "}
-                {top5Units.length} unit (ETA ±{top5Units[0].estimatedMinutes} mnt) ·{" "}
-                {activeRole.jabatan}
+                <strong className="text-sky-900">
+                  {footerQrdStatus.coordinationLabel}
+                </strong>{" "}
+                · {activeRole.jabatan}
               </>
             ) : (
-              `Peran aktif: ${activeRole.jabatan}`
+              footerQrdStatus.text
             )}
           </span>
           <button
@@ -2030,15 +2714,33 @@ export function IncidentCommandDrawer({
 
         <button
           type="button"
-          disabled={dispatchBusy || qrdLoading || top5Units.length === 0}
+          disabled={
+            groundCheckUi.primaryFooterAction === "qrd-dispatch"
+              ? dispatchBusy || qrdLoading || top5Units.length === 0
+              : false
+          }
           data-testid="drawer-sticky-qrd-dispatch-btn"
-          onClick={() => void handleDispatchSuratTugas()}
-          className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-emerald-800 disabled:opacity-50 transition"
+          data-footer-action={groundCheckUi.primaryFooterAction}
+          onClick={handlePrimaryFooterAction}
+          className={`w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold shadow-xs disabled:opacity-50 transition ${
+            groundCheckUi.primaryFooterAction === "ground-check"
+              ? "border border-amber-600 bg-amber-400 text-slate-950 hover:bg-amber-300"
+              : "bg-emerald-700 text-white hover:bg-emerald-800"
+          }`}
         >
-          <Send className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-          {dispatchBusy
-            ? "Memproses Pengerahan & Surat Tugas..."
-            : `Kerahkan Relawan (QRD · ${top5Units.length} Unit) & Terbitkan Surat Tugas`}
+          {groundCheckUi.primaryFooterAction === "ground-check" ? (
+            <>
+              <ShieldCheck className="h-3.5 w-3.5 text-slate-900" aria-hidden="true" />
+              {groundCheckUi.primaryFooterLabel}
+            </>
+          ) : (
+            <>
+              <Send className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+              {dispatchBusy
+                ? "Memproses Pengerahan & Surat Tugas..."
+                : groundCheckUi.primaryFooterLabel}
+            </>
+          )}
         </button>
 
         <div className="grid grid-cols-3 gap-1.5 text-[10px]">
@@ -2058,7 +2760,7 @@ export function IncidentCommandDrawer({
           </button>
 
           <Link
-            href={`/qrd?incident=${encodeURIComponent(incident.id)}&mode=${incident.mode}&hazard=${encodeURIComponent(incident.hazard)}&lat=${incident.coordinates[1]}&lng=${incident.coordinates[0]}&label=${encodeURIComponent(incident.title)}`}
+            href={qrdFullHref}
             data-testid="drawer-sticky-open-qrd-btn"
             className="inline-flex items-center justify-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 font-bold text-emerald-950 hover:bg-emerald-100"
           >

@@ -17,6 +17,9 @@ export type HazardType =
 export type IncidentSourceType =
   | "BMKG"
   | "USGS"
+  | "BNPB"
+  | "PVMBG"
+  | "VAAC"
   | "KEMANUSIAAN"
   | "BERITA"
   | "RELAWAN"
@@ -26,11 +29,16 @@ export type IncidentSourceType =
 export type IncidentAuthorityCode =
   | "BMKG"
   | "USGS"
+  | "BNPB"
+  | "PVMBG"
+  | "VAAC"
   | "GDACS"
   | "RELIEFWEB"
   | "MEDIA"
   | "RELAWAN"
   | "OSINT";
+
+export type LivePeriodFilter = "LIVE" | "6H" | "24H" | "7D" | "30D";
 
 export type TrustTier =
   | "TIER_1_OTORITAS"
@@ -130,6 +138,64 @@ export interface IncidentVulnerableBreakdown {
 
 export type IncidentRegionScope = "DIY" | "NASIONAL";
 
+export type IncidentConfirmationState =
+  | "UNCONFIRMED_EARLY_WARNING"
+  | "ASSIGNED"
+  | "IN_PROGRESS"
+  | "CONFIRMED_BY_VOLUNTEER"
+  | "CONFIRMED_BY_NEWS"
+  | "CONFIRMED_SAFE";
+
+export interface BmkgCapMeta {
+  isNowcast: boolean;
+  webUrl?: string;
+  rawCapUrl?: string;
+  sentIso?: string;
+  sentWib?: string;
+  effectiveIso?: string;
+  effectiveWib?: string;
+  expiresIso?: string;
+  expiresWib?: string;
+  urgency?: string;
+  capSeverity?: string;
+  certainty?: string;
+  areaDesc?: string;
+}
+
+export interface VaacPolygonSet {
+  observed?: Feature<Polygon | MultiPolygon> | null;
+  forecast6h?: Feature<Polygon | MultiPolygon> | null;
+  forecast12h?: Feature<Polygon | MultiPolygon> | null;
+  forecast18h?: Feature<Polygon | MultiPolygon> | null;
+}
+
+export interface VaacAdvisoryMeta {
+  advisoryNumber?: string;
+  volcanoName: string;
+  flightLevel?: string;
+  movementText?: string;
+  graphicUrl?: string;
+  issuedAt: string;
+  noVaExpected: boolean;
+  terminated: boolean;
+  rawIcaoText: string;
+  polygons: VaacPolygonSet;
+}
+
+export interface VolcanoStatusMeta {
+  volcanoName: string;
+  activityLevel:
+    | "Level I Normal"
+    | "Level II Waspada"
+    | "Level III Siaga"
+    | "Level IV Awas";
+  levelNumber: 1 | 2 | 3 | 4;
+  dangerRadiusKm: number;
+  dataOrigin: "live_magma" | "katalog_pvmbg";
+  releasedAt: string;
+  elevationM?: number;
+}
+
 export interface IncidentRecord {
   id: string;
   mode: "live" | "simulation";
@@ -142,6 +208,9 @@ export interface IncidentRecord {
   sourceName: string;
   sourceUrl?: string;
   verificationStatus: IncidentVerificationStatus;
+  confirmationState?: IncidentConfirmationState;
+  capMeta?: BmkgCapMeta;
+  localMention?: string;
   occurredAt: string;
   coordinates: [number, number]; // [lng, lat]
   polygonGeoJson: Feature<Polygon | MultiPolygon>;
@@ -161,6 +230,12 @@ export interface IncidentRecord {
   impactVerified?: boolean;
   mmi?: number;
   damagedHouses?: number;
+  submergedHouses?: number | null;
+  waterLevelCm?: number | null;
+  shakemapUrl?: string | null;
+  feltReport?: string | null;
+  vaacMeta?: VaacAdvisoryMeta;
+  volcanoMeta?: VolcanoStatusMeta;
   specialNote?: string;
   trustTier?: TrustTier;
   trustBadgeLabel?: string;

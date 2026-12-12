@@ -9,11 +9,81 @@ import {
   fetchSourceWithConditionalCache,
   type LiveSourceStatusEntry,
 } from "@/lib/live/singleFlight";
-import type { IncidentRecord } from "@/lib/types/incident";
+import type { BmkgCapMeta, IncidentRecord } from "@/lib/types/incident";
 
 export const BMKG_NOWCAST_RSS_URL = "https://www.bmkg.go.id/alerts/nowcast/id";
 
 const NOWCAST_TIMEOUT_MS = 6000;
+
+const WIB_PARTS_FORMATTER = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+function extractWibParts(date: Date): {
+  day: string;
+  month: string;
+  year: string;
+  hour: string;
+  minute: string;
+  second: string;
+} {
+  const parts = WIB_PARTS_FORMATTER.formatToParts(date);
+  const byType: Record<string, string> = {};
+  for (const part of parts) {
+    byType[part.type] = part.value;
+  }
+  const rawHour = byType.hour ?? "00";
+  const hour = rawHour === "24" ? "00" : rawHour.padStart(2, "0");
+  return {
+    day: (byType.day ?? "01").padStart(2, "0"),
+    month: (byType.month ?? "01").padStart(2, "0"),
+    year: byType.year ?? "2026",
+    hour,
+    minute: (byType.minute ?? "00").padStart(2, "0"),
+    second: (byType.second ?? "00").padStart(2, "0"),
+  };
+}
+
+/**
+ * Mengonversi timestamp ISO/RFC-2822 dengan offset zona waktu (`+07:00`, `+08:00`, `+09:00`, `Z`, `GMT`)
+ * secara eksplisit ke zona waktu WIB (`Asia/Jakarta`) berformat `DD/MM/YYYY HH:mm WIB`.
+ * Contoh: `2026-12-08T00:43:00+08:00` -> `07/12/2026 23:43 WIB`.
+ */
+export function formatWibTimestamp(isoString: string): string {
+  if (!isoString || !isoString.trim()) return "";
+  const trimmed = isoString.trim();
+  const parsedMs = Date.parse(trimmed);
+  if (!Number.isFinite(parsedMs)) {
+    return trimmed;
+  }
+  const p = extractWibParts(new Date(parsedMs));
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute} WIB`;
+}
+
+/**
+ * Mengonversi timestamp masukan ke string ISO 8601 eksplisit ber-offset WIB (`+07:00`)
+ * atau mempertahankan offset asli bila valid agar tidak pernah terpotong ke UTC.
+ */
+export function parseCapTimestampToWibIso(raw: string): string {
+  if (!raw || !raw.trim()) {
+    const p = extractWibParts(new Date());
+    return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}+07:00`;
+  }
+  const trimmed = raw.trim();
+  const parsedMs = Date.parse(trimmed);
+  if (!Number.isFinite(parsedMs)) {
+    return trimmed;
+  }
+  const p = extractWibParts(new Date(parsedMs));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}+07:00`;
+}
 
 function decodeXmlText(raw: string): string {
   return raw
@@ -35,10 +105,40 @@ function extractXmlTag(block: string, tag: string): string {
   return match?.[1] ? decodeXmlText(match[1]) : "";
 }
 
-function parseTimestampIso(raw: string): string {
-  if (!raw) return new Date().toISOString();
-  const parsed = Date.parse(raw);
-  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : raw;
+function buildCapMeta(params: {
+  rawCapUrl: string;
+  webUrl?: string;
+  sentRaw?: string;
+  effectiveRaw?: string;
+  expiresRaw?: string;
+  urgency?: string;
+  capSeverity?: string;
+  certainty?: string;
+  areaDesc?: string;
+}): BmkgCapMeta {
+  const sentIso = params.sentRaw ? parseCapTimestampToWibIso(params.sentRaw) : undefined;
+  const effectiveIso = params.effectiveRaw
+    ? parseCapTimestampToWibIso(params.effectiveRaw)
+    : undefined;
+  const expiresIso = params.expiresRaw
+    ? parseCapTimestampToWibIso(params.expiresRaw)
+    : undefined;
+
+  return {
+    isNowcast: true,
+    webUrl: params.webUrl || undefined,
+    rawCapUrl: params.rawCapUrl || BMKG_NOWCAST_RSS_URL,
+    sentIso,
+    sentWib: sentIso ? formatWibTimestamp(sentIso) : undefined,
+    effectiveIso,
+    effectiveWib: effectiveIso ? formatWibTimestamp(effectiveIso) : undefined,
+    expiresIso,
+    expiresWib: expiresIso ? formatWibTimestamp(expiresIso) : undefined,
+    urgency: params.urgency || undefined,
+    capSeverity: params.capSeverity || undefined,
+    certainty: params.certainty || undefined,
+    areaDesc: params.areaDesc || undefined,
+  };
 }
 
 /**
@@ -70,7 +170,16 @@ export function parseBmkgNowcastXml(xml: string): IncidentRecord[] {
     const block = match[1] ?? "";
     const title = extractXmlTag(block, "title");
     const link = extractXmlTag(block, "link") || BMKG_NOWCAST_RSS_URL;
-    const pubDate = extractXmlTag(block, "pubDate") || extractXmlTag(block, "dc:date");
+    const webUrl = extractXmlTag(block, "web");
+    const pubDate =
+      extractXmlTag(block, "sent") ||
+      extractXmlTag(block, "pubDate") ||
+      extractXmlTag(block, "dc:date");
+    const effectiveRaw = extractXmlTag(block, "effective");
+    const expiresRaw = extractXmlTag(block, "expires");
+    const urgency = extractXmlTag(block, "urgency");
+    const capSeverity = extractXmlTag(block, "severity");
+    const certainty = extractXmlTag(block, "certainty");
     const description = extractXmlTag(block, "description");
     const areaDesc = extractXmlTag(block, "areaDesc");
 
@@ -94,7 +203,20 @@ export function parseBmkgNowcastXml(xml: string): IncidentRecord[] {
             : "waspada";
 
       const est = estimatePreliminaryLiveImpact(hazard, severity, geo.radiusKm);
-      const occurredAt = parseTimestampIso(pubDate);
+      const occurredAt = parseCapTimestampToWibIso(pubDate);
+      const primaryUrl = webUrl || link;
+      const capMeta = buildCapMeta({
+        rawCapUrl: link,
+        webUrl: webUrl || undefined,
+        sentRaw: pubDate || occurredAt,
+        effectiveRaw: effectiveRaw || undefined,
+        expiresRaw: expiresRaw || undefined,
+        urgency: urgency || undefined,
+        capSeverity: capSeverity || undefined,
+        certainty: certainty || undefined,
+        areaDesc: areaDesc || undefined,
+      });
+
       const digest = createHash("sha256")
         .update(`bmkg_nowcast|${title}|${link}`)
         .digest("hex")
@@ -111,15 +233,17 @@ export function parseBmkgNowcastXml(xml: string): IncidentRecord[] {
         sourceType: "BMKG",
         authorityCode: "BMKG",
         sourceName: "BMKG Nowcast CAP (Resmi)",
-        sourceUrl: link,
+        sourceUrl: primaryUrl,
         verificationStatus: "TERVERIFIKASI",
+        confirmationState: "UNCONFIRMED_EARLY_WARNING",
+        capMeta,
         trustTier: "TIER_1_OTORITAS",
         trustBadgeLabel: "Terverifikasi Otoritas",
         corroboratingSources: [
           {
             sourceName: "BMKG Nowcast CAP (Resmi)",
             sourceType: "BMKG",
-            sourceUrl: link,
+            sourceUrl: primaryUrl,
             title,
             publishedAt: occurredAt,
             authority: "BMKG",
@@ -159,10 +283,48 @@ export function parseBmkgNowcastXml(xml: string): IncidentRecord[] {
     const description = extractXmlTag(xml, "description");
     const areaDesc = extractXmlTag(xml, "areaDesc");
     const sent = extractXmlTag(xml, "sent");
+    const effectiveRaw = extractXmlTag(xml, "effective");
+    const expiresRaw = extractXmlTag(xml, "expires");
+    const urgency = extractXmlTag(xml, "urgency");
+    const capSeverity = extractXmlTag(xml, "severity");
+    const certainty = extractXmlTag(xml, "certainty");
+    const webUrl = extractXmlTag(xml, "web");
     const combined = `${headline} ${areaDesc} ${description}`.trim();
     const geo = resolveBmkgNowcastGeo(headline, areaDesc, description);
-    const est = estimatePreliminaryLiveImpact("cuaca_ekstrem", "siaga", geo.radiusKm);
-    const occurredAt = parseTimestampIso(sent);
+    const rawHazard = classifyHazardFromText(combined);
+    const hazard =
+      rawHazard === "banjir" ||
+      rawHazard === "banjir_bandang" ||
+      rawHazard === "gelombang_ekstrem" ||
+      rawHazard === "longsor"
+        ? rawHazard
+        : "cuaca_ekstrem";
+    const severity: "waspada" | "siaga" | "awas" =
+      /\b(ekstrem|sangat lebat|awas|siklon|badai|darurat|extreme|severe)\b/i.test(
+        `${combined} ${capSeverity}`
+      )
+        ? "awas"
+        : /\b(lebat|angin kencang|petir|puting beliung|siaga|moderate)\b/i.test(
+              `${combined} ${capSeverity}`
+            )
+          ? "siaga"
+          : "waspada";
+
+    const est = estimatePreliminaryLiveImpact(hazard, severity, geo.radiusKm);
+    const occurredAt = parseCapTimestampToWibIso(sent || effectiveRaw);
+    const primaryUrl = webUrl || BMKG_NOWCAST_RSS_URL;
+    const capMeta = buildCapMeta({
+      rawCapUrl: BMKG_NOWCAST_RSS_URL,
+      webUrl: webUrl || undefined,
+      sentRaw: sent || effectiveRaw || occurredAt,
+      effectiveRaw: effectiveRaw || undefined,
+      expiresRaw: expiresRaw || undefined,
+      urgency: urgency || undefined,
+      capSeverity: capSeverity || undefined,
+      certainty: certainty || undefined,
+      areaDesc: areaDesc || undefined,
+    });
+
     const digest = createHash("sha256")
       .update(`bmkg_cap|${headline}|${areaDesc}|${sent}`)
       .digest("hex")
@@ -173,21 +335,23 @@ export function parseBmkgNowcastXml(xml: string): IncidentRecord[] {
       mode: "live",
       regionScope: geo.region,
       title: headline,
-      hazard: "cuaca_ekstrem",
-      severity: "siaga",
+      hazard,
+      severity,
       officialStatus: `BMKG Nowcast CAP: ${headline}`,
       sourceType: "BMKG",
       authorityCode: "BMKG",
       sourceName: "BMKG Nowcast CAP (Resmi)",
-      sourceUrl: BMKG_NOWCAST_RSS_URL,
+      sourceUrl: primaryUrl,
       verificationStatus: "TERVERIFIKASI",
+      confirmationState: "UNCONFIRMED_EARLY_WARNING",
+      capMeta,
       trustTier: "TIER_1_OTORITAS",
       trustBadgeLabel: "Terverifikasi Otoritas",
       corroboratingSources: [
         {
           sourceName: "BMKG Nowcast CAP (Resmi)",
           sourceType: "BMKG",
-          sourceUrl: BMKG_NOWCAST_RSS_URL,
+          sourceUrl: primaryUrl,
           title: headline,
           publishedAt: occurredAt,
           authority: "BMKG",

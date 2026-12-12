@@ -20,11 +20,27 @@ import type {
   NewsFilterAudit,
 } from "@/lib/types/incident";
 
+export const CREDIBLE_MEDIA_WHITELIST_DOMAINS: readonly string[] = [
+  "regional.kompas.com",
+  "kompas.com",
+  "antaranews.com",
+  "detik.com",
+  "cnnindonesia.com",
+  "tempo.co",
+  "republika.co.id",
+] as const;
+
 export const GOOGLE_NEWS_DIY_RSS =
   "https://news.google.com/rss/search?q=(banjir+OR+longsor+OR+gempa+OR+tsunami+OR+%22angin+kencang%22+OR+merapi+OR+lahar+OR+kekeringan)+(Yogyakarta+OR+Sleman+OR+Bantul+OR+%22Kulon+Progo%22+OR+Gunungkidul+OR+%22Kali+Code%22)&hl=id&gl=ID&ceid=ID:id";
 
 export const GOOGLE_NEWS_NASIONAL_RSS =
-  "https://news.google.com/rss/search?q=(banjir+OR+longsor+OR+gempa+OR+tsunami+OR+erupsi+OR+karhutla+OR+puting+beliung)+(Indonesia+OR+Yogyakarta+OR+Sleman+OR+Bantul)+when:2d&hl=id&gl=ID&ceid=ID:id";
+  "https://news.google.com/rss/search?q=(banjir+OR+longsor+OR+gempa+OR+tsunami+OR+erupsi+OR+karhutla+OR+puting+beliung)+(Indonesia+OR+Aceh+OR+Sumatra+OR+Kalimantan+OR+Sulawesi+OR+Papua)+when:3d&hl=id&gl=ID&ceid=ID:id";
+
+export const GOOGLE_NEWS_BANJIR_LONGSOR_RSS =
+  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+%22tanah+longsor%22+OR+%22tutup+jalur%22+OR+%22jembatan+putus%22)+(Aceh+OR+Sumatra+OR+Kalimantan+OR+Sulawesi+OR+Papua+OR+Jawa+OR+NTT+OR+NTB)+when:3d&hl=id&gl=ID&ceid=ID:id";
+
+export const GOOGLE_NEWS_CREDIBLE_REGIONAL_RSS =
+  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+banjir+OR+longsor+OR+gempa+OR+erupsi+OR+karhutla)+(site:regional.kompas.com+OR+site:antaranews.com+OR+site:detik.com+OR+site:cnnindonesia.com+OR+site:tempo.co+OR+site:republika.co.id)+when:3d&hl=id&gl=ID&ceid=ID:id";
 
 export const ANTARA_TERKINI_RSS = "https://www.antaranews.com/rss/terkini.xml";
 export const ANTARA_JOGJA_TERKINI_RSS = "https://jogja.antaranews.com/rss/terkini.xml";
@@ -210,6 +226,18 @@ export async function fetchNewsIncidents(options: {
       url: GOOGLE_NEWS_NASIONAL_RSS,
       feedScope: "NASIONAL",
       defaultPublisher: "Google News Indonesia",
+    },
+    {
+      sourceKey: "google_news_banjir_longsor",
+      url: GOOGLE_NEWS_BANJIR_LONGSOR_RSS,
+      feedScope: "NASIONAL",
+      defaultPublisher: "Google News Banjir & Longsor",
+    },
+    {
+      sourceKey: "google_news_credible_regional",
+      url: GOOGLE_NEWS_CREDIBLE_REGIONAL_RSS,
+      feedScope: "NASIONAL",
+      defaultPublisher: "Media Kredibel Regional",
     },
   ];
 
@@ -429,7 +457,7 @@ export async function fetchNewsIncidents(options: {
     }
 
     const severity: "waspada" | "siaga" | "awas" =
-      /\b(darurat|awas|evakuasi massal|tenggelam|terputus|korban jiwa|tsunami|banjir bandang)\b/i.test(
+      /\b(darurat|awas|evakuasi massal|tenggelam|terputus|tutup jalur|jalur nasional|jembatan putus|kayu dan lumpur|air bah|korban jiwa|meninggal|tewas|tertimbun|tsunami|banjir bandang)\b/i.test(
         combinedText
       )
         ? "awas"
@@ -453,6 +481,7 @@ export async function fetchNewsIncidents(options: {
       sourceName: item.publisher,
       sourceUrl: item.link || undefined,
       verificationStatus: "PERLU_VERIFIKASI",
+      localMention: geo.localMention,
       trustTier: "TIER_3_PERLU_VERIFIKASI",
       trustBadgeLabel: "Sinyal Awal · Perlu Verifikasi Relawan",
       lifecycleStatus: "PERLU_VERIFIKASI",

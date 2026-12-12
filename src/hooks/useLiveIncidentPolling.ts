@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { GlobalAppMode } from "@/contexts/AppModeContext";
 import type { LiveIncidentsResponse } from "@/lib/live/aggregator";
-import type { IncidentRecord } from "@/lib/types/incident";
+import type { IncidentRecord, LivePeriodFilter } from "@/lib/types/incident";
 import { isUnverifiedTier3 } from "@/lib/radar/commandHelpers";
 
 export const LIVE_POLLING_INTERVAL_MS = 60_000;
@@ -34,6 +34,7 @@ export interface LivePollingConfig {
   modeHydrated: boolean;
   isTourStage: boolean;
   pathname: string | null;
+  period: LivePeriodFilter;
 }
 
 export interface LivePollingControllerOptions {
@@ -41,6 +42,7 @@ export interface LivePollingControllerOptions {
   modeHydrated?: boolean;
   isTourStage?: boolean;
   pathname?: string | null;
+  period?: LivePeriodFilter;
   initialAutoRefresh?: boolean;
   intervalMs?: number;
   fetchFn?: typeof fetch;
@@ -211,6 +213,7 @@ export function createLiveIncidentPollingController(
     modeHydrated: options.modeHydrated ?? true,
     isTourStage: options.isTourStage ?? false,
     pathname: options.pathname ?? "/",
+    period: options.period ?? "LIVE",
   };
 
   let started = false;
@@ -338,7 +341,11 @@ export function createLiveIncidentPollingController(
 
     const run = (async () => {
       try {
-        const url = force ? LIVE_INCIDENTS_FORCE_URL : LIVE_INCIDENTS_POLL_URL;
+        const baseUrl = force ? LIVE_INCIDENTS_FORCE_URL : LIVE_INCIDENTS_POLL_URL;
+        const url =
+          config.period && config.period !== "LIVE"
+            ? `${baseUrl}&period=${encodeURIComponent(config.period)}`
+            : baseUrl;
         const res = await fetchFn(url, {
           cache: "no-store",
           signal: controller?.signal,
@@ -591,6 +598,7 @@ export function createLiveIncidentPollingController(
 
     updateConfig(partial) {
       const prevAllowed = isContextAllowed();
+      const prevPeriod = config.period;
       config = { ...config, ...partial };
       const nextAllowed = isContextAllowed();
       if (!started) {
@@ -601,6 +609,8 @@ export function createLiveIncidentPollingController(
         syncLifecycle(false);
       } else if (!prevAllowed && nextAllowed) {
         syncLifecycle(true);
+      } else if (nextAllowed && prevPeriod !== config.period) {
+        void executeFetch(false);
       }
     },
 
@@ -653,6 +663,7 @@ export interface UseLiveIncidentPollingOptions {
   modeHydrated: boolean;
   isTourStage?: boolean;
   pathname?: string | null;
+  period?: LivePeriodFilter;
   intervalMs?: number;
   initialAutoRefresh?: boolean;
 }
@@ -675,6 +686,7 @@ export function useLiveIncidentPolling(
     options.pathname !== undefined ? options.pathname : routerPathname;
 
   const isTourStage = options.isTourStage ?? false;
+  const period = options.period ?? "LIVE";
   const intervalMs = options.intervalMs ?? LIVE_POLLING_INTERVAL_MS;
   const initialAutoRefresh = options.initialAutoRefresh ?? true;
 
@@ -709,6 +721,7 @@ export function useLiveIncidentPolling(
       modeHydrated: options.modeHydrated,
       isTourStage,
       pathname: effectivePathname,
+      period,
       initialAutoRefresh,
       intervalMs,
       onStateChange: (nextState) => {
@@ -733,8 +746,9 @@ export function useLiveIncidentPolling(
       modeHydrated: options.modeHydrated,
       isTourStage,
       pathname: effectivePathname,
+      period,
     });
-  }, [options.mode, options.modeHydrated, isTourStage, effectivePathname]);
+  }, [options.mode, options.modeHydrated, isTourStage, effectivePathname, period]);
 
   const setAutoRefreshEnabled = useCallback((enabled: boolean) => {
     controllerRef.current?.setAutoRefreshEnabled(enabled);

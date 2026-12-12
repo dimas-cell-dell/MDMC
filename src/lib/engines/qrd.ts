@@ -16,6 +16,11 @@ import {
 } from "@/db/schema";
 import { ROLE_MAP, isValidRoleId } from "@/lib/auth/roles";
 import type { HazardType } from "@/lib/engines/impact";
+import {
+  geocodeIndonesiaText,
+  isCoordinatesInDiyBox,
+} from "@/lib/live/indonesiaGeocoder";
+import { PWM_38_LIST, type PwmProvince } from "@/lib/live/pwm-roadmap";
 import { WORLD_START_ISO, hhmmToMinutes, isoToHhmm } from "@/lib/time";
 
 export type QrdUnitCategory = "mdmc" | "rs_pku" | "aum" | "ortom";
@@ -128,6 +133,19 @@ export interface QrdRadioScript {
   dataStatus: "SIMULASI";
 }
 
+export interface QrdNationalRoutingInfo {
+  isOutsideDiy: true;
+  routingMode: "pwm_regional_coordination";
+  provinceName: string;
+  pwmCode: string;
+  pwmName: string;
+  mdmcRegionalUnit: string;
+  coordinationLabel: string;
+  summary: string;
+  diyNationalSupportEligible: boolean;
+  diySupportNote: string;
+}
+
 export interface QrdPlanInput {
   scenarioKey?: QrdScenarioKey;
   hazardType?: HazardType;
@@ -137,6 +155,9 @@ export interface QrdPlanInput {
   commsStatus?: QrdCommsStatus;
   magnitude?: number;
   maxUnits?: number;
+  provinceName?: string;
+  regionScope?: "DIY" | "NASIONAL";
+  responseClass?: "C" | "B" | "A";
 }
 
 export interface QrdPlanResult {
@@ -147,6 +168,9 @@ export interface QrdPlanResult {
   targetLng: number;
   worldTime: string;
   commsStatus: QrdCommsStatus;
+  routingScope: "diy_local" | "national_pwm";
+  nationalRouting: QrdNationalRoutingInfo | null;
+  diySupportUnits?: QrdCandidateUnit[];
   selectedUnits: QrdCandidateUnit[];
   allCandidates: QrdCandidateUnit[];
   unknownUnitCount: number;
@@ -789,6 +813,244 @@ function selectBalancedFastestSquad(
   });
 }
 
+function normalizeProvinceLookup(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .toLowerCase()
+    .replace(/\bpwm\b/g, "")
+    .replace(/\bsumatera\b/g, "sumatra")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isDiyProvinceText(raw?: string | null): boolean {
+  const norm = normalizeProvinceLookup(raw);
+  return (
+    norm === "diy" ||
+    norm === "di yogyakarta" ||
+    norm === "d i yogyakarta" ||
+    norm === "yogyakarta" ||
+    norm.includes("daerah istimewa yogyakarta")
+  );
+}
+
+function findPwmProvinceForTarget(
+  targetLat: number,
+  targetLng: number,
+  targetLabel: string,
+  explicitProvince?: string
+): PwmProvince {
+  const tryMatchByName = (name?: string | null): PwmProvince | null => {
+    const norm = normalizeProvinceLookup(name);
+    if (!norm) return null;
+    for (const pwm of PWM_38_LIST) {
+      const pwmNorm = normalizeProvinceLookup(pwm.name);
+      if (norm === pwmNorm || norm.includes(pwmNorm) || pwmNorm.includes(norm)) {
+        return pwm;
+      }
+    }
+    return null;
+  };
+
+  // 1. Cek provinceName eksplisit
+  const byExplicit = tryMatchByName(explicitProvince);
+  if (byExplicit && byExplicit.code !== "ID-YO") {
+    return byExplicit;
+  }
+
+  // 2. Cek geocoding judul/label target
+  const geo = geocodeIndonesiaText(targetLabel, "NASIONAL");
+  if (geo.matched && geo.region === "NASIONAL") {
+    const byGeo = tryMatchByName(geo.provinceName);
+    if (byGeo && byGeo.code !== "ID-YO") {
+      return byGeo;
+    }
+  }
+
+  // 3. Fallback spasial terdekat dari 37 PWM luar DIY memakai Turf.js
+  const targetPoint = turf.point([targetLng, targetLat]);
+  let best: PwmProvince = PWM_38_LIST[0]!;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const pwm of PWM_38_LIST) {
+    if (pwm.code === "ID-YO") continue;
+    const dist = turf.distance(turf.point([pwm.lng, pwm.lat]), targetPoint, {
+      units: "kilometers",
+    });
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = pwm;
+    }
+  }
+  return best;
+}
+
+function isTargetOutsideDiy(
+  resolved: {
+    scenarioKey: QrdScenarioKey;
+    targetLat: number;
+    targetLng: number;
+    targetLabel: string;
+  },
+  input?: QrdPlanInput
+): boolean {
+  if (resolved.scenarioKey !== "custom") {
+    return false;
+  }
+  if (input?.regionScope === "NASIONAL") {
+    return true;
+  }
+  if (input?.regionScope === "DIY") {
+    return false;
+  }
+  if (input?.provinceName && input.provinceName.trim().length > 0) {
+    return !isDiyProvinceText(input.provinceName);
+  }
+  if (
+    typeof input?.targetLat === "number" &&
+    typeof input?.targetLng === "number" &&
+    Number.isFinite(input.targetLat) &&
+    Number.isFinite(input.targetLng)
+  ) {
+    return !isCoordinatesInDiyBox([resolved.targetLng, resolved.targetLat], true);
+  }
+  return false;
+}
+
+function buildNationalPwmQrdCandidates(params: {
+  pwm: PwmProvince;
+  targetLat: number;
+  targetLng: number;
+  targetLabel: string;
+  hazardType: HazardType;
+  commsStatus: QrdCommsStatus;
+}): QrdCandidateUnit[] {
+  const provinceName = params.pwm.name.replace(/^PWM\s+/i, "").trim();
+  const slug = params.pwm.code.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  const targetPoint = turf.point([params.targetLng, params.targetLat]);
+  const distToPwmHubKm = round2(
+    turf.distance(turf.point([params.pwm.lng, params.pwm.lat]), targetPoint, {
+      units: "kilometers",
+    })
+  );
+  // Estimasi aktivasi/mobilisasi regional PWM setempat (bukan perjalanan darat lintas pulau dari Yogyakarta!)
+  const regionalEtaMin = Math.max(
+    15,
+    Math.min(120, Math.round(15 + Math.min(distToPwmHubKm, 140) * 0.6))
+  );
+  const trcEtaMin = Math.max(10, Math.min(60, Math.round(regionalEtaMin * 0.65)));
+  const requiredComps = HAZARD_COMPETENCIES[params.hazardType];
+  const matchedRegional = requiredComps.slice(0, Math.min(5, requiredComps.length));
+  const matchPct = Math.round((matchedRegional.length / requiredComps.length) * 100);
+
+  const mdmcRegionalName = `MDMC Wilayah (${params.pwm.name})`;
+  const trcRegionalName = `TRC MDMC ${params.pwm.name} (Konfirmasi & Kaji Cepat)`;
+  const mdmcPusatDeskName = "Meja Tanggap Darurat MDMC PP (Koordinasi Nasional)";
+
+  return [
+    {
+      unitId: `mdmc_pwm_${slug}`,
+      sourceTable: "org_units",
+      linkedOrgUnitId: "mdmc_pp",
+      code: `MDMC-${params.pwm.code}`,
+      name: mdmcRegionalName,
+      category: "mdmc",
+      categoryLabel: "Koordinasi MDMC Wilayah",
+      kabupaten: provinceName,
+      lat: params.pwm.lat,
+      lng: params.pwm.lng,
+      distanceKm: distToPwmHubKm,
+      estimatedMinutes: regionalEtaMin,
+      capacityStatus: "unknown",
+      availableSummary: `Koordinasi regional ${params.pwm.name} (${params.pwm.pilotNote}) — kapasitas rinci menunggu integrasi wilayah`,
+      availableResources: {},
+      matchedCompetencies: matchedRegional,
+      competencyMatchPct: matchPct,
+      priorityScore: 95,
+      whyThisUnit: {
+        summary: `${mdmcRegionalName} adalah unit wilayah setempat (${provinceName}) untuk respons & koordinasi langsung kejadian di luar DIY.`,
+        distanceKm: distToPwmHubKm,
+        estimatedMinutes: regionalEtaMin,
+        competencyMatchPct: matchPct,
+        capacityNote:
+          "Kejadian berada di luar 5 Kab/Kota DIY — koordinasi dialihkan ke MDMC Wilayah setempat (bukan mobilisasi darat armada DIY).",
+        reasons: [
+          `Cakupan wilayah kejadian: Provinsi ${provinceName} (${params.pwm.code}) — di luar koridor operasional darat DIY.`,
+          `Estimasi aktivasi posko & relawan regional ${params.pwm.name}: ±${regionalEtaMin} menit.`,
+          `Dukungan nasional lintas provinsi (termasuk DIY) baru disiagakan apabila skala meningkat ke Kelas A atas koordinasi MDMC PP.`,
+        ],
+      },
+      dataStatus: "SIMULASI",
+    },
+    {
+      unitId: `trc_pwm_${slug}`,
+      sourceTable: "org_units",
+      linkedOrgUnitId: "mdmc_pp",
+      code: `TRC-${params.pwm.code}`,
+      name: trcRegionalName,
+      category: "mdmc",
+      categoryLabel: "TRC Konfirmasi Lapangan",
+      kabupaten: provinceName,
+      lat: params.pwm.lat,
+      lng: params.pwm.lng,
+      distanceKm: round2(Math.min(distToPwmHubKm, 35)),
+      estimatedMinutes: trcEtaMin,
+      capacityStatus: "unknown",
+      availableSummary: `Tim Reaksi Cepat & Kaji Cepat lokal ${params.pwm.name}`,
+      availableResources: {},
+      matchedCompetencies: matchedRegional.slice(0, 3),
+      competencyMatchPct: Math.min(100, Math.max(60, matchPct)),
+      priorityScore: 90,
+      whyThisUnit: {
+        summary: `${trcRegionalName} ditugaskan melakukan konfirmasi lapangan (ground check) dan asesmen cepat di ${provinceName}.`,
+        distanceKm: round2(Math.min(distToPwmHubKm, 35)),
+        estimatedMinutes: trcEtaMin,
+        competencyMatchPct: Math.min(100, Math.max(60, matchPct)),
+        capacityNote:
+          "Penugasan konfirmasi lapangan relawan dilakukan oleh unit lokal di provinsi terdampak.",
+        reasons: [
+          `Konfirmasi keadaan nyata & foto GPS lapangan dalam ±${trcEtaMin} menit oleh TRC lokal ${params.pwm.name}.`,
+          `Menghindari salah hitung rute darat lintas pulau dari Yogyakarta.`,
+        ],
+      },
+      dataStatus: "SIMULASI",
+    },
+    {
+      unitId: "mdmc_pp",
+      sourceTable: "org_units",
+      linkedOrgUnitId: "mdmc_pp",
+      code: "MDMC-PP",
+      name: mdmcPusatDeskName,
+      category: "mdmc",
+      categoryLabel: "Pusdalops Nasional MDMC PP",
+      kabupaten: "Nasional",
+      lat: -7.8014,
+      lng: 110.3695,
+      distanceKm: 0,
+      estimatedMinutes: 10,
+      capacityStatus: "known",
+      availableSummary: "Meja Tanggap Darurat Nasional & koordinasi lintas 38 PWM",
+      availableResources: { ruangKoordinasi: 1 },
+      matchedCompetencies: ["kaji_cepat", "manajemen_posko", "data_info"],
+      competencyMatchPct: Math.round((3 / requiredComps.length) * 100),
+      priorityScore: 84,
+      whyThisUnit: {
+        summary: `${mdmcPusatDeskName} mengaktifkan koordinasi daring lintas PWM dengan ${params.pwm.name} dalam ±10 menit.`,
+        distanceKm: 0,
+        estimatedMinutes: 10,
+        competencyMatchPct: Math.round((3 / requiredComps.length) * 100),
+        capacityNote:
+          "Koordinasi komando daring nasional MDMC PP; tidak mengerahkan armada darat lintas pulau.",
+        reasons: [
+          `Aktivasi meja koordinasi nasional MDMC PP ke ${params.pwm.name} (±10 menit).`,
+          `Menyiapkan dukungan nasional lintas PWM (termasuk MDMC DIY) bila eskalasi mencapai Kelas A.`,
+        ],
+      },
+      dataStatus: "SIMULASI",
+    },
+  ];
+}
+
 export async function computeQrdPlan(
   db: MdisDb,
   input?: QrdPlanInput
@@ -800,6 +1062,117 @@ export async function computeQrdPlan(
   ]);
 
   const resolved = resolveScenarioInput(input, worldTime);
+  const outsideDiy = isTargetOutsideDiy(resolved, input);
+
+  if (outsideDiy) {
+    const pwm = findPwmProvinceForTarget(
+      resolved.targetLat,
+      resolved.targetLng,
+      resolved.targetLabel,
+      input?.provinceName
+    );
+    const provinceName = pwm.name.replace(/^PWM\s+/i, "").trim();
+    const mdmcRegionalUnit = `MDMC Wilayah (${pwm.name})`;
+    const coordinationLabel = `Koordinasi Nasional: ${mdmcRegionalUnit}`;
+    const diyNationalSupportEligible = input?.responseClass === "A";
+
+    const regionalCandidates = buildNationalPwmQrdCandidates({
+      pwm,
+      targetLat: resolved.targetLat,
+      targetLng: resolved.targetLng,
+      targetLabel: resolved.targetLabel,
+      hazardType: resolved.hazardType,
+      commsStatus: resolved.commsStatus,
+    });
+
+    const diySupportUnits: QrdCandidateUnit[] = diyNationalSupportEligible
+      ? [
+          {
+            unitId: "mdmc_pwm_diy",
+            sourceTable: "org_units",
+            linkedOrgUnitId: "mdmc_pwm_diy",
+            code: "MDMC-DIY-SUPPORT",
+            name: "MDMC PWM DIY (Opsi Dukungan Nasional Kelas A)",
+            category: "mdmc",
+            categoryLabel: "Dukungan Nasional Lintas PWM",
+            kabupaten: "DIY",
+            lat: -7.8014,
+            lng: 110.3695,
+            distanceKm: regionalCandidates[0]?.distanceKm ?? 0,
+            estimatedMinutes: 180,
+            capacityStatus: "known",
+            availableSummary:
+              "Tim bantuan nasional lintas provinsi (mobilisasi udara/koordinasi MDMC PP)",
+            availableResources: { relawan: 24, sar: 8, dokter: 2 },
+            matchedCompetencies: ["kaji_cepat", "sar", "kesehatan", "manajemen_posko"],
+            competencyMatchPct: 75,
+            priorityScore: 70,
+            whyThisUnit: {
+              summary: `Opsi dukungan nasional MDMC PWM DIY untuk ${provinceName} karena skala respons mencapai Kelas A (mobilisasi melalui MDMC PP, bukan rute darat).`,
+              distanceKm: regionalCandidates[0]?.distanceKm ?? 0,
+              estimatedMinutes: 180,
+              competencyMatchPct: 75,
+              capacityNote:
+                "Hanya dikerahkan sebagai dukungan nasional Kelas A atas koordinasi MDMC PP.",
+              reasons: [
+                "Skala respons Kelas A memungkinkan mobilisasi tim bantuan nasional dari PWM lain via MDMC PP.",
+                "Bukan rute darat lintas pulau dari Yogyakarta.",
+              ],
+            },
+            dataStatus: "SIMULASI",
+          },
+        ]
+      : [];
+
+    const nationalRouting: QrdNationalRoutingInfo = {
+      isOutsideDiy: true,
+      routingMode: "pwm_regional_coordination",
+      provinceName,
+      pwmCode: pwm.code,
+      pwmName: pwm.name,
+      mdmcRegionalUnit,
+      coordinationLabel,
+      summary: `Kejadian berada di Provinsi ${provinceName} (di luar 5 Kab/Kota DIY). Koordinasi dan penugasan relawan diarahkan langsung ke ${mdmcRegionalUnit} melalui jalur koordinasi MDMC PP.`,
+      diyNationalSupportEligible,
+      diySupportNote: diyNationalSupportEligible
+        ? "Skala Kelas A: Tim MDMC PWM DIY tersedia sebagai opsi Dukungan Nasional melalui koordinasi MDMC PP."
+        : "Unit armada darat DIY tidak dimobilisasi untuk kejadian luar DIY (dukungan lintas PWM hanya disiagakan bila skala mencapai Kelas A).",
+    };
+
+    const radioScript =
+      resolved.commsStatus === "sinyal_putus"
+        ? buildRadioDispatchScript({
+            targetLabel: resolved.targetLabel,
+            hazardType: resolved.hazardType,
+            worldTime,
+            selectedUnits: regionalCandidates,
+            magnitude: resolved.magnitude,
+          })
+        : null;
+
+    return {
+      scenarioKey: resolved.scenarioKey,
+      hazardType: resolved.hazardType,
+      targetLabel: resolved.targetLabel,
+      targetLat: resolved.targetLat,
+      targetLng: resolved.targetLng,
+      worldTime,
+      commsStatus: resolved.commsStatus,
+      routingScope: "national_pwm",
+      nationalRouting,
+      diySupportUnits,
+      selectedUnits: regionalCandidates,
+      allCandidates: [...regionalCandidates, ...diySupportUnits],
+      unknownUnitCount: regionalCandidates.filter((u) => u.capacityStatus === "unknown")
+        .length,
+      unknownWarning: `Kapasitas rinci ${pwm.name} berstatus tahap pemetaan nasional (sebagian kapasitas tidak diketahui)`,
+      radioScript,
+      internalLabel: "Internal MDMC (usulan)",
+      officialStatus: null,
+      dataStatus: "SIMULASI",
+    };
+  }
+
   const allCandidates = buildCandidatesFromDbRows(
     orgs,
     assets,
@@ -838,6 +1211,8 @@ export async function computeQrdPlan(
     targetLng: resolved.targetLng,
     worldTime,
     commsStatus: resolved.commsStatus,
+    routingScope: "diy_local",
+    nationalRouting: null,
     selectedUnits,
     allCandidates,
     unknownUnitCount,
@@ -860,6 +1235,9 @@ export async function approveQrdDispatch(
     unitIds?: string[];
     commsStatus?: QrdCommsStatus;
     magnitude?: number;
+    provinceName?: string;
+    regionScope?: "DIY" | "NASIONAL";
+    responseClass?: "C" | "B" | "A";
     actorRole: string;
   }
 ): Promise<ApproveQrdDispatchResult> {
@@ -883,6 +1261,9 @@ export async function approveQrdDispatch(
     targetLng: input.targetLng,
     commsStatus: input.commsStatus,
     magnitude: input.magnitude,
+    provinceName: input.provinceName,
+    regionScope: input.regionScope,
+    responseClass: input.responseClass,
   });
 
   const requestedIds = new Set(input.unitIds ?? []);

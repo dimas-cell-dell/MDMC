@@ -7,6 +7,7 @@ import type {
 import { getHazardRates } from "@/lib/engines/impact";
 import {
   FOREIGN_COUNTRY_TERMS,
+  extractDatelineLocation,
   matchLexiconPhrases,
   normalizeLexiconText,
   stripPublisherFromNewsText,
@@ -457,6 +458,68 @@ const DIY_AND_INDONESIA_PLACES: readonly GeocodePlace[] = [
   // =========================================================================
 
   // --- SUMATRA (10 Provinsi) ---
+  // Koridor & Kabupaten rawan banjir bandang / longsor spesifik Aceh (di atas entri provinsi Aceh!)
+  {
+    keywords: [
+      "lampahan",
+      "timang gajah",
+      "bener meriah",
+      "simpang tiga redelong",
+      "redelong",
+      "wih pesam",
+      "pintu rime gayo",
+      "bireuen takengon",
+    ],
+    label: "Kabupaten Bener Meriah, Aceh",
+    provinceName: "Aceh",
+    precision: "kabupaten",
+    coordinates: [96.8615, 4.7495],
+    kabupatenCodes: ["1117"],
+    kabupatenNames: ["Bener Meriah"],
+    kalurahanNames: ["Lampahan", "Timang Gajah"],
+    region: "NASIONAL",
+    defaultRadiusKm: 5.5,
+    defaultCorridorKm: 0,
+  },
+  {
+    keywords: ["takengon", "aceh tengah", "danau laut tawar", "bebesen"],
+    label: "Kabupaten Aceh Tengah, Aceh",
+    provinceName: "Aceh",
+    precision: "kabupaten",
+    coordinates: [96.8442, 4.6285],
+    kabupatenCodes: ["1104"],
+    kabupatenNames: ["Aceh Tengah"],
+    kalurahanNames: ["Takengon"],
+    region: "NASIONAL",
+    defaultRadiusKm: 5.5,
+    defaultCorridorKm: 0,
+  },
+  {
+    keywords: ["kutacane", "aceh tenggara", "lawe alas", "gayo lues", "blangkejeren"],
+    label: "Kabupaten Aceh Tenggara & Gayo Lues, Aceh",
+    provinceName: "Aceh",
+    precision: "kabupaten",
+    coordinates: [97.8112, 3.4892],
+    kabupatenCodes: ["1102"],
+    kabupatenNames: ["Aceh Tenggara"],
+    kalurahanNames: ["Kutacane"],
+    region: "NASIONAL",
+    defaultRadiusKm: 5.5,
+    defaultCorridorKm: 0,
+  },
+  {
+    keywords: ["aceh tamiang", "kuala simpang", "langsa", "aceh timur", "peureulak", "idi rayeuk"],
+    label: "Aceh Tamiang–Aceh Timur, Aceh",
+    provinceName: "Aceh",
+    precision: "kabupaten",
+    coordinates: [98.0598, 4.2814],
+    kabupatenCodes: ["1116"],
+    kabupatenNames: ["Aceh Tamiang"],
+    kalurahanNames: ["Kuala Simpang"],
+    region: "NASIONAL",
+    defaultRadiusKm: 5.5,
+    defaultCorridorKm: 0,
+  },
   {
     keywords: [
       "banda aceh",
@@ -464,12 +527,15 @@ const DIY_AND_INDONESIA_PLACES: readonly GeocodePlace[] = [
       "meulaboh",
       "sabang",
       "pidie",
+      "pidie jaya",
       "bireuen",
       "aceh besar",
       "aceh selatan",
       "aceh barat",
       "aceh utara",
-      "aceh tenggara",
+      "aceh singkil",
+      "subulussalam",
+      "nagan raya",
       "gayo",
       "simeulue",
       "aceh",
@@ -1366,6 +1432,7 @@ export interface GeocodeResult {
   region: "DIY" | "NASIONAL";
   radiusKm: number;
   corridorKm: number;
+  localMention?: string;
 }
 
 export function classifyHazardFromText(text: string): HazardType {
@@ -1613,12 +1680,53 @@ export function geocodeIndonesiaText(
   };
 }
 
+const PRECISION_RANK: Record<GeoPrecision, number> = {
+  kalurahan: 4,
+  kabupaten: 3,
+  provinsi: 2,
+  nasional: 1,
+};
+
+function extractLocalMentionBeforeProvince(
+  cleanTitle: string,
+  provinceName: string
+): string | undefined {
+  if (!cleanTitle || !provinceName) return undefined;
+  const escapedProv = escapeRegex(provinceName);
+  // Pola 1: "<Lokasi Lokal> <Provinsi> ..." (mis. "Kampung Uning Aceh Dilanda...")
+  const beforeProvRe = new RegExp(
+    `(?:^|\\bdi\\s+)([A-Z][A-Za-z0-9'.-]+(?:\\s+[A-Z][A-Za-z0-9'.-]+){0,2})\\s+${escapedProv}\\b`
+  );
+  const m1 = beforeProvRe.exec(cleanTitle);
+  if (m1?.[1]) {
+    const cand = m1[1].trim();
+    if (
+      !/^(Banjir|Longsor|Gempa|Tsunami|Erupsi|Karhutla|Hujan|Angin|Cuaca|Gelombang|Bencana|Wilayah|Provinsi|Daerah|Pemerintah|Warga|Korban)$/i.test(
+        cand
+      )
+    ) {
+      return cand;
+    }
+  }
+  // Pola 2: "di <Lokasi Lokal>, <Provinsi>"
+  const commaProvRe = new RegExp(
+    `\\bdi\\s+([A-Z][A-Za-z0-9'.-]+(?:\\s+[A-Z][A-Za-z0-9'.-]+){0,2})\\s*,\\s*${escapedProv}\\b`
+  );
+  const m2 = commaProvRe.exec(cleanTitle);
+  if (m2?.[1]) {
+    return m2[1].trim();
+  }
+  return undefined;
+}
+
 /**
  * Geocoder ketat khusus artikel berita media (Fail-Closed):
  * 1. Menghapus nama penerbit & dateline redaksi ("- ANTARA News Yogyakarta", "| Tribun Jogja", dll.)
  *    sebelum mencocokkan lokasi agar nama media tidak pernah memetakan berita asing/nasional ke DIY.
- * 2. Menolak teks berita luar negeri (mengembalikan `null`).
- * 3. TIDAK PERNAH memberi fallback Yogyakarta/DIY maupun koordinat nasional sembarangan:
+ * 2. Mengekstrak kota/kabupaten dari dateline lead berita (mis. `"BENER MERIAH, KOMPAS.com —"`)
+ *    agar lokasi kabupaten di lead memperkaya judul tingkat provinsi (N17-1).
+ * 3. Menolak teks berita luar negeri (mengembalikan `null`).
+ * 4. TIDAK PERNAH memberi fallback Yogyakarta/DIY maupun koordinat nasional sembarangan:
  *    jika tidak ditemukan lokasi Indonesia di teks bersih, mengembalikan `null`.
  */
 export function geocodeCleanNewsText(
@@ -1627,7 +1735,11 @@ export function geocodeCleanNewsText(
   publisher?: string | null
 ): GeocodeResult | null {
   const cleanTitle = stripPublisherFromNewsText(title, publisher);
+  const datelineCity = extractDatelineLocation(description);
   const cleanDesc = stripPublisherFromNewsText(description ?? "", publisher);
+  const leadSearchText = [datelineCity ?? "", cleanDesc]
+    .filter((p) => p.trim().length > 0)
+    .join(" ");
 
   const normTitle = normalizeLexiconText(cleanTitle);
   const foreignInTitle = matchLexiconPhrases(normTitle, FOREIGN_COUNTRY_TERMS);
@@ -1636,14 +1748,40 @@ export function geocodeCleanNewsText(
   if (foreignInTitle.length > 0 && !titleGeo.matched) {
     return null;
   }
+
   if (titleGeo.matched) {
+    // Jika judul hanya cocok pada tingkat provinsi, coba pertajam ke kabupaten/kalurahan dari lead/dateline
+    if (titleGeo.geoPrecision === "provinsi" && leadSearchText) {
+      const leadGeo = geocodeIndonesiaText(leadSearchText, "NASIONAL");
+      if (
+        leadGeo.matched &&
+        leadGeo.provinceName === titleGeo.provinceName &&
+        PRECISION_RANK[leadGeo.geoPrecision] > PRECISION_RANK[titleGeo.geoPrecision]
+      ) {
+        const localMention = extractLocalMentionBeforeProvince(
+          cleanTitle,
+          titleGeo.provinceName
+        );
+        return localMention ? { ...leadGeo, localMention } : leadGeo;
+      }
+    }
+
+    if (titleGeo.geoPrecision === "provinsi") {
+      const localMention = extractLocalMentionBeforeProvince(
+        cleanTitle,
+        titleGeo.provinceName
+      );
+      if (localMention) {
+        return { ...titleGeo, localMention };
+      }
+    }
     return titleGeo;
   }
 
-  if (cleanDesc) {
+  if (leadSearchText) {
     const normDesc = normalizeLexiconText(cleanDesc);
     const foreignInDesc = matchLexiconPhrases(normDesc, FOREIGN_COUNTRY_TERMS);
-    const descGeo = geocodeIndonesiaText(cleanDesc, "NASIONAL");
+    const descGeo = geocodeIndonesiaText(leadSearchText, "NASIONAL");
     if (foreignInDesc.length > 0 && !descGeo.matched) {
       return null;
     }

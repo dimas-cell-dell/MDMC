@@ -196,6 +196,13 @@ export const RADAR_PRECIP_LEGEND = {
   simulationSourceLabel: "Sel Hujan Simulasi",
 } as const;
 
+export const VAAC_ASH_LEGEND_STYLE = {
+  observedFill: "rgba(234, 88, 12, 0.34)",
+  observedStroke: "#dc2626",
+  forecastStroke: "#f59e0b",
+  label: "Sebaran Abu Vulkanik (Darwin VAAC)",
+} as const;
+
 /**
  * Konstanta gaya batas administratif, sungai, aset AUM/RS PKU, Posko, & Rute QRD
  * yang dipakai bersama antara MapLibre GL dan MapLegend.tsx.

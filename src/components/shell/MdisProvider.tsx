@@ -37,7 +37,7 @@ const MdisContext = createContext<MdisContextValue | null>(null);
 export function MdisProvider({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
   const { mode: globalMode, setMode: setGlobalMode, isTourStage } = useAppMode();
-  const urlRole = searchParams.get("role");
+  const urlRole = searchParams?.get("role") ?? null;
 
   const [roleId, setRoleId] = useState<RoleId>(() => {
     if (isValidRoleId(urlRole)) {

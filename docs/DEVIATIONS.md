@@ -250,3 +250,92 @@ Dokumen ini mencatat seluruh penyesuaian teknis terhadap `MASTER-PROMPT.md` atau
 3. **Ketahanan Luring Layer `smooth-imerg-layer` & Cold-Start SQLite (`PRAGMA busy_timeout`):**
    - Pada `src/components/radar/RadarCommandMap.tsx`, guard `basemapMode === "offline"` pada pemasangan `smooth-imerg-layer` dilepas karena protokol `smooth-imerg://` (`src/lib/map/smoothTileProtocol.ts`) telah mengembalikan fallback PNG transparan `1×1` tanpa error konsol ketika jaringan NASA GIBS tidak terjangkau; selain itu ditambahkan atribut diagnostik non-intrusif `data-map-center` dan `data-map-instance-id` serta 1× retry ringan untuk `/api/v1/region/diy`.
    - Pada `src/db/index.ts`, ditambahkan `PRAGMA busy_timeout = 5000` (di dalam blok `try/catch`) pada `ensureSchema` guna mencegah bentrokan baca/tulis sementara (`SQLITE_BUSY`) saat `/api/v1/region/diy` dan `/api/v1/live/incidents` berjalan paralel pada cold-start server.
+
+---
+
+## Fase N15 (`N15-1` s.d. `N15-4`)
+
+1. **Ketersediaan `git` CLI pada Host Windows (Berlanjut):**
+   - `git` CLI masih belum terpasang di lingkungan host Windows, sehingga commit `feat(n15-1): eye-catching command palette, dark map mode, logistic arcs, and vector animations`, `feat(n15-2): split-screen mobile volunteer simulator with live command center reaction`, `feat(n15-3): 100vh compact tour player, SITREP scrollytelling map, and Bento Grid portal`, dan `feat(n15-4): e2e verification for compact tour, mobile volunteer split, and animations` dicatat berstatus `PENDING-GIT` di `PROGRESS.md`.
+2. **Pilihan Basemap Default `/` (`satellite`) vs. Mode `Gelap (Command)` (`dark`):**
+   - Spesifikasi `N15 §2.4` mengizinkan `Gelap (Command)` sebagai opsi default *atau* tombol cepat pada pemilih basemap di samping `Satelit/Jalan/Topo/Luring`, sementara tes regresi `tests/e2e/radar-ux.spec.ts` §8 menegaskan `data-basemap-mode="satellite"` saat `/` dibuka.
+   - Solusi Zero Regression: `RadarCommandMap.tsx` menyediakan prop `defaultBasemapMode` (default `"satellite"` pada `/` dengan tombol cepat `Gelap` memakai Carto Dark Matter + fallback vektor obsidian luring `#060A13`), sedangkan `VolunteerMobileSplit.tsx` dan `SitrepScrollyMap.tsx` otomatis memakai `defaultBasemapMode="dark"`.
+3. **Animasi Ringan Bebas Dependensi Tambahan & `useOptionalAppMode()`:**
+   - Seluruh animasi 4 modul (counter bergulir, border beam Bento Grid, pulsing beacons, partikel Bezier arc QRD, ilustrasi vektor peringatan dini & langkah evakuasi, serta MissionGlobeMap 38 PWM) dibangun dengan CSS keyframes murni + `requestAnimationFrame` + SVG luring tanpa memasang `framer-motion` atau `deck.gl`, sehingga 100% SSR-safe di Next.js 15/React 19, 100% luring, dan menghormati `@media (prefers-reduced-motion: reduce)`.
+   - Ditambahkan `useOptionalAppMode()` di `src/contexts/AppModeContext.tsx` agar `RadarCommandMap`, `VolunteerMobileSplit`, dan `SitrepScrollyMap` dapat di-render dan diuji secara SSR mandiri.
+4. **Endpoint `POST /api/v1/field-reports` & Isolasi `fingerprint`:**
+   - Ditambahkan Route Handler `src/app/api/v1/field-reports/route.ts` di samping `/api/v1/field` yang tetap dipertahankan untuk kompatibilitas `S-09`. Endpoint menyimpan laporan lapangan melalui `submitFieldReport` (`field_reports`) dan menghitung reaksi komando (`computeNeedsProfile` + `buildLogisticArcsGeoJson`) secara non-mutatif di memori tanpa pernah menyentuh `world_events`, sehingga `fingerprint` dunia simulasi (`95b4a7c1...`) tetap 100% identik secara byte.
+
+---
+
+## Fase N16 (`N16-1` s.d. `N16-4`)
+
+1. **Lokasi File Spesifikasi & Ketersediaan `git` CLI pada Host Windows:**
+   - Berkas spesifikasi Fase N16 dibaca dari dokumen aktif `c:\Users\Admin\Downloads\prompt_fase_n16_fix_map_api_key_transisi_smooth_narasi_suara_tur_alur_relawan.md` karena `docs/PROMPT-FASE-N16-FIX-MAP-TTS-DAN-ALUR-RELAWAN.md` belum tersedia di direktori `docs/`.
+   - `git` CLI masih belum terpasang di lingkungan host Windows, sehingga commit `fix(n16-1): eliminate API KEY REQUIRED across all maps with unified keyless basemaps and offline fallback`, `feat(n16-2): add Indonesian TTS voice narrator and synced subtitle bar for 20-chapter tour`, `feat(n16-3): smooth zero-flash tour transitions and 5-step explainer flow for volunteer mobile simulator`, dan `feat(n16-4): e2e verification for keyless maps, smooth tour transitions, TTS narrator, and volunteer flow` dicatat berstatus `PENDING-GIT` di `PROGRESS.md`.
+2. **Penggantian Penyedia CARTO (`basemaps.cartocdn.com`) dengan Esri World Dark Gray Canvas & OpenStreetMap Standard pada `basemapStyles.ts`:**
+   - Pengujian langsung tile raster & inspeksi visual membuktikan bahwa layanan anonim `basemaps.cartocdn.com` (baik `dark_all` maupun `voyager`) mengembalikan gambar PNG HTTP 200 bertuliskan `"API KEY REQUIRED — carto.com/basemaps/apikey"`, yang justru menjadi akar penyebab munculnya tulisan `"API KEY REQUIRED"` pada mode gelap (`VolunteerMobileSplit.tsx` di Bab 6/7/20 & `SitrepScrollyMap.tsx` di Bab 19/`/sitrep`).
+   - Demi menuntaskan tujuan utama Fase N16 §1.1 & §4.1 secara nyata, `basemaps.cartocdn.com` dimasukkan ke `FORBIDDEN_API_KEY_MAP_PROVIDERS` di `src/lib/map/basemapStyles.ts` dan `tests/unit/no-apikey-maps.test.ts`; tema `'dark'` menggunakan **Esri World Dark Gray Base + Reference** (`Canvas/World_Dark_Gray_Base` & `Canvas/World_Dark_Gray_Reference`), sedangkan `'voyager'`/`'osm'` menggunakan **OpenStreetMap Standard** (`tile.openstreetmap.org`), yang seluruhnya telah diuji secara visual di koordinat Yogyakarta 100% bebas API key.
+3. **Pemisahan Controller Murni `src/lib/tour/narrator.ts`, Helper `src/lib/tour/volunteerFlow.ts`, & Guard `?dwellMs=...` pada `Player.tsx`:**
+   - Seperti pola `N14-3`, inti logika Web Speech API `id-ID` dan fallback subtitle timer dipisahkan ke `src/lib/tour/narrator.ts` lalu dibungkus React hook `src/hooks/useTourNarrator.ts`, dan logika alur 5 tahap + tirai crossfade dipisahkan ke `src/lib/tour/volunteerFlow.ts`, sehingga seluruh perilaku dapat diuji penuh dengan `vi.useFakeTimers()` dan `renderToStaticMarkup` pada Vitest `environment: "node"` tanpa memasang `jsdom`.
+   - Di `Player.tsx`, suara narator dan opsi *"Lanjut Otomatis Setelah Suara Selesai"* aktif secara bawaan pada pemakaian normal (`/tur`, `/tur/[bab]`), namun otomatis nonaktif bawaan hanya apabila parameter uji cepat `?dwellMs=...` diberikan di URL agar tes regresi `tests/e2e/tur-autoplay.spec.ts` (`?autoplay=1&dwellMs=180`) tetap lulus penuh dengan `fallbacks === 0`.
+   - Pada `MobileVolunteerPhone.tsx`, blok status pengiriman dan tombol *"Kirim Laporan ke Pusdalops MDMC"* dibuat `sticky bottom-0` sehingga setelah penambahan Stepper 5 Tahap & Kartu Penjelasan dinamis di atas `VolunteerMobileSplit.tsx`, tombol kirim tetap 100% terlihat dan bebas scroll halaman pada layar `1366×768`.
+
+---
+
+## Fase N17 (`N17-1` s.d. `N17-4`)
+
+1. **Lokasi File Spesifikasi & Ketersediaan `git` CLI pada Host Windows:**
+   - Berkas spesifikasi Fase N17 dibaca dari root workspace `prompt_fase_n17_penugasan_konfirmasi_relawan_fusi_eskalasi_berita.md` karena `docs/PROMPT-FASE-N17-KONFIRMASI-RELAWAN-DAN-FUSI-BERITA.md` belum tersedia di direktori `docs/`.
+   - `git` CLI masih belum terpasang di lingkungan host Windows, sehingga commit `feat(n17-1): morphological news filter, BMKG-to-news escalation fusion, and CAP WIB timezone fix`, `feat(n17-2): volunteer field verification assignment API and out-of-DIY QRD routing fix`, `feat(n17-3): volunteer ground-check assignment UI in Command Drawer and dynamic QRD footer`, dan `feat(n17-4): e2e verification for ground-check workflow, news fusion, and progress update` dicatat berstatus `PENDING-GIT` di `PROGRESS.md`.
+2. **Kriteria Dampak Keras pada *Fast-Track* Media Whitelist & Pengaman Lintas Kabupaten pada Fusi BMKG × Media:**
+   - Pada `src/lib/live/trustEngine.ts`, *Fast-Track Media Whitelist* (`Kompas`, `Antara`, `Detik`, `CNN Indonesia`, `Tempo`, `Republika`) mensyaratkan skor `>= 6`, `0` kata negatif/penalti, serta indikator dampak keras fisik/korban nyata (`banjir bandang`, `kayu dan lumpur`, `tutup jalur`, `jalur nasional`, `jembatan putus`, `korban jiwa`/`tewas`/`hilang`/`tertimbun`, `rusak berat`, `tanggap darurat`, dll.) sehingga berita bencana keras seperti kasus Kompas Lampahan Aceh langsung naik ke `TIER_2_TERKONFIRMASI`, sementara berita lokal ringan tunggal pada tes regresi `N13-5` (`live-fail-closed-gatekeeper.test.ts` #6) tetap berada di antrean `TIER_3_PERLU_VERIFIKASI` tanpa regresi.
+   - Fusi Eskalasi BMKG Nowcast CAP × Media (`<= 48 jam`) mencocokkan irisan kabupaten apabila kedua pihak menyebut kabupaten spesifik (sehingga Nowcast Sleman tidak memfusi berita Bantul pada `trust-engine.test.ts`), dan memfusi otomatis bila Nowcast berada di tingkat provinsi (mis. BMKG Nowcast Aceh × Kompas Bener Meriah, Aceh).
+3. **Penempatan Layanan `verificationAssignments.ts` di `src/lib/live/`, Helper Client-Safe `groundCheckHelpers.ts`, & Komponen `IncidentCommandDrawer.tsx`:**
+   - Layanan DB/API penugasan konfirmasi lapangan relawan Mode Live ditempatkan di `src/lib/live/verificationAssignments.ts` (bukan `src/lib/engines/`) karena menggunakan waktu nyata operasional Live (`new Date().toISOString()`), sementara `src/lib/engines/` dijaga 100% steril dari `new Date()`/`Date.now()`/`Math.random()` sesuai pagar `check:static`.
+   - Helper murni UI Ground Check (transisi status, rekomendasi unit TRC client-safe, tampilan metadata BMKG CAP, format status footer nasional, dan prefill `/field?assignmentId=...`) dipisahkan ke `src/lib/radar/groundCheckHelpers.ts` dan kartu interaktif ke `src/components/radar/GroundCheckCard.tsx` agar bundel Client Component Next.js 15 bebas modul `node:*`/`drizzle-orm` sekaligus dapat diuji langsung di Vitest `node` (`tests/unit/n17-ground-check-ui.test.ts`).
+   - Komponen Command Drawer pada proyek bernama `src/components/radar/IncidentCommandDrawer.tsx` (bukan `CommandDrawer.tsx`). Tombol aksi utama dinamis di footer mempertahankan `data-testid="drawer-sticky-qrd-dispatch-btn"` disertai atribut `data-footer-action="ground-check" | "qrd-dispatch"` sehingga seluruh tes regresi `tests/e2e/radar-ux.spec.ts` #8 maupun `n12`/`n13` tetap 100% lulus tanpa mengubah ekspektasi tes lama.
+   - Selain `formatWibTimestamp(isoString)` pada `src/lib/live/bmkgNowcastSource.ts`, helper UI `formatIncidentTimeShort(iso)` pada `src/lib/radar/commandHelpers.ts` juga diperbarui memakai `Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta' })` agar seluruh timestamp ber-offset (`+08:00` WITA, `+09:00` WIT, `Z` UTC) tidak pernah terpotong ke UTC.
+   - Ditambahkan juga method `GET` & `DELETE` pada `/api/v1/verification-assignments/[id]` serta `DELETE /api/v1/field?id=...` (keduanya terproteksi RBAC koordinator/operator) dan pembungkus `<Suspense>` di `src/app/field/page.tsx` untuk `useSearchParams()` guna pemuatan detail tiket `/field?assignmentId=...` (`N17-3`) dan pembersihan otomatis 0 baris tersisa pada E2E (`N17-4`).
+
+---
+
+## Fase N18 (`N18-1` & `N18-2`)
+
+1. **Lokasi File Spesifikasi & Ketersediaan `git` CLI pada Host Windows:**
+   - Berkas spesifikasi Fase N18 dibaca dari root workspace `prompt_fase_n18_adopsi_audit_disaster_radar_id_persistensi_live_direktori_bencana.md` karena `docs/PROMPT-FASE-N18-ADOPSI-AUDIT-DAN-DIREKTORI-BENCANA.md` belum tersedia di direktori `docs/`.
+   - `git` CLI masih belum terpasang di lingkungan host Windows, sehingga commit `feat(n18-1): persistent live incident archive, BNPB/PVMBG/VAAC/ShakeMap sources, and ISPU API` dan `feat(n18-2): national map clustering, offline search flyTo, period filter, VAAC layer, ISPU panel, and GPS distance` dicatat berstatus `PENDING-GIT` di `PROGRESS.md`.
+2. **Pemisahan Modul Client-Safe untuk Katalog Gunung Api (`src/lib/constants/volcanoes.ts`) & Indeks Pencarian Lokal (`src/lib/map/localSearchIndex.ts`):**
+   - `src/lib/live/pvmbgVolcanoSource.ts` menggunakan `node:crypto` dan `src/lib/live/indonesiaGeocoder.ts` mengimpor `src/lib/engines/impact.ts` (yang mengakses `node:fs` melalui `src/lib/region/diy.ts`), sehingga keduanya tidak boleh diimpor langsung oleh Client Component Next.js 15.
+   - Katalog 45 gunung api aktif (`PVMBG_VOLCANO_CATALOG` & `PVMBG_CATALOG_RELEASE_DATE`) ditempatkan di `src/lib/constants/volcanoes.ts` lalu dire-ekspor oleh `pvmbgVolcanoSource.ts`, sedangkan indeks pencarian 100% lokal/luring (38 Provinsi, kabupaten/kota prioritas, kalurahan DIY, 45 gunung api, aset AUM/RS PKU, serta pengayaan dinamis 438+ kalurahan GeoJSON & insiden aktif) ditempatkan di `src/lib/map/localSearchIndex.ts` tanpa satu pun impor `node:*` maupun panggilan jaringan eksternal.
+3. **Pemisahan Katalog Luring PVMBG vs. Feed Darurat Live & Source Klaster Nasional Terpisah:**
+   - Saat feed live MAGMA/PVMBG luring/404, `fetchPvmbgVolcanoStatus()` mengembalikan seluruh 45 gunung api pada properti `catalog` dengan `dataOrigin: "katalog_pvmbg"` dan tanggal rilis nyata `PVMBG_CATALOG_RELEASE_DATE` (tanpa timestamp sintetis), sementara `incidents` dibiarkan kosong `[]` agar data katalog statis tidak mencemari daftar insiden darurat aktif DIY/Nasional maupun mematahkan tes regresi `live-refresh-backend.test.ts` / `live-incidents.test.ts`.
+   - MapLibre Native GeoJSON Clustering di `RadarCommandMap.tsx` menggunakan source terpisah `incidents-clustered-src` (`cluster: true`, `clusterMaxZoom: 9`, `clusterRadius: 48`) yang diaktifkan khusus pada Mode Live cakupan `Seluruh Indonesia` (`isLive && regionScope === "NASIONAL"`), sehingga seluruh layer 3-Tier individual, `incident-monitoring-ring`, dan 33 tes E2E eksisting tetap 100% utuh tanpa regresi.
+
+---
+
+## Fase N18 (`N18-3` & `N18-4`)
+
+1. **Ketersediaan `git` CLI pada Host Windows (Berlanjut):**
+   - `git` CLI masih belum terpasang di host Windows, sehingga commit `feat(n18-3): add /kejadian directory, /kejadian/[id] timeline, /gunung-api, and /sumber-data pages` dan `feat(n18-4): e2e verification for Phase N18 directory, radar upgrades, and progress update` dicatat berstatus `PENDING-GIT` di `PROGRESS.md`.
+2. **Helper Client-Safe Direktori (`src/lib/live/directoryHelpers.ts`) & Pengaman SSR `useSearchParams()`:**
+   - Daftar 38 provinsi, 4 KPI direktori, filter/sort/paginasi multi-dimensi, generator CSV RFC-4180, panduan evakuasi 12 bencana, hotline darurat (`112/115/117/119`), checklist Tas Siaga 72 Jam, filter katalog gunung api, dan katalog kesehatan 18+ sumber data ditempatkan pada `src/lib/live/directoryHelpers.ts` tanpa impor modul `node:*` agar aman dibundel Client Component Next.js 15 sekaligus teruji langsung di Vitest `node`.
+   - `AppModeProvider` (`src/contexts/AppModeContext.tsx`) dan `MdisProvider` (`src/components/shell/MdisProvider.tsx`) menggunakan optional chaining `searchParams?.get(...)` agar komponen yang memakainya aman dirender lewat `renderToStaticMarkup` di Vitest tanpa perlu konteks App Router.
+3. **Optimasi Lookup `/api/v1/live/incidents/[id]`, Pencatatan `QRD_DISPATCHED` Live, & Ekspansi Audit 21 Rute:**
+   - `GET /api/v1/live/incidents/[id]` hanya memicu fallback `aggregateLiveIncidents(db, { periodFilter: "30D" })` bila ID diawali `live_` dan belum ada di `live_incidents`, sehingga permintaan ID tak dikenal langsung mengembalikan HTTP 404 cepat tanpa menunggu timeout feed eksternal.
+   - `POST /api/v1/qrd/dispatch` menambahkan pencatatan opsional non-blocking `QRD_DISPATCHED` pada `live_incident_timeline` khusus ketika parameter `incidentId` berawalan `live_` (0 dampak terhadap tabel simulasi `world_events` maupun `fingerprint`).
+   - `tests/e2e/no-dead-buttons.spec.ts` diperluas dari 18 menjadi 21 rute (menambahkan `/kejadian`, `/gunung-api`, `/sumber-data`) untuk membuktikan 0 tombol mati dan 0 tautan mati di seluruh rute baru Fase N18.
+
+---
+
+## Master Run N19–N24 — Kartu `M-0` (Baseline, 2026-12-12)
+
+1. **`git` kini tersedia; pohon kerja kotor di-*commit* sebagai baseline:**
+   - Berbeda dari catatan `PENDING-GIT` pada Fase S-00…N18, `git` 2.56 kini terpasang dan repositori punya satu commit awal (`f53dcd7`). Seluruh hasil Fase N15–N18 yang belum ter-*commit* disimpan dalam satu commit `chore(baseline)` sebelum Master Run (permintaan `M-0` langkah 2). Berkas `*.db`, `.env*`, `data/backup/`, `data/ops/`, `test-results/`, dan `playwright-report/` tetap diabaikan lewat `.gitignore`; `.env.example` (tanpa nilai) dilacak.
+2. **Verifikasi diisolasi dari server pengguna (port & berkas DB terpisah):**
+   - Saat `M-0` ditemukan proses `next start` milik pengguna (port 3000) yang mengunci `data/mdis.db` (`EPERM` pada `db:reset`) dan akan dipakai ulang oleh Playwright (`reuseExistingServer`). Proses itu **tidak** dihentikan agen. Penyesuaian minimal: `playwright.config.ts` membaca port dari `MDIS_E2E_PORT` (default tetap `3000`, jadi perilaku lama utuh) dan `tests/e2e/no-dead-buttons.spec.ts` memakai `baseURL` alih-alih literal `127.0.0.1:3000`. Verifikasi agen berjalan dengan `MDIS_DB_URL=file:./data/verify.db` + `MDIS_E2E_PORT=3101` (berkas `data/verify.db` diabaikan git). Catatan: `npm run build` tetap menulis ke `.next` bersama; server `next start` lama perlu dimulai ulang bila ingin memakai build terbaru.
+3. **Akar masalah baseline merah #1 — tes tidak hermetik terhadap jam mesin (`tests/unit/live-incidents.test.ts`):**
+   - Fixture RSS/BMKG bertanggal tetap `7 Des 2026`, sedangkan agregator Live memakai jam sungguhan; pada 12 Des 2026 berita banjir itu melewati jendela kesegaran siklus hidup dan berstatus `PEMANTAUAN_LANJUTAN` (bukan `PERLU_VERIFIKASI`). Perbaikan: jam tes dikunci (`vi.useFakeTimers({ now: 2026-12-07T06:00Z, toFake: ["Date"] })`) dan dipulihkan di `afterEach`. **Tidak ada ekspektasi/asersi yang diubah.**
+4. **Akar masalah baseline merah #2 — panel kontrol kiri-atas tertimpa panel kejadian (`RadarCommandMap.tsx`):**
+   - `radar-layer-controls` menyisakan hanya `268 px` di bawahnya, sedangkan panel "Daftar Kejadian Aktif" yang penuh (≥ 3 kejadian Live) setinggi ±290 px; akibatnya header panel kejadian menutup tombol terakhir (`btn-open-osint-modal`) dan klik OSINT gagal (`n12-hazards-and-tiers #2`, `n13-news-filter-lifecycle #2`). Perbaikan CSS: `max-h-[calc(100%-268px)]` → `max-h-[calc(100%-324px)]` (panel kontrol menggulir di dalam dirinya sendiri). Tes tidak diubah.
+5. **Catatan kualitas tes yang ada:** sebagian tes E2E Mode Live memanggil sumber Live sungguhan lewat server uji (bergantung jaringan). Tes **baru** Master Run wajib bebas jaringan (invarian I-5) dan memakai fixture di repo.

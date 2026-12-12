@@ -1,5 +1,6 @@
 import type { Feature, FeatureCollection, LineString } from "geojson";
 import type { GlobalAppMode } from "@/contexts/AppModeContext";
+import { computeQuadraticBezierArc } from "@/lib/map/logisticArcs";
 import type {
   HazardType,
   IncidentRecord,
@@ -109,24 +110,31 @@ export interface QrdRouteUnitInput {
 }
 
 /**
- * Membangun koleksi rute GeoJSON LineString untuk layer `qrd-routes-layer` pada MapLibre
- * dari posisi tiap unit Muhammadiyah menuju koordinat insiden terpilih.
+ * Membangun koleksi rute kurva Bezier GeoJSON LineString untuk layer `qrd-routes-layer`
+ * pada MapLibre dari posisi tiap unit Muhammadiyah menuju koordinat insiden terpilih.
  */
 export function buildQrdRouteGeoJson(
   targetCoordinates: [number, number],
   units: readonly QrdRouteUnitInput[]
 ): FeatureCollection<LineString> {
-  const [targetLng, targetLat] = targetCoordinates;
   const features: Feature<LineString>[] = units.map((unit, idx) => {
-    // Sisipkan titik tengah sedikit melengkung secara deterministik agar beberapa rute tidak saling bertumpuk
-    const midLng = (unit.lng + targetLng) / 2;
-    const midLat = (unit.lat + targetLat) / 2;
-    const dx = targetLng - unit.lng;
-    const dy = targetLat - unit.lat;
-    const bendSign = idx % 2 === 0 ? 1 : -1;
-    const bendScale = 0.08 * (1 + (idx % 3) * 0.35);
-    const ctrlLng = Number((midLng - dy * bendScale * bendSign).toFixed(5));
-    const ctrlLat = Number((midLat + dx * bendScale * bendSign).toFixed(5));
+    const bendSign: 1 | -1 = idx % 2 === 0 ? 1 : -1;
+    const curvature = 0.18 + (idx % 3) * 0.06;
+    const coordinates = computeQuadraticBezierArc(
+      [unit.lng, unit.lat],
+      targetCoordinates,
+      {
+        steps: 24,
+        curvature,
+        bendSign,
+      }
+    );
+    const arcColor =
+      unit.categoryLabel.toLowerCase().includes("lazismu")
+        ? "#10B981"
+        : unit.categoryLabel.toLowerCase().includes("posko")
+          ? "#34D399"
+          : "#06B6D4";
 
     return {
       type: "Feature",
@@ -137,14 +145,11 @@ export function buildQrdRouteGeoJson(
         categoryLabel: unit.categoryLabel,
         distanceKm: unit.distanceKm,
         estimatedMinutes: unit.estimatedMinutes,
+        arcColor,
       },
       geometry: {
         type: "LineString",
-        coordinates: [
-          [unit.lng, unit.lat],
-          [ctrlLng, ctrlLat],
-          [targetLng, targetLat],
-        ],
+        coordinates,
       },
     };
   });
@@ -155,8 +160,33 @@ export function buildQrdRouteGeoJson(
   };
 }
 
+const WIB_SHORT_FORMATTER = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 export function formatIncidentTimeShort(iso: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
+  if (!iso || !iso.trim()) return iso;
+  const trimmed = iso.trim();
+  // Konversi akurat ke WIB (Asia/Jakarta) jika timestamp menyertakan offset zona waktu (+07/+08/+09/Z)
+  if (/(?:Z|[+-]\d{2}:\d{2})$/i.test(trimmed)) {
+    const ms = Date.parse(trimmed);
+    if (Number.isFinite(ms)) {
+      const parts = WIB_SHORT_FORMATTER.formatToParts(new Date(ms));
+      const map: Record<string, string> = {};
+      for (const p of parts) {
+        map[p.type] = p.value;
+      }
+      const hour = map.hour === "24" ? "00" : (map.hour ?? "00").padStart(2, "0");
+      return `${(map.day ?? "01").padStart(2, "0")}/${(map.month ?? "01").padStart(2, "0")}/${map.year ?? "2026"} ${hour}:${(map.minute ?? "00").padStart(2, "0")} WIB`;
+    }
+  }
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(trimmed);
   if (!match) return iso;
   return `${match[3]}/${match[2]}/${match[1]} ${match[4]}:${match[5]} WIB`;
 }

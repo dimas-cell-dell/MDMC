@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
 import { getReadyDb } from "@/db";
+import { fieldReports } from "@/db/schema";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import {
   getFieldReportsSnapshot,
   submitFieldReport,
 } from "@/lib/engines/assessment";
+import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
+import {
+  canAssignGroundCheck,
+  updateVerificationAssignment,
+} from "@/lib/live/verificationAssignments";
 
 export async function GET(): Promise<NextResponse> {
   const { db } = await getReadyDb();
@@ -60,12 +67,98 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  // Sinkronisasi otomatis dengan tiket penugasan konfirmasi lapangan bila assignmentId disertakan (N17-2)
+  const assignmentId =
+    typeof body.assignmentId === "string" ? body.assignmentId.trim() : "";
+  let linkedAssignment = null;
+  if (assignmentId) {
+    const nextStatus =
+      body.confirmationStatus === "CONFIRMED_SAFE"
+        ? ("CONFIRMED_SAFE" as const)
+        : ("CONFIRMED_DISASTER" as const);
+    const affectedVal =
+      typeof body.confirmedAffected === "number" &&
+      Number.isFinite(body.confirmedAffected)
+        ? body.confirmedAffected
+        : undefined;
+    const displacedVal =
+      typeof body.confirmedDisplaced === "number" &&
+      Number.isFinite(body.confirmedDisplaced)
+        ? body.confirmedDisplaced
+        : undefined;
+    linkedAssignment = await updateVerificationAssignment(
+      db,
+      assignmentId,
+      {
+        status: nextStatus,
+        resultSummary: result.report.summary,
+        confirmedHazardType:
+          nextStatus === "CONFIRMED_DISASTER"
+            ? String(body.hazardType ?? result.report.hazardType)
+            : null,
+        confirmedAffected:
+          nextStatus === "CONFIRMED_DISASTER" ? affectedVal : 0,
+        confirmedDisplaced:
+          nextStatus === "CONFIRMED_DISASTER" ? displacedVal : 0,
+        confirmedSource: "RELAWAN",
+      },
+      role
+    );
+    clearLiveAggregatorCache();
+  }
+
   return NextResponse.json(
     {
       ok: true,
       report: result.report,
       deduplicated: result.deduplicated,
+      linkedAssignment,
     },
     { status: result.httpStatus }
+  );
+}
+
+export async function DELETE(request: NextRequest): Promise<NextResponse> {
+  const role = resolveRequestRole(request);
+  if (!role || !canAssignGroundCheck(role)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "FORBIDDEN_DELETE_FIELD_REPORT",
+        error:
+          "Hanya Koordinator atau Operator Pusdalops yang berwenang menghapus laporan lapangan uji.",
+      },
+      { status: 403 }
+    );
+  }
+
+  const id = request.nextUrl.searchParams.get("id")?.trim();
+  if (!id) {
+    return NextResponse.json(
+      { ok: false, error: "Parameter ?id wajib diisi." },
+      { status: 422 }
+    );
+  }
+
+  const { db } = await getReadyDb();
+  const existing = await db
+    .select({ id: fieldReports.id })
+    .from(fieldReports)
+    .where(eq(fieldReports.id, id))
+    .limit(1);
+
+  if (existing.length === 0) {
+    return NextResponse.json(
+      { ok: false, error: "Laporan lapangan tidak ditemukan." },
+      { status: 404 }
+    );
+  }
+
+  await db.delete(fieldReports).where(eq(fieldReports.id, id));
+  clearLiveAggregatorCache();
+
+  return NextResponse.json(
+    { ok: true, id, deleted: true },
+    { status: 200, headers: { "cache-control": "no-store" } }
   );
 }

@@ -4,16 +4,19 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   BookOpen,
   Building2,
   ChevronDown,
   ClipboardList,
   Compass,
+  Database,
   FileText,
   FlaskConical,
   GitBranch,
   HandCoins,
   HeartHandshake,
+  Mountain,
   PlayCircle,
   Radar,
   Radio,
@@ -37,12 +40,36 @@ interface DropdownItem {
 }
 
 interface DropdownGroup {
-  id: "tata-kelola" | "lapangan" | "laporan";
+  id: "direktori" | "tata-kelola" | "lapangan" | "laporan";
   label: string;
   items: readonly DropdownItem[];
 }
 
 const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
+  {
+    id: "direktori",
+    label: "Direktori",
+    items: [
+      {
+        href: "/kejadian",
+        label: "Direktori Bencana",
+        description: "4 KPI, filter 38 provinsi & 12 bahaya, CSV",
+        icon: Database,
+      },
+      {
+        href: "/gunung-api",
+        label: "Gunung Api & VAAC",
+        description: "Profil Merapi, 45 gunung PVMBG, buletin VAAC",
+        icon: Mountain,
+      },
+      {
+        href: "/sumber-data",
+        label: "Sumber Data",
+        description: "Status real-time 18+ feed & Single-Flight",
+        icon: Activity,
+      },
+    ],
+  },
   {
     id: "tata-kelola",
     label: "Tata Kelola",
@@ -178,10 +205,10 @@ export function Navbar() {
     <header
       data-testid="app-header"
       data-app-mode={appMode}
-      className={`sticky top-0 z-30 border-b backdrop-blur transition-colors ${
+      className={`sticky top-0 z-30 border-b backdrop-blur-md transition-colors ${
         isLiveMode
-          ? "border-slate-800 bg-[#0f172a] text-slate-100"
-          : "border-amber-400/60 bg-indigo-950 text-white"
+          ? "border-emerald-500/25 bg-[#060A13]/95 text-[#F8FAFC]"
+          : "border-amber-400/55 bg-[#0B1222]/95 text-[#F8FAFC]"
       }`}
     >
       {/* Baris Tunggal Utama (56px) */}
@@ -194,8 +221,8 @@ export function Navbar() {
           <div
             className={`flex h-8 w-8 items-center justify-center rounded-lg shadow-sm ${
               isLiveMode
-                ? "bg-emerald-600 text-white"
-                : "bg-amber-400 text-slate-950"
+                ? "bg-gradient-to-br from-[#10B981] to-[#059669] text-slate-950 shadow-emerald-500/30"
+                : "bg-gradient-to-br from-[#F59E0B] to-amber-500 text-slate-950 shadow-amber-500/30"
             }`}
           >
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -242,8 +269,8 @@ export function Navbar() {
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
               pathname === "/"
                 ? isLiveMode
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "bg-amber-400 text-slate-950 shadow-xs"
+                  ? "bg-[#10B981] text-slate-950 font-bold shadow-xs shadow-emerald-500/25"
+                  : "bg-[#F59E0B] text-slate-950 font-bold shadow-xs shadow-amber-500/25"
                 : "text-slate-200 hover:bg-white/10 hover:text-white"
             }`}
           >
@@ -460,14 +487,14 @@ export function Navbar() {
       {isLiveMode ? (
         <div
           data-testid="banner-live-mode"
-          className="border-t border-emerald-500/30 bg-emerald-950/90 px-3 py-1 text-[11px] text-emerald-100"
+          className="border-t border-emerald-500/30 bg-gradient-to-r from-[#061816] via-[#07211d] to-[#081b26] px-3 py-1 text-[11px] text-emerald-100"
         >
           <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="h-2 w-2 rounded-full bg-[#10B981] animate-pulse" />
               <strong>MODE LIVE · MULTI-SUMBER</strong> — BMKG TEWS, Radar RainViewer, Berita Bencana, Relawan &amp; OSINT. Data simulasi fiktif disembunyikan.
             </span>
-            <span className="rounded border border-emerald-500/40 bg-emerald-900/80 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+            <span className="rounded border border-cyan-400/40 bg-cyan-950/70 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
               Status Resmi ≠ Internal MDMC (usulan)
             </span>
           </div>
@@ -475,7 +502,7 @@ export function Navbar() {
       ) : (
         <div
           data-testid="banner-simulation-mode"
-          className="border-t border-amber-400 bg-amber-400 px-3 py-1 text-[11px] text-slate-950"
+          className="border-t border-amber-400 bg-gradient-to-r from-[#F59E0B] via-amber-400 to-[#F59E0B] px-3 py-1 text-[11px] text-slate-950"
         >
           <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-extrabold">

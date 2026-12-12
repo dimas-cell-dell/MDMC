@@ -11,12 +11,14 @@ export interface ConstellationProps {
   currentBab: number;
   isSummary?: boolean;
   onSelectChapter?: (bab: number) => void;
+  variant?: "svg" | "dock";
 }
 
 export function Constellation({
   currentBab,
   isSummary = false,
   onSelectChapter,
+  variant = "svg",
 }: ConstellationProps) {
   const activeChapter = TOUR_CHAPTERS.find((c) => c.bab === currentBab);
   const activeSet = new Set<string>(
@@ -30,6 +32,58 @@ export function Constellation({
         litSet.add(modId);
       }
     }
+  }
+
+  if (variant === "dock") {
+    return (
+      <div
+        data-testid="tour-constellation"
+        className="flex h-full items-center gap-2 overflow-x-auto"
+      >
+        <span
+          data-testid="tour-constellation-lit-count"
+          className="shrink-0 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-200"
+        >
+          {litSet.size} / {TOUR_MODULES_14.length} modul
+        </span>
+        <div className="flex items-center gap-1 overflow-x-auto">
+          {TOUR_MODULES_14.map((mod) => {
+            const isActive = activeSet.has(mod.id);
+            const isLit = litSet.has(mod.id);
+            const firstBab = mod.chapters[0] ?? 1;
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                data-testid={`constellation-node-${mod.id}`}
+                data-state={isActive ? "active" : isLit ? "lit" : "idle"}
+                onClick={() => onSelectChapter?.(firstBab)}
+                title={`${mod.label} (Bab ${mod.chapters.join(", ")})`}
+                className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold transition ${
+                  isActive
+                    ? "border-cyan-300 bg-gradient-to-r from-[#10B981] to-[#06B6D4] text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.5)]"
+                    : isLit
+                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                      : "border-slate-700/80 bg-slate-900/70 text-slate-400 hover:border-slate-500 hover:text-slate-200"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isActive
+                      ? "bg-slate-950"
+                      : isLit
+                        ? "bg-emerald-400"
+                        : "bg-slate-600"
+                  }`}
+                />
+                {mod.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
   }
 
   const nodeMap = new Map(TOUR_MODULES_14.map((n) => [n.id, n]));

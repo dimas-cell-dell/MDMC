@@ -2062,7 +2062,7 @@ export function Player({
               data-testid="tour-subtitle-toggle"
               aria-pressed={narrator.subtitleVisible}
               onClick={() => narrator.toggleSubtitle()}
-              aria-label="Subtitel"
+              aria-label="CC Subtitel"
               title="Tampilkan / Sembunyikan Subtitel Sinkron (C)"
               className={`inline-flex items-center gap-0.5 rounded px-1.5 py-1 font-mono text-[10px] font-bold transition ${
                 narrator.subtitleVisible

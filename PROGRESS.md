@@ -12,13 +12,13 @@
 
 | Parameter | Nilai |
 |---|---|
-| **Status Proyek** | `FASE N18 SELESAI 100% — Sesi 1–9 + Fase R-UX + N12–N18 Lulus Penuh (Persistensi Live, 4 Sumber Otoritas, Upgrade Peta Radar, & Direktori Bencana)` |
-| **Sesi Terakhir Selesai** | `Fase N18 Selesai Penuh (N18-1: Persistensi live_incidents & live_incident_timeline, 4 Sumber Otoritas BNPB/PVMBG/VAAC/ShakeMap, & API ISPU · N18-2: Clustering Nasional, Search Lokal Luring + FlyTo, Filter Periode, Layer VAAC, Panel ISPU Mutually Exclusive, Cek Jarak GPS, & ShakeMap Drawer · N18-3: Halaman /kejadian, /kejadian/[id], /gunung-api, /sumber-data, 3 API Live Baru, Dropdown Direktori Navbar, & ShakeMap /dampak · N18-4: 3 Tes E2E n18-directory-and-radar.spec.ts + Audit 21 Rute 0 Tombol Mati + npm.cmd run verify Lulus 100%)` |
-| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (baca seksi "Master Run N19–N24" di bawah). Fase Sesi 1–9 + R-UX + N12–N18 tetap lulus 100%.`** |
-| **Commit Terakhir** | `PENDING-GIT` *(git CLI belum terpasang di host Windows; lihat `docs/DEVIATIONS.md` — target pesan `N18-3`: `feat(n18-3): add /kejadian directory, /kejadian/[id] timeline, /gunung-api, and /sumber-data pages` · `N18-4`: `feat(n18-4): e2e verification for Phase N18 directory, radar upgrades, and progress update`)* |
-| **Sidik Jejak Dunia (`seed=2026`, `22:00`)** | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` *(39 event, identik secara byte pasca Fase N18 penuh)* |
-| **Total Tes Unit Lulus** | `233` *(51 file uji — termasuk 6 tes `n18-sources-and-persistence.test.ts`, 3 tes `n18-map-search-and-gps.test.ts`, & 5 tes `n18-directory-pages.test.ts`)* |
-| **Total Tes E2E Playwright Lulus** | `36` *(15 berkas E2E — termasuk 3 tes `n18-directory-and-radar.spec.ts`, 2 tes `n17-ground-check-and-fusion.spec.ts`, 3 tes `n16-tour-polish-and-voice.spec.ts`, `n15-compact-tour-and-mobile-sim.spec.ts`, `n14-hd-radar-and-autorefresh.spec.ts`, `n13-news-filter-lifecycle.spec.ts`, `map-legend.spec.ts`, `n12-hazards-and-tiers.spec.ts`, `radar-ux.spec.ts`, `no-dead-buttons.spec.ts` 21 rute, & 5 `tur-*.spec.ts`)* |
+| **Status Proyek** | `MASTER RUN N19–N24 BERJALAN — TRACK A (FASE N19, TUR 20 BAB GAYA GAMADA) SELESAI & TERVERIFIKASI V3; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
+| **Sesi Terakhir Selesai** | `Kartu N19-6 (titik periksa V3 Track A): npm.cmd run verify exit 0 (12,21 mnt) · tur otomatis luring 1→20→Ringkasan di desktop dan ponsel: 20/20 bab, fallbacks 0, 0 galat konsol, sidik jejak identik antarputaran · durasi nyata 1× 437,9 dtk · INP ≤ 120 ms · axe 0 pelanggaran serius/kritis · 0 tombol mati di 24 rute` |
+| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (saat ini N20-1, Track B: golden set berita & audit presisi filter; baca seksi "Master Run N19–N24" di bawah). Fase Sesi 1–9 + R-UX + N12–N18 + N19 tetap lulus 100%.`** |
+| **Commit Terakhir** | `feat(n19-6): regresi penuh tur 20 bab gaya GAMADA dan pembaruan PROGRESS` *(hash: lihat `git log`; kartu sebelumnya `03c486d` = N19-5; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
+| **Sidik Jejak Dunia (`seed=2026`, `22:00`)** | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` *(39 event, identik secara byte pasca Track A / Fase N19 penuh, juga di dua putaran tur luring)* |
+| **Total Tes Unit Lulus** | `474` *(74 berkas — termasuk penjaga sidik jejak `m0-fingerprint-baseline`, indeks tur, narasi berfakta, serah-terima, ringkasan, dan `n19-*` lainnya)* |
+| **Total Tes E2E Playwright Lulus** | `82` *(20 berkas — termasuk 6 tes `n19-regresi-tur.spec.ts`: 2 putaran tur luring, INP, 3 audit axe; `no-dead-buttons.spec.ts` 24 rute / 566 tombol / 0 mati)* |
 
 ---
 
@@ -282,17 +282,31 @@
 > **Baseline (2026-12-12):** `check:static` 0 pelanggaran · `233` tes unit (+2 penjaga sidik jejak) · `36` tes E2E · `verify` exit 0 (5,81 mnt) · sidik jejak `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` (39 event) · JS awal `/` 583 kB · commit baseline `72eb789`.
 
 - [x] **`M-0`** Orientasi, baseline terverifikasi, buku besar, pengecualian gerbang
-- [ ] **`N19-1`** Audit tur GAMADA, spesifikasi 20 bab, indeks tunggal
-- [ ] **`N19-2`** Pembuka sinematik, poster bab, laci bab, mode poster terdegradasi
-- [ ] **`N19-3`** Pemutar 38/62, bottom sheet ponsel, kontrol, progres 20 segmen
-- [ ] **`N19-4`** Narasi berfakta 20 bab, suara/subtitel, DSL langkah, Jejak Data
-- [ ] **`N19-5`** Ambil alih/resume, presenter, konstelasi, ringkasan penutup
-- [ ] **`N19-6`** Regresi penuh Track A (titik periksa)
+- [x] **`N19-1`** Audit tur GAMADA, spesifikasi 20 bab, indeks tunggal — commit `2b7539f`
+- [x] **`N19-2`** Pembuka sinematik, poster bab, laci bab, mode poster terdegradasi — commit `66c1ba3`
+- [x] **`N19-3`** Pemutar 38/62, bottom sheet ponsel, kontrol, progres 20 segmen — commit `f2e17fe`
+- [x] **`N19-4`** Narasi berfakta 20 bab, suara/subtitel, DSL langkah, Jejak Data — commit `3de8de2`
+- [x] **`N19-5`** Ambil alih/resume, presenter, konstelasi, ringkasan penutup — commit `03c486d`
+- [x] **`N19-6`** Regresi penuh Track A (titik periksa V3) — commit `feat(n19-6)` (lihat `git log`)
 - [ ] **`N20-1`…`N20-6`** Track B — berita akurat & sumber kaya (L2)
 - [ ] **`N21-1`…`N21-6`** Track C — kesiapan produksi (L3)
 - [ ] **`N22-1`…`N22-5`** Track D — hidrologi, pascabencana, latihan, uji pengguna (L4)
 - [ ] **`N23-1`** Briefing pagi Ketua MDMC & Tanya Data · [ ] **`N23-2`** Rapat → Notulen · [ ] **`N23-3`** Laporan Warga · [ ] **`N23-4`** Palet perintah & misi terpandu
 - [ ] **`N24-1`** Uji "Hari Penuh" · [ ] **`N24-2`** Audit mutu · [ ] **`N24-3`** Dokumentasi akhir & regresi penuh
+
+## Fase N19 — Tur 20 Bab Gaya GAMADA, Satu Daerah (`N19-1` s.d. `N19-6`, Track A Master Run)
+
+> Detail penyimpangan: `docs/DEVIATIONS.md` (bagian "Master Run N19–N24 — Kartu `N19-1`…`N19-6`"). Status per kartu: `docs/MASTER-LEDGER.md`.
+
+- [x] **`N19-1`** (`2b7539f`) Audit tur GAMADA, spesifikasi 20 bab (`docs/TUR-20-BAB-SPEC.md`), indeks tunggal `TOUR_INDEX` + `narration.ts` (`hasFacts`/`fillText`/`renderNarasi`), `npm.cmd run audit:tour` — `265` tes unit.
+- [x] **`N19-2`** (`66c1ba3`) Pembuka sinematik, poster 20 bab, laci bab (dialog aksesibel), mode poster terdegradasi, bendera URL `tourFlags` — First Load JS `/tur` 589,7 → 135,5 kB — `318` tes unit.
+- [x] **`N19-3`** (`f2e17fe`) Pemutar responsif 38/62 + tablet + ponsel (bottom sheet), jam besar, progres 20 segmen, pintasan, jeda ⇒ 0 sumber daya, anggaran durasi 516 dtk — `369` tes unit.
+- [x] **`N19-4`** (`3de8de2`) Narasi berfakta 20 bab (≤ 60 kata, seluruhnya dari `facts.ts`), DSL langkah 12 kata kerja, suara/volume/subtitel satu sumber teks, Jejak Data 8 simpul (`GET /api/v1/tour/jejak`) — `422` tes unit.
+- [x] **`N19-5`** (`03c486d`) Ambil alih ⇄ Kembali ke tur (`from=tur-N`, pil kembali, resume tanpa reset), presenter (`P`/`?present=1`), konstelasi 14/14, Ringkasan 6 angka + cetak 2 halaman + PDF + Coba sendiri + Ulangi tur; literal cadangan dihapus dari fakta tur; baris "Eskalasi Skala" PDF dari fakta — `474` tes unit.
+- [x] **`N19-6`** Regresi penuh Track A (titik periksa V3)
+  - **Verifikasi Wajib:** `npm.cmd run verify` (build hermetik `.next-verify`, port 3101) **exit 0 dalam 12,21 menit**: `check:static` 0 pelanggaran · **`74` berkas / `474` tes unit lulus** · `next build` sukses · **`20` berkas / `82` tes E2E lulus** (10,3 mnt) · `no-dead-buttons` 24 rute / 566 tombol / 148 tautan / 42 href internal / **0 mati** · `audit:tour --strict` 35 selector, **0 hilang** · sidik jejak tetap `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` (39 event).
+  - **Catatan / Metrik:** tur otomatis `/tur?e2e=1&rate=8` **luring** (`navigator.onLine=false` + semua permintaan di luar 127.0.0.1 diputus dan dicatat): desktop 1440×900 (74,4 dtk nyata) dan ponsel 390×844 (80,4 dtk) — **20/20 bab, `fallbacks === 0`, 0 galat konsol/halaman, 0 percobaan internet, 0 panggilan Live, sidik jejak identik antarputaran**; durasi nyata pada 1×: **437,9 dtk (7 mnt 18 dtk)** tanpa suara, dalam jendela 7–10 menit (anggaran 516 dtk); **INP lab** 32–120 ms (Mulai tur, Bab berikutnya, Ambil alih) dan unduh PDF < 16–104 ms (anggaran 200 ms); **axe (WCAG 2.x A/AA)** pada pembuka, Bab 12, dan Ringkasan (desktop + ponsel): 0 pelanggaran serius/kritis setelah memperbaiki `aria-label` tombol "CC" (Label in Name); `@axe-core/playwright` ditambahkan sebagai devDependency JS murni. First Load JS: `/` 585,6 kB · `/tur` 134,3 kB. **Temuan untuk `N24-2`:** saat luring dengan `navigator.onLine=true` (Wi-Fi tanpa internet) peta radar mencoba tile eksternal dan konsol memuat galat sumber daya; penjaga luring `RadarCommandMap` hanya untuk tema `dark`.
+  - **Commit:** `feat(n19-6): regresi penuh tur 20 bab gaya GAMADA dan pembaruan PROGRESS`
 
 ---
 

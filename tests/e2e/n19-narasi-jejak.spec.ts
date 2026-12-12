@@ -255,7 +255,8 @@ test.describe("N19-4 — narasi berfakta, DSL langkah, suara/subtitel, Jejak Dat
     await volume.fill("30");
     await expect(volume).toHaveValue("30");
     await expect(page.getByTestId("tour-voice-toggle")).toBeVisible();
-    await expect(page.getByTestId("tour-subtitle-toggle")).toHaveAttribute("aria-label", "Subtitel");
+    // WCAG 2.5.3 (Label in Name): tombol desktop menampilkan teks "CC", jadi nama aksesibelnya diawali "CC".
+    await expect(page.getByTestId("tour-subtitle-toggle")).toHaveAttribute("aria-label", "CC Subtitel");
   });
 
   test("modul tak siap dalam batas waktu: bab diputar sebagai poster, 1 fallback jujur dan tercatat", async ({

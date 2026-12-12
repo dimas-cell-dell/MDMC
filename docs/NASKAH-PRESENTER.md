@@ -13,7 +13,7 @@
 
 1. Buka terminal di folder proyek MDIS, jalankan `npm run db:reset` lalu `npm run dev`.
 2. Buka browser ke `http://localhost:3000`. Pastikan sakelar di bilah atas dimulai di **Mode Pantau Live** (untuk menunjukkan peta Indonesia + feed resmi BMKG).
-3. Buka tab kedua ke `http://localhost:3000/tur`, klik **Presenter (P)** untuk memunculkan jendela `Notes.tsx` di layar kedua (tersinkronisasi via `BroadcastChannel`).
+3. Buka tab kedua ke `http://localhost:3000/tur`, klik **Presenter (P)** untuk memunculkan jendela `Notes.tsx` di layar kedua (tersinkronisasi via `BroadcastChannel`). Mode presenter menyempitkan kolom narasi menjadi sekitar 30% (panggung 70%), meminta layar penuh, dan menyembunyikan kursor setelah 2 detik diam (gerakkan mouse untuk memunculkannya lagi). Membuka `/tur?present=1` hanya memilih tata letak 30/70 dan perilaku kursor itu; jendela Catatan dan layar penuh tetap dibuka dengan menekan **P** (peramban hanya mengizinkannya lewat tindakan pengguna).
 4. Resolusi layar ideal `1920×1080`, kecepatan tur `1×`.
 5. **Uji luring:** Jika Wi-Fi ruang rapat bermasalah, Mode Pantau Live tetap menampilkan *Cache Luring* tanpa error, dan seluruh Tur 20 Bab berjalan 100% lokal di laptop.
 
@@ -157,8 +157,8 @@ Format setiap bab: **Katakan** (naskah lisan), **Tunjukkan** (elemen yang disoro
 
 ### Ringkasan · 22.00 — "Hari ini di MDMC DIY"
 - **Layar:** `Summary.tsx`
-- **Katakan:** "Ini adalah rekap lengkap satu hari penuh—seluruh angkanya berasal dari satu dunia simulasi yang sama dengan sidik jejak (*fingerprint*) terverifikasi, dan dapat diunduh sebagai laporan PDF dua halaman."
-- **Tunjukkan:** Angka ringkasan dan tombol unduh PDF 2 halaman.
+- **Katakan:** "Ini adalah rekap lengkap satu hari penuh. Enam angka ini—laporan lapangan, warga terdampak, warga mengungsi, koordinasi terkirim, hoaks yang diklarifikasi, dan dana Lazismu—dihitung dari satu dunia simulasi yang sama dengan layar modul, SITREP, dan PDF, berikut sidik jejak (*fingerprint*) yang bisa diverifikasi. Semuanya berlabel simulasi; Kelas Respons yang tampil adalah usulan internal MDMC, bukan status resmi. Silakan coba sendiri modul mana pun, atau bawa pulang ringkasannya sebagai laporan dua halaman."
+- **Tunjukkan:** Enam angka hitung-naik, konstelasi 14 modul yang menyala semua, tombol **Bawa pulang ringkasan** (dialog cetak dua halaman) dan **Unduh PDF (2 halaman)** berwatermark DRAF · SIMULASI, daftar **Coba sendiri** (tiap modul terbuka pada keadaan hari tur dengan tombol *Kembali ke Ringkasan*), **Ulangi tur**, dan tautan **Kesiapan Pilot** untuk penutup.
 
 ---
 
@@ -198,4 +198,6 @@ Jika Pimpinan MDMC PP menanyakan bagaimana sistem menangani bencana skala Nasion
 
 **Rencana Cadangan Saat Presentasi:**
 - Jika tur perlu diulang pada satu bab, tekan tombol **`R`**.
+- Jika Pimpinan ingin mencoba halaman secara langsung, klik **Ambil Alih** (tur jeda), lalu **Penuh** untuk membuka modul asli pada jam dunia yang sama dengan entitas yang disorot sekilas; tombol **Kembali ke tur · Bab N** melanjutkan bab itu tanpa mengulang langkah dunia.
+- Jika layar sentuh atau mouse di panggung tak sengaja tersentuh, tur otomatis jeda dan muncul chip **Lanjutkan tur**; satu ketukan melanjutkannya.
 - Jika ingin melompat cepat ke bab tertentu (misalnya langsung ke Bab 10 Kelas C atau Bab 15 Kelas B), tekan **`L`** (laci bab) atau **`→`**.

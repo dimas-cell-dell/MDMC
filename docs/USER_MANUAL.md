@@ -97,7 +97,7 @@ Klik menu **`Tur 20 Bab`** di bilah navigasi utama atau buka langsung `http://12
 
 ### 4.1 Alur Presentasi 2 Layar (Proyektor + Laptop Presenter)
 1. Buka `http://127.0.0.1:3000/tur` pada layar proyektor (tekan `F` untuk layar penuh).
-2. Tekan **`P`** (atau klik tombol **`Presenter Notes`**) untuk membuka jendela terpisah **`/tur/notes`** di layar laptop presenter.
+2. Tekan **`P`** (atau klik tombol **`Presenter Notes`**) untuk membuka jendela terpisah **`/tur/notes`** di layar laptop presenter. Mode presenter juga menyempitkan kolom narasi menjadi ±30% (panggung ±70%), meminta layar penuh, dan menyembunyikan kursor setelah 2 detik diam (gerakkan mouse untuk memunculkannya lagi). Alamat `/tur?present=1` hanya memilih tata letak 30/70 dan perilaku kursor itu; jendela Catatan dan layar penuh hanya terbuka lewat tindakan Anda (**P**).
 3. Kedua jendela tersinkronisasi 2 arah secara *real-time* melalui **`BroadcastChannel` (`mdis-tour-presenter-v1`)**—perpindahan bab di `/tur` otomatis menggulir naskah bicara dan Q&A pada `/tur/notes`, dan tombol kontrol di `/tur/notes` dapat mengendalikan `/tur`.
 
 ### 4.2 Pintasan Keyboard di `/tur`
@@ -114,9 +114,12 @@ Klik menu **`Tur 20 Bab`** di bilah navigasi utama atau buka langsung `http://12
 | `Esc` | Tutup layar hitam (*Blackout*) atau tutup laci daftar bab |
 
 ### 4.3 Mode "Ambil Alih" & Lompat Bab Deterministik
-- **Ambil Alih:** Kapan saja saat Pimpinan ingin menguji halaman secara langsung (mis. menguji **What-If Kelas A** pada Bab 15), klik **`Ambil Alih`** di bilah atas panggung (`Stage`). Tur akan jeda, `Spotlight` dimatikan, dan Anda dapat berinteraksi penuh dengan halaman di dalam `Stage`. Klik **`Lanjutkan Tur`** untuk kembali ke alur otomatis.
+- **Ambil Alih:** Kapan saja saat Pimpinan ingin menguji halaman secara langsung (mis. menguji **What-If Kelas A** pada Bab 15), klik **`Ambil Alih`** di bilah atas panggung (`Stage`). Tur akan jeda, `Spotlight` dimatikan, dan Anda dapat berinteraksi penuh dengan halaman di dalam `Stage`. Klik **`Lanjutkan Tur`** untuk kembali ke alur otomatis. Menyentuh atau mengeklik panggung secara langsung juga menjeda tur dan memunculkan chip **`Lanjutkan tur`**.
+- **Penuh ⇄ Kembali ke tur:** Tombol **`Penuh`** membuka modul asli di halaman penuh dengan peran dan jam dunia yang sama seperti di panggung (Mode Simulasi), dan entitas yang sedang dibahas disorot sekilas. Pil **`Kembali ke tur · Bab N`** di sudut kiri bawah melanjutkan bab itu tanpa mengulang langkah dunia (alamat `/tur/N?resume=1`; dunia tidak direset dan sidik jejak tidak berubah).
 - **Lompat Langsung via URL:** Membuka `/tur/14` atau `/tur/ringkasan` secara langsung menjalankan `prepareThrough(n)` secara idempoten (reset + advance sampai jam bab target) sehingga angka dan sidik jejak tetap 100% identik dengan pemutaran urut dari Bab 1.
-- **Ekspor Akhir:** Di layar Ringkasan `22:00`, klik **`Unduh PDF Ringkasan (2 Halaman)`** untuk mencetak rekap harian berwatermark `"DRAF · SIMULASI"`, lalu klik **`Kesiapan Pilot & 38 PWM`** untuk penutupan presentasi.
+- **Ringkasan Akhir Hari (22:00):** Layar penutup menampilkan enam angka hitung-naik (laporan lapangan, warga terdampak, warga mengungsi, koordinasi terkirim, hoaks diklarifikasi, dana Lazismu) yang diambil dari satu sumber fakta yang sama dengan layar modul, SITREP, dan PDF; angka yang datanya belum ada tampil **"menunggu data"**, tidak pernah `0`. Konstelasi 14 modul menyala semua, dan lencana Kelas Respons aktif selalu bertanda **"Internal MDMC (usulan)"**.
+- **Ekspor Akhir:** Di layar Ringkasan, klik **`Bawa pulang ringkasan`** (membuka dialog cetak: dua halaman A4 terang berwatermark `"DRAF · SIMULASI"`) atau **`Unduh PDF (2 halaman)`**, lalu klik **`Kesiapan Pilot`** (`/kesiapan-pilot`: skor 5 PDM DIY dan peta jalan 38 PWM) untuk penutupan presentasi.
+- **Coba sendiri & Ulangi tur:** Daftar **Coba sendiri** membuka tiap modul pada keadaan hari tur (Mode Simulasi, jam dunia 22:00) dengan pil **`Kembali ke Ringkasan`**. Tombol **`Ulangi tur`** memulai lagi dari Bab 1.
 
 ---
 

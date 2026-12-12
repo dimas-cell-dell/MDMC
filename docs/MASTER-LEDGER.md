@@ -7,7 +7,7 @@
 
 ## Kartu Aktif
 
-**`N19-2`** — Track A (Tur 20 Bab setara GAMADA): pembuka sinematik, poster bab dingin, laci aksesibel, mode poster terdegradasi. Lampiran terikat: `prompt_fase_n19_tur_20_bab_gaya_gamada_satu_daerah.md` (L1, G1–G3, G19, G20).
+**`N19-3`** — Track A (Tur 20 Bab setara GAMADA): pemutar dua kolom 38/62, bottom sheet ponsel, kontrol & pintasan (perbaikan `Ctrl/Alt/Meta` dan Spasi pada tombol), progres 20 segmen `progressbar`, jam besar, `aria-live`, anggaran durasi. Lampiran terikat: `prompt_fase_n19_tur_20_bab_gaya_gamada_satu_daerah.md` (L1, kartu `N19-3`).
 
 ---
 
@@ -31,8 +31,10 @@ Server `next start` milik pengguna dapat berjalan di port 3000 dan mengunci `dat
 
 ```powershell
 $env:MDIS_DB_URL='file:./data/verify.db'; $env:MDIS_E2E_PORT='3101'; npm.cmd run db:reset
-$env:MDIS_DB_URL='file:./data/verify.db'; $env:MDIS_E2E_PORT='3101'; npm.cmd run verify
+$env:MDIS_DIST_DIR='.next-verify'; $env:MDIS_DB_URL='file:./data/verify.db'; $env:MDIS_E2E_PORT='3101'; npm.cmd run verify
 ```
+
+Sejak `N19-2`, `MDIS_DIST_DIR=.next-verify` menaruh keluaran `next build`/`next start` di folder sendiri sehingga `.next` milik server pengguna tidak tertimpa (butir 3 `DEVIATIONS.md` N19-2).
 
 Tingkat verifikasi (`§4.3`): **V1** = tes baru + `check:static` + seluruh `test:unit` (termasuk penjaga sidik jejak); **V2** = V1 + Playwright terarah + `no-dead-buttons.spec.ts`; **V3** = `verify` penuh di titik periksa akhir track.
 
@@ -58,6 +60,7 @@ Tingkat verifikasi (`§4.3`): **V1** = tes baru + `check:static` + seluruh `test
 ### Keputusan tambahan Master Run (dicatat saat eksekusi)
 
 - **E1 (`M-0`)** Verifikasi agen memakai port `3101` dan `data/verify.db` (lihat atas) agar tidak mengganggu server pengguna di port 3000. Detail: `docs/DEVIATIONS.md` → "Master Run N19–N24 — Kartu `M-0`".
+- **E2 (`N19-2`)** Build verifikasi memakai `MDIS_DIST_DIR=.next-verify` (folder keluaran terpisah) agar `.next` server pengguna tidak tertimpa. Detail: `docs/DEVIATIONS.md` → N19-2 butir 3.
 
 ---
 
@@ -69,8 +72,8 @@ Status: `BELUM` · `SEDANG` · `SELESAI` · `DITUNDA`. Kolom *Unit*/*E2E* = tota
 |---|---|---|---|---|---|---|
 | `M-0` Orientasi, baseline, buku besar | SELESAI | `c83e654` | 235 | 36 | =B | Baseline merah (2 akar masalah) diperbaiki; lihat `DEVIATIONS.md`. |
 | **Track A — Tur 20 Bab (L1)** | | | | | | |
-| `N19-1` Audit, spesifikasi 20 bab, indeks tunggal | SELESAI | (lihat `git log`: `feat(n19-1)`) | 265 | 36 (tidak dijalankan ulang; kartu V1) | =B | `TOUR_INDEX` + `narration.ts` (`hasFacts`/`fillText`/`renderNarasi`) + `audit:tour` (26 selector, 0 hilang). Dua salinan judul ganda ditemukan & dihapus (`Notes.tsx`, PDF). Lihat `DEVIATIONS.md` N19-1. |
-| `N19-2` Pembuka, poster bab, pemilih bab | BELUM | | | | | |
+| `N19-1` Audit, spesifikasi 20 bab, indeks tunggal | SELESAI | `2b7539f` | 265 | 36 (tidak dijalankan ulang; kartu V1) | =B | `TOUR_INDEX` + `narration.ts` (`hasFacts`/`fillText`/`renderNarasi`) + `audit:tour` (26 selector, 0 hilang). Dua salinan judul ganda ditemukan & dihapus (`Notes.tsx`, PDF). Lihat `DEVIATIONS.md` N19-1. |
+| `N19-2` Pembuka, poster bab, pemilih bab | SELESAI | (lihat `git log`: `feat(n19-2)`) | 318 | 32 terarah lulus (11 baru + 21 terdampak: `no-dead-buttons` 23 rute/555 tombol/0 mati, `radar-ux`, `n15`, `n16`, `tur-*`); total suite kini 16 berkas / 47 tes | =B | `TourEntry` (pembuka/poster/pemutar malas), `ChapterDrawer` dialog aksesibel, `DegradedStage`, bendera URL `tourFlags`. First Load JS `/tur` **589,7 → 135,5 kB**; beranda +0,7 kB (peta chunk runtime). `/tur/21` kini → `/tur`. Lihat `DEVIATIONS.md` N19-2 (12 butir). |
 | `N19-3` Pemutar 38/62, bottom sheet, kontrol, progres | BELUM | | | | | |
 | `N19-4` Narasi berfakta, suara/subtitel, DSL, Jejak Data | BELUM | | | | | |
 | `N19-5` Ambil alih/resume, presenter, konstelasi, ringkasan | BELUM | | | | | |

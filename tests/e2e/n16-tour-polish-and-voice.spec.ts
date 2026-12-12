@@ -45,10 +45,10 @@ test.describe("Fase N16 — Peta Bebas API Key, Transisi Smooth, Narasi Suara TT
     await page.setViewportSize({ width: 1366, height: 768 });
 
     const routesToCheck = [
-      { path: "/tur/1", expectedText: "BAB 1 / 20" },
-      { path: "/tur/6", expectedText: "BAB 6 / 20" },
-      { path: "/tur/14", expectedText: "BAB 14 / 20" },
-      { path: "/tur/20", expectedText: "BAB 20 / 20" },
+      { path: "/tur/1?play=1", expectedText: "BAB 1 / 20" },
+      { path: "/tur/6?play=1", expectedText: "BAB 6 / 20" },
+      { path: "/tur/14?play=1", expectedText: "BAB 14 / 20" },
+      { path: "/tur/20?play=1", expectedText: "BAB 20 / 20" },
     ];
 
     for (const item of routesToCheck) {
@@ -97,7 +97,7 @@ test.describe("Fase N16 — Peta Bebas API Key, Transisi Smooth, Narasi Suara TT
     });
 
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto("/tur/1", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/1?play=1", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 1 / 20"
@@ -180,7 +180,7 @@ test.describe("Fase N16 — Peta Bebas API Key, Transisi Smooth, Narasi Suara TT
     });
 
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto("/tur/6", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/6?play=1", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 6 / 20"

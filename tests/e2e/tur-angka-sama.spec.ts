@@ -6,7 +6,7 @@ test.describe("S-11 Satu Dunia, Satu Angka (Narasi Tur = Layar Iframe = SITREP =
     request,
   }) => {
     // 1. Bab 8 (09:00 Sleman)
-    await page.goto("/tur/8", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/8?play=1", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 8 / 20"
     );
@@ -38,7 +38,7 @@ test.describe("S-11 Satu Dunia, Satu Angka (Narasi Tur = Layar Iframe = SITREP =
     );
 
     // 2. Bab 14 (13:00 Gabungan Sleman + Bantul)
-    await page.goto("/tur/14", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/14?play=1", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 14 / 20"
     );
@@ -72,7 +72,7 @@ test.describe("S-11 Satu Dunia, Satu Angka (Narasi Tur = Layar Iframe = SITREP =
     );
 
     // 3. Bab 17 (15:00 Lazismu DIY)
-    await page.goto("/tur/17", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/17?play=1", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 17 / 20"
     );
@@ -94,7 +94,7 @@ test.describe("S-11 Satu Dunia, Satu Angka (Narasi Tur = Layar Iframe = SITREP =
     );
 
     // 4. Bab 19 (19:00 SITREP #1 A-L & WA)
-    await page.goto("/tur/19", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/19?play=1", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 19 / 20"
     );

@@ -1,10 +1,14 @@
 import React from "react";
-import { Player } from "@/components/tour/Player";
+import { TourEntry } from "@/components/tour/TourEntry";
+import { TOUR_JUDUL_UTAMA } from "@/lib/tour/index";
+import { loadOpenerDots } from "@/lib/tour/openerDots";
 
 export const metadata = {
-  title: 'Tur 20 Bab — "Satu Hari di MDMC DIY" | MDIS',
+  title: `Tur 20 Bab — "${TOUR_JUDUL_UTAMA}" | MDIS`,
 };
 
+/** `/tur` — Pembuka Sinematik (N19-2). Awan titik dihitung server dari paket wilayah. */
 export default function TurPage() {
-  return <Player initialBab={1} initialView="chapter" />;
+  const { dots } = loadOpenerDots();
+  return <TourEntry kind="opener" dots={dots} />;
 }

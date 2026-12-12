@@ -15,7 +15,7 @@ test.describe("Fase N15 — Tur Compact 100vh, Split-Screen HP Relawan, Palet Co
     });
 
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto("/tur/3", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/3?play=1", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("tour-player-root")).toBeVisible();
     await expect(page.getByTestId("tour-top-bar")).toBeVisible();
@@ -67,7 +67,7 @@ test.describe("Fase N15 — Tur Compact 100vh, Split-Screen HP Relawan, Palet Co
     });
 
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto("/tur/6", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/6?play=1", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 6 / 20"

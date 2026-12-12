@@ -7,7 +7,7 @@ test.describe("S-11 Sinkronisasi Catatan Presenter via BroadcastChannel & Pintas
     const playerPage = await context.newPage();
     const notesPage = await context.newPage();
 
-    await playerPage.goto("/tur/1", { waitUntil: "domcontentloaded" });
+    await playerPage.goto("/tur/1?play=1", { waitUntil: "domcontentloaded" });
     await expect(playerPage.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 1 / 20"
     );

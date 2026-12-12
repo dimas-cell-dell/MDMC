@@ -94,7 +94,7 @@ export interface TourChapterConfig {
   roleId: RoleId;
   secondaryRoleId?: RoleId;
   screenLabel: string;
-  moduleIds: readonly string[];
+  moduleIds: readonly TourModulId[];
   steps: readonly TourStageStep[];
   /**
    * Templat narasi berbasis fakta dari src/lib/world/facts.ts.

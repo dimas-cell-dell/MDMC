@@ -1,9 +1,38 @@
 import { expect, test } from "@playwright/test";
 
-const MAIN_ROUTES: ReadonlyArray<{ path: string; name: string }> = [
+interface MainRoute {
+  path: string;
+  name: string;
+  /** `data-testid` yang harus tampak sebelum diaudit (rute yang memuat pemutar secara malas). */
+  ready?: string;
+  /**
+   * Rute tur hidup di Mode Simulasi: pilihan mode tersimpan (yang berakhir "live" setelah audit
+   * Beranda) disetel sementara ke simulasi selama rute ini, lalu dikembalikan.
+   */
+  simulasi?: boolean;
+}
+
+const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   { path: "/", name: "Beranda (Mode Pantau Live & Mode Simulasi DIY)" },
-  { path: "/tur", name: "Tur Otomatis 20 Bab" },
-  { path: "/tur/ringkasan", name: "Ringkasan Akhir Hari 22:00" },
+  { path: "/tur", name: "Tur 20 Bab (kartu Mode Live)", ready: "tour-live-guard-card" },
+  {
+    path: "/tur?mode=simulation&static=1",
+    name: "Tur 20 Bab — Pembuka Sinematik",
+    ready: "tour-opener",
+    simulasi: true,
+  },
+  {
+    path: "/tur/12",
+    name: "Tur 20 Bab — Poster Bab Dingin",
+    ready: "tour-poster",
+    simulasi: true,
+  },
+  {
+    path: "/tur/ringkasan",
+    name: "Ringkasan Akhir Hari 22:00",
+    ready: "tour-summary-panel",
+    simulasi: true,
+  },
   { path: "/tur/notes", name: "Presenter Notes (BroadcastChannel)" },
   { path: "/siaga", name: "Tingkat Siaga BMKG" },
   { path: "/aturan", name: "Pustaka Aturan" },
@@ -199,13 +228,28 @@ test.describe("S-12 Audit Tombol Mati & Anggaran Performa", () => {
     let totalLinksAudited = 0;
 
     for (const route of MAIN_ROUTES) {
+      let modeTersimpanSebelumnya: string | null = null;
+      if (route.simulasi) {
+        modeTersimpanSebelumnya = await page.evaluate(() => {
+          const sebelumnya = window.localStorage.getItem("mdis_app_mode_v2");
+          window.localStorage.setItem("mdis_app_mode_v2", "simulation");
+          return sebelumnya;
+        });
+      }
+
       const response = await page.goto(route.path, { waitUntil: "domcontentloaded" });
       expect(
         response?.status(),
         `Rute ${route.path} (${route.name}) harus HTTP 200`
       ).toBe(200);
 
-      // Tunggu hidrasi dan render panel utama
+      // Tunggu hidrasi dan render panel utama (rute berpemutar malas menunggu panelnya benar-benar tampak)
+      if (route.ready) {
+        await page
+          .locator(`[data-testid="${route.ready}"]`)
+          .first()
+          .waitFor({ state: "visible", timeout: 45_000 });
+      }
       await page.waitForTimeout(350);
 
       const audit = await auditButtonsAndLinks(page);
@@ -248,6 +292,13 @@ test.describe("S-12 Audit Tombol Mati & Anggaran Performa", () => {
         const liveAudit = await auditButtonsAndLinks(page);
         expect(liveAudit.deadButtons).toEqual([]);
         expect(liveAudit.deadLinks).toEqual([]);
+      }
+
+      if (route.simulasi) {
+        await page.evaluate((sebelumnya) => {
+          if (sebelumnya === null) window.localStorage.removeItem("mdis_app_mode_v2");
+          else window.localStorage.setItem("mdis_app_mode_v2", sebelumnya);
+        }, modeTersimpanSebelumnya);
       }
     }
 

@@ -261,8 +261,88 @@ body {
   border-radius: 0.5rem;
 }
 
+/*
+ * Pembuka Sinematik Tur 20 Bab (N19-2, G1) — hanya `opacity` dan `transform`.
+ * Gaya dasar = keadaan AKHIR; keyframes mengatur keadaan awal (fill-mode `both`), sehingga
+ * `prefers-reduced-motion`, `?static=1`, dan `?off=tourCinematics` cukup mematikan animasinya.
+ */
+@keyframes mdis-opener-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mdis-opener-fog {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mdis-opener-hand {
+  from {
+    transform: rotate(calc(var(--to, 0deg) - 540deg));
+  }
+  to {
+    transform: rotate(var(--to, 0deg));
+  }
+}
+
+@keyframes mdis-opener-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mdis-opener-dot {
+  animation: mdis-opener-fade 900ms ease-out both;
+}
+
+.mdis-opener-fog {
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 48%, rgba(6, 10, 19, 0.2), rgba(6, 10, 19, 0.96) 70%),
+    #060a13;
+  animation: mdis-opener-fog 3200ms ease-out 150ms both;
+}
+
+.mdis-opener-hand {
+  transform-box: view-box;
+  transform-origin: 60px 60px;
+  transform: rotate(var(--to, 0deg));
+  animation: mdis-opener-hand 3400ms cubic-bezier(0.22, 1, 0.36, 1) 700ms both;
+}
+
+.mdis-opener-rise {
+  animation: mdis-opener-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-static="true"] .mdis-opener-dot,
+[data-static="true"] .mdis-opener-fog,
+[data-static="true"] .mdis-opener-hand,
+[data-static="true"] .mdis-opener-rise {
+  animation: none !important;
+}
+
 /* Hormati preferensi pengurangan gerak pengguna (WCAG 2.1 AA) */
 @media (prefers-reduced-motion: reduce) {
+  .mdis-opener-dot,
+  .mdis-opener-fog,
+  .mdis-opener-hand,
+  .mdis-opener-rise {
+    animation: none !important;
+  }
+
   .animate-mdis-beacon,
   .animate-mdis-dash,
   .animate-mdis-wave,

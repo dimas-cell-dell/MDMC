@@ -4,7 +4,7 @@ test.describe("S-11 Mode Ambil Alih Layar & Interaksi Langsung (What-If Kelas A)
   test("presenter dapat mengambil alih layar Bab 15, menjalankan What-If Kelas A non-mutatif, lalu melanjutkan tur", async ({
     page,
   }) => {
-    await page.goto("/tur/15", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/15?play=1", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 15 / 20"
     );

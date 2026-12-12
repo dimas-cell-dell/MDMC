@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import type { TourSummaryResult } from "@/lib/world/facts";
+import { TOUR_RINGKASAN_WILAYAH } from "@/lib/tour/wilayahLabel";
 import { AnimatedCounter } from "@/components/animations/AnimatedCounter";
 import { BentoCard, BentoGrid } from "@/components/animations/BentoGrid";
 
@@ -129,7 +130,7 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
                   />
                 </div>
                 <div className="mt-1 text-[10.5px] text-slate-400">
-                  {combinedKalurahan} kalurahan · {combinedArea} km² (Sleman + Bantul)
+                  {combinedKalurahan} kalurahan · {combinedArea} km² ({TOUR_RINGKASAN_WILAYAH.utama} + {TOUR_RINGKASAN_WILAYAH.kedua})
                 </div>
               </BentoCard>
 
@@ -145,7 +146,7 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
                   />
                 </div>
                 <div className="mt-1 text-[10.5px] text-slate-400">
-                  Sleman {Number(hl.slemanDisplaced ?? 0).toLocaleString("id-ID")} · Bantul{" "}
+                  {TOUR_RINGKASAN_WILAYAH.utama} {Number(hl.slemanDisplaced ?? 0).toLocaleString("id-ID")} · {TOUR_RINGKASAN_WILAYAH.kedua}{" "}
                   {Number(hl.bantulDisplaced ?? 0).toLocaleString("id-ID")}
                 </div>
               </BentoCard>
@@ -214,7 +215,7 @@ export function Summary({ onRestartTour, onJumpToChapter }: SummaryProps) {
                     <Radio className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
                     <span>
                       <strong>Sinyal Putus (21:30):</strong> Gempa M
-                      {typeof quakeMag === "number" ? quakeMag : 5.9} Bantul → QRD ≤ 5 detik &amp;
+                      {typeof quakeMag === "number" ? quakeMag : 5.9} {TOUR_RINGKASAN_WILAYAH.kedua} → QRD ≤ 5 detik &amp;
                       naskah radio ORARI/RAPI siap baca.
                     </span>
                   </li>

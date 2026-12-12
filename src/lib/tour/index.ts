@@ -11,22 +11,29 @@
  * pada judul bab dipertahankan karena 20 judul adalah kontrak skenario).
  */
 
-/** Ke-14 modul pada konstelasi tur. */
-export type TourModulId =
-  | "peta"
-  | "siaga"
-  | "aturan"
-  | "jalur"
-  | "field"
-  | "asesmen"
-  | "dampak"
-  | "kebutuhan"
-  | "kelas"
-  | "qrd"
-  | "posko"
-  | "lazismu"
-  | "meal"
-  | "sitrep";
+/** Ke-14 modul pada konstelasi tur (daftar tunggal; tipe `TourModulId` diturunkan darinya). */
+export const TOUR_MODUL_IDS = [
+  "peta",
+  "siaga",
+  "aturan",
+  "jalur",
+  "field",
+  "asesmen",
+  "dampak",
+  "kebutuhan",
+  "kelas",
+  "qrd",
+  "posko",
+  "lazismu",
+  "meal",
+  "sitrep",
+] as const;
+
+export type TourModulId = (typeof TOUR_MODUL_IDS)[number];
+
+export function isTourModulId(value: unknown): value is TourModulId {
+  return typeof value === "string" && (TOUR_MODUL_IDS as readonly string[]).includes(value);
+}
 
 export interface TourIndexEntry {
   /** Nomor bab 1..20. */

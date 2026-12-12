@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,9 +12,7 @@ import {
   ChevronRight,
   Clock,
   EyeOff,
-  FileText,
   Fingerprint,
-  FlaskConical,
   Hand,
   List,
   Loader2,
@@ -23,7 +21,6 @@ import {
   Pause,
   Play,
   Presentation,
-  Radio,
   RotateCcw,
   ShieldAlert,
   Smartphone,
@@ -34,8 +31,6 @@ import {
   X,
 } from "lucide-react";
 import { useMdis } from "@/components/shell/MdisProvider";
-import { useAppMode } from "@/contexts/AppModeContext";
-import { shouldBlockTourRouteForLiveMode } from "@/lib/radar/commandHelpers";
 import { ROLE_MAP } from "@/lib/auth/roles";
 import type { ChapterFactsResult } from "@/lib/world/facts";
 import {
@@ -51,11 +46,23 @@ import {
 import { AnimatedCounter } from "@/components/animations/AnimatedCounter";
 import { useTourNarrator } from "@/hooks/useTourNarrator";
 import { getTourNarration } from "@/lib/tour/narrationScripts";
-import { TOUR_RINGKASAN } from "@/lib/tour/index";
+import { TOUR_RINGKASAN, TOUR_TOTAL_BAB, isTourModulId, type TourModulId } from "@/lib/tour/index";
 import { NARRATOR_RATE_OPTIONS, type NarratorRate } from "@/lib/tour/narrator";
+import { markSeen, readTourSession, writeTourSession } from "@/lib/tour/session";
+import {
+  isChapterDegraded,
+  parseTourFlags,
+  preservedTourQuery,
+  tourAutoStart,
+  tourDwellOverrideMs,
+} from "@/lib/tour/tourFlags";
+import { ChapterDrawer } from "./ChapterDrawer";
 import { Constellation } from "./Constellation";
+import { DegradedStage } from "./DegradedStage";
 import { Stage, type StageStepSettledInfo } from "./Stage";
 import { Summary } from "./Summary";
+import { TourLiveGuard } from "./TourLiveGuard";
+import { useTourLiveGuard } from "./useTourLiveGuard";
 import { VolunteerMobileSplit } from "./VolunteerMobileSplit";
 
 type SpeedOption = 0.75 | 1 | 1.5;
@@ -84,6 +91,11 @@ declare global {
 export interface PlayerProps {
   initialBab?: number;
   initialView?: "chapter" | "summary";
+  /**
+   * Memutar otomatis begitu dipasang (dari tombol "Putar bab N"/"Mulai tur" pada poster/pembuka).
+   * Bila tidak diberikan, mengikuti bendera URL (`?autoplay=1`, `?e2e=1`, `?resume=1`).
+   */
+  autoStart?: boolean;
 }
 
 function formatHhmm(iso: string): string {
@@ -94,55 +106,31 @@ function formatHhmm(iso: string): string {
 export function Player({
   initialBab = 1,
   initialView = "chapter",
+  autoStart,
 }: PlayerProps) {
   const { apiFetch } = useMdis();
-  const { mode: appMode, setMode: setAppMode, isTourStage } = useAppMode();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
+  // Penjaga Mode Live dipakai bersama pembuka/poster (N19-2): satu keputusan untuk seluruh tur.
+  const {
+    appMode,
+    setAppMode,
+    guardChecked,
+    isBlocked: isBlockedByLiveMode,
+    activateSimulation,
+  } = useTourLiveGuard();
 
-  const autoplayParam = searchParams.get("autoplay") === "1";
-  const urlModeParam = searchParams.get("mode");
-  const [guardChecked, setGuardChecked] = useState<boolean>(
-    () => autoplayParam || isTourStage
-  );
-  const [hasExplicitSavedLive, setHasExplicitSavedLive] = useState<boolean>(false);
+  // Bendera URL dibaca sekali saat dipasang lalu dibekukan (sinkronisasi URL tidak mengubah perilaku).
+  const [flags] = useState(() => parseTourFlags(searchParams));
+  const dwellOverrideMs = tourDwellOverrideMs(flags);
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("mdis_app_mode_v2");
-      setHasExplicitSavedLive(saved === "live");
-    } catch {
-      setHasExplicitSavedLive(false);
-    } finally {
-      setGuardChecked(true);
-    }
-  }, [appMode]);
-
-  const isBlockedByLiveMode = shouldBlockTourRouteForLiveMode({
-    mode: appMode,
-    pathname,
-    autoplayParam,
-    tourStageParam: isTourStage,
-    urlModeParam,
-    hasExplicitSavedLive,
-  });
-
-  const dwellParamRaw = searchParams.get("dwellMs");
-  const dwellOverrideMs = useMemo(() => {
-    if (!dwellParamRaw) return null;
-    const parsed = Number.parseInt(dwellParamRaw, 10);
-    if (Number.isNaN(parsed)) return null;
-    return Math.max(150, Math.min(15000, parsed));
-  }, [dwellParamRaw]);
-
-  const safeInitialBab = Math.max(1, Math.min(20, Math.trunc(initialBab)));
+  const safeInitialBab = Math.max(1, Math.min(TOUR_TOTAL_BAB, Math.trunc(initialBab)));
 
   const [view, setView] = useState<"chapter" | "summary">(initialView);
   const [currentBab, setCurrentBab] = useState<number>(safeInitialBab);
   const [stepIdx, setStepIdx] = useState<number>(0);
   const [replayNonce, setReplayNonce] = useState<number>(0);
 
-  const [playing, setPlaying] = useState<boolean>(autoplayParam);
+  const [playing, setPlaying] = useState<boolean>(autoStart ?? tourAutoStart(flags));
   const [speed, setSpeed] = useState<SpeedOption>(1);
   const [takeover, setTakeover] = useState<boolean>(false);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
@@ -166,7 +154,11 @@ export function Player({
   const [chapterFacts, setChapterFacts] = useState<ChapterFactsResult | null>(null);
   const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
   const [narrationFinishedKey, setNarrationFinishedKey] = useState<string>("");
+  const [seenBabs, setSeenBabs] = useState<number[]>([]);
 
+  const drawerToggleRef = useRef<HTMLButtonElement | null>(null);
+  const drawerOpenRef = useRef<boolean>(false);
+  drawerOpenRef.current = drawerOpen;
   const loadGenRef = useRef<number>(0);
   const prevBabRef = useRef<number>(0);
   const needsResetRef = useRef<boolean>(true);
@@ -201,9 +193,19 @@ export function Player({
     () => getChapterCauseEffect(chapter.bab),
     [chapter.bab]
   );
+  // Mode terdegradasi (G19): `?e2e=1&tourDegrade=<modul>` memutar bab bermodul itu sebagai poster.
+  const degradeModulId = useMemo<TourModulId | null>(() => {
+    if (view !== "chapter" || flags.degrade === null) return null;
+    if (!isChapterDegraded(chapter.moduleIds, flags.degrade)) return null;
+    if (flags.degrade !== "semua") return flags.degrade;
+    return chapter.moduleIds.find(isTourModulId) ?? null;
+  }, [view, flags.degrade, chapter.moduleIds]);
+  const degradeActive = degradeModulId !== null;
+
   const defaultMobileSplitConfig = TOUR_MOBILE_SPLIT_CHAPTERS[chapter.bab];
   const isMobileSplitActive =
     view === "chapter" &&
+    !degradeActive &&
     (mobileSplitOverride !== null
       ? mobileSplitOverride
       : Boolean(defaultMobileSplitConfig));
@@ -220,6 +222,18 @@ export function Player({
     () => getTourNarration(activeNarrationKey),
     [activeNarrationKey]
   );
+
+  // Tanda ✓ pada laci: sesi dibaca setelah dipasang; bab dihitung "sudah tampil" begitu dunianya siap.
+  useEffect(() => {
+    setSeenBabs(readTourSession().seen);
+  }, []);
+  useEffect(() => {
+    if (view !== "chapter" || preparing || preparedTargetKey !== targetKey) return;
+    setSeenBabs((prev) =>
+      prev.includes(currentBab) ? prev : [...prev, currentBab].sort((a, b) => a - b)
+    );
+    writeTourSession(markSeen(readTourSession(), currentBab));
+  }, [view, preparing, preparedTargetKey, targetKey, currentBab]);
 
   // Trigger Narasi Suara & Subtitle sinkron saat bab/ringkasan siap
   const { speakChapter: narratorSpeakChapter, stop: narratorStop } = narrator;
@@ -278,15 +292,14 @@ export function Player({
   useEffect(() => {
     if (typeof window === "undefined" || !guardChecked || isBlockedByLiveMode) return;
     const basePath = view === "summary" ? "/tur/ringkasan" : `/tur/${currentBab}`;
-    const qs = new URLSearchParams();
-    if (dwellOverrideMs !== null) {
-      qs.set("dwellMs", String(dwellOverrideMs));
-    }
-    const nextUrl = qs.toString() ? `${basePath}?${qs.toString()}` : basePath;
+    // Hanya bendera perilaku (e2e, rate, dwellMs, tourDegrade, static) yang dipertahankan;
+    // play/autoplay/resume dibuang sehingga memuat ulang /tur/<n> kembali ke poster dingin.
+    const query = preservedTourQuery(flags);
+    const nextUrl = query ? `${basePath}?${query}` : basePath;
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [view, currentBab, dwellOverrideMs, guardChecked, isBlockedByLiveMode]);
+  }, [view, currentBab, flags, guardChecked, isBlockedByLiveMode]);
 
   const runPrepareThrough = useCallback(
     async (
@@ -696,6 +709,11 @@ export function Player({
         return;
       }
 
+      // Selama laci bab (dialog modal) terbuka, pintasan pemutar tidak boleh bergerak di belakangnya.
+      if (drawerOpenRef.current && e.key !== "Escape" && e.key !== "l" && e.key !== "L") {
+        return;
+      }
+
       if (e.code === "Space") {
         e.preventDefault();
         setTakeover(false);
@@ -785,60 +803,22 @@ export function Player({
       .filter((x): x is NonNullable<typeof x> => x !== null);
   }, [chapter.factPills, chapterFacts]);
 
+  // 2–3 angka bab untuk kartu poster terdegradasi (dari selector fakta yang sama dengan KPI mini).
+  const degradedPills = useMemo(
+    () =>
+      visibleFactPills
+        .slice(0, 3)
+        .map((pill) => ({ key: pill.key, label: pill.label, display: pill.display })),
+    [visibleFactPills]
+  );
+
   const activeRoleInfo = ROLE_MAP[activeStep.roleId];
   const secondaryRoleInfo = chapter.secondaryRoleId
     ? ROLE_MAP[chapter.secondaryRoleId]
     : null;
 
   if (isBlockedByLiveMode) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center overflow-hidden bg-[#060A13] p-4">
-        <div
-          data-testid="tour-live-guard-card"
-          className="w-full max-w-xl rounded-2xl border-2 border-amber-400/80 bg-[#0B1222] p-6 text-slate-100 shadow-2xl space-y-4"
-        >
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/40">
-              <FlaskConical className="h-6 w-6" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-300">
-                <Radio className="h-3 w-3" aria-hidden="true" />
-                Mode Pantau Live Sedang Aktif
-              </div>
-              <h1 className="mt-1.5 text-lg font-extrabold text-white">
-                Tur 20 Bab hanya tersedia pada Mode Simulasi (data fiktif)
-              </h1>
-              <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                Untuk menjaga pemisahan mutlak antara pantauan kejadian nyata (BMKG, Radar RainViewer, Berita, Relawan &amp; OSINT) dengan skenario latihan 7 Desember 2026 (Seed 2026), silakan aktifkan Mode Simulasi terlebih dahulu.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <button
-              type="button"
-              data-testid="tour-activate-sim-btn"
-              onClick={() => {
-                setHasExplicitSavedLive(false);
-                setAppMode("simulation");
-              }}
-              className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-xs hover:bg-amber-300 transition"
-            >
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              Aktifkan Mode Simulasi &amp; Mulai Tur
-            </button>
-
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
-            >
-              Kembali ke Peta Radar (Live)
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+    return <TourLiveGuard onActivate={activateSimulation} />;
   }
 
   return (
@@ -862,93 +842,23 @@ export function Player({
         </div>
       )}
 
-      {/* Laci Bab (Drawer 1-20 + Ringkasan, Tombol L) */}
-      {drawerOpen && (
-        <div
-          data-testid="tour-chapter-drawer"
-          className="fixed inset-y-0 left-0 z-40 flex w-full max-w-md flex-col border-r border-slate-700 bg-[#0B1222] text-slate-100 shadow-2xl"
-        >
-          <div className="flex items-center justify-between border-b border-slate-800 bg-[#060A13] px-4 py-3">
-            <div>
-              <h2 className="text-sm font-bold text-white">
-                Laci 20 Bab — Satu Hari di MDMC DIY
-              </h2>
-              <p className="text-[11px] text-slate-400">
-                Lompat langsung ke bab mana pun (prepareThrough deterministik)
-              </p>
-            </div>
-            <button
-              type="button"
-              data-testid="tour-drawer-close"
-              onClick={() => setDrawerOpen(false)}
-              className="rounded p-1 text-slate-300 hover:bg-slate-800 hover:text-white"
-              aria-label="Tutup laci bab"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
-            {TOUR_CHAPTERS.map((ch) => {
-              const isCurrent = view === "chapter" && currentBab === ch.bab;
-              const hasMobileSplit = Boolean(TOUR_MOBILE_SPLIT_CHAPTERS[ch.bab]);
-              return (
-                <button
-                  key={ch.bab}
-                  type="button"
-                  data-testid={`drawer-bab-${ch.bab}`}
-                  onClick={() => {
-                    goToChapter(ch.bab, { keepPlaying: false });
-                    setDrawerOpen(false);
-                  }}
-                  className={`flex w-full items-start justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition ${
-                    isCurrent
-                      ? "border-emerald-400 bg-emerald-500/20 font-bold text-white"
-                      : "border-slate-800 bg-slate-900/70 text-slate-200 hover:border-slate-600 hover:bg-slate-800/80"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="rounded bg-emerald-500 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-slate-950">
-                        {String(ch.bab).padStart(2, "0")}
-                      </span>
-                      <span className="font-mono text-[10.5px] text-cyan-300">
-                        {ch.targetTime}
-                      </span>
-                      <span className="truncate">{ch.title}</span>
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-400">
-                      <span>{ROLE_MAP[ch.roleId].jabatan}</span>
-                      {hasMobileSplit && (
-                        <span className="rounded bg-cyan-500/20 px-1.5 py-0.2 text-[9px] font-bold text-cyan-300">
-                          HP Relawan
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              data-testid="drawer-summary-btn"
-              onClick={() => {
-                goToSummary(false);
-                setDrawerOpen(false);
-              }}
-              className={`flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left text-xs font-bold transition ${
-                view === "summary"
-                  ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                  : "border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
-              }`}
-            >
-              <span>22:00 — Ringkasan &ldquo;Hari ini di MDMC DIY&rdquo; + PDF 2 Halaman</span>
-              <FileText className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Laci Bab (dialog modal 20 bab + Ringkasan, tombol L) — komponen bersama dengan Pembuka/Poster */}
+      <ChapterDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        onPickBab={(bab) => {
+          goToChapter(bab, { keepPlaying: false });
+          setDrawerOpen(false);
+        }}
+        onPickRingkasan={() => {
+          goToSummary(false);
+          setDrawerOpen(false);
+        }}
+        currentBab={view === "chapter" ? currentBab : null}
+        ringkasanActive={view === "summary"}
+        seen={seenBabs}
+        restoreFocusRef={drawerToggleRef}
+      />
 
       {/* TOP BAR PRESISI (h-12 / 48px) */}
       <header
@@ -1249,8 +1159,11 @@ export function Player({
           </button>
 
           <button
+            ref={drawerToggleRef}
             type="button"
             data-testid="tour-drawer-toggle"
+            aria-haspopup="dialog"
+            aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen((o) => !o)}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10.5px] font-semibold text-slate-200 hover:bg-slate-800"
             title="Laci 20 Bab (L)"
@@ -1670,6 +1583,18 @@ export function Player({
                     Menyelaraskan dunia simulasi ke pukul {chapter.targetTime} WIB...
                   </div>
                 </div>
+              ) : degradeModulId !== null ? (
+                <DegradedStage
+                  bab={chapter.bab}
+                  babTitle={chapter.title}
+                  babTime={chapter.targetTime}
+                  modulId={degradeModulId}
+                  step={activeStep}
+                  stepKey={activeStepKey}
+                  pills={degradedPills}
+                  forced
+                  onStepSettled={handleStepSettled}
+                />
               ) : (
                 <Stage
                   step={activeStep}

@@ -5,7 +5,7 @@ test.describe("S-11 Lompat Bab Deterministik (/tur/14 -> /tur/1 & Sidik Jejak Id
     page,
   }) => {
     // 1. Buka langsung /tur/14
-    await page.goto("/tur/14", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/14?play=1", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 14 / 20"
     );
@@ -18,7 +18,7 @@ test.describe("S-11 Lompat Bab Deterministik (/tur/14 -> /tur/1 & Sidik Jejak Id
     expect(fp14First).toMatch(/^[a-f0-9]{64}$/);
 
     // 2. Lompat langsung ke /tur/1 -> dunia di-reset ke 05:30 secara deterministik
-    await page.goto("/tur/1", { waitUntil: "domcontentloaded" });
+    await page.goto("/tur/1?play=1", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("tour-chapter-indicator")).toContainText(
       "BAB 1 / 20"
     );

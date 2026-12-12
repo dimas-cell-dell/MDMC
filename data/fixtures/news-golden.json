@@ -1,0 +1,2381 @@
+{
+  "versi": 1,
+  "catatan": "Golden set SINTETIS berlabel manual untuk mengukur presisi/recall saringan berita bencana alam. Judul dan cuplikan ditulis sendiri (bukan kutipan artikel), tanpa nama orang; nama penerbit hanya label metadata untuk menguji pembersihan nama penerbit. Sebagian pola (butir P085 dst. dan N129 dst.) dipelajari dari satu tangkapan RSS nyata (Google News/ANTARA/CNN, 2026-12-13) lalu DITULIS ULANG; tangkapan mentahnya tidak disimpan di repo. Label benar/salah ditetapkan dari definisi cakupan (prompt N20 bagian 2) dan kebijakan label di docs/AUDIT-FILTER-BERITA.md, bukan dari keluaran mesin. Tes TIDAK memanggil jaringan.",
+  "referenceNow": "2026-12-12T05:00:00.000Z",
+  "items": [
+    {
+      "id": "P001",
+      "title": "Sungai Code Meluap, Puluhan Rumah di Kota Yogyakarta Terendam",
+      "snippet": "Hujan deras sejak sore menaikkan debit Sungai Code. BPBD Kota Yogyakarta mencatat puluhan rumah di bantaran terendam dan warga mengungsi ke balai kelurahan.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-12T00:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "DIY"
+    },
+    {
+      "id": "P002",
+      "title": "Banjir Genangi Jalan Bantul-Imogiri, Dua Dusun Terisolasi",
+      "snippet": "Air setinggi lutut orang dewasa menggenangi ruas jalan setelah hujan lebat semalaman. Relawan dan BPBD Bantul mengevakuasi warga dengan perahu karet.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T20:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "DIY"
+    },
+    {
+      "id": "P003",
+      "title": "Banjir Rendam 1.200 Rumah di Demak, Ribuan Warga Mengungsi",
+      "snippet": "Tanggul sungai jebol dan air masuk ke permukiman di sejumlah kecamatan. Ribuan warga bertahan di posko pengungsian yang didirikan BPBD Demak.",
+      "publisher": "Liputan6.com",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P004",
+      "title": "Luapan Kali Ciliwung Genangi 15 RT di Jakarta Timur, Warga Mengungsi",
+      "snippet": "Ketinggian air mencapai satu meter di permukiman bantaran. BPBD DKI Jakarta mendirikan posko dan mengerahkan perahu karet untuk evakuasi.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T22:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P005",
+      "title": "Banjir Setinggi Dada Orang Dewasa Landa Kudus, Akses Jalan Lumpuh",
+      "snippet": "Banjir merendam empat kecamatan sejak dini hari. Jalan penghubung antarkabupaten tidak bisa dilalui kendaraan dan ratusan warga dievakuasi.",
+      "publisher": "Republika",
+      "pubDate": "2026-12-11T09:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P006",
+      "title": "Sungai Mahakam Meluap, Ratusan Rumah di Samarinda Terendam",
+      "snippet": "Curah hujan tinggi di hulu membuat air sungai naik dan menggenangi permukiman di tepian. Warga terdampak mengungsi ke gedung sekolah.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-10T23:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P007",
+      "title": "Banjir Rob Rendam Pesisir Pekalongan, Warga Mengungsi ke Masjid",
+      "snippet": "Air laut pasang menggenangi rumah warga di pesisir utara. Sejumlah keluarga memilih mengungsi dan dapur umum dibuka oleh relawan.",
+      "publisher": "detikNews",
+      "pubDate": "2026-12-11T03:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P008",
+      "title": "Banjir Bandang Terjang Garut, Puluhan Rumah Hanyut dan Belasan Warga Hilang",
+      "snippet": "Arus deras membawa lumpur dan batu menerjang dua desa. Tim SAR gabungan mencari warga yang dilaporkan hilang di sepanjang aliran sungai.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir_bandang",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P009",
+      "title": "Banjir Bandang Hantam Humbang Hasundutan, Jembatan Penghubung Desa Putus",
+      "snippet": "Air bah dari perbukitan menyapu permukiman dan memutus jembatan. Ratusan warga terisolasi dan bantuan dikirim lewat jalur alternatif.",
+      "publisher": "Okezone",
+      "pubDate": "2026-12-11T11:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir_bandang",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P010",
+      "title": "Air Bah Bawa Kayu dan Lumpur Terjang Dua Kecamatan di Bogor",
+      "snippet": "Aliran deras bercampur gelondongan kayu merusak puluhan rumah dan sawah. BPBD menetapkan masa tanggap darurat selama tujuh hari.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T07:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir_bandang",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P011",
+      "title": "Banjir Bandang Kecil Terjang Dusun di Girimulyo, Kulon Progo; Sawah Tertimbun Lumpur",
+      "snippet": "Aliran air dari perbukitan membawa material lumpur ke lahan pertanian dan jalan dusun. Warga bergotong royong membersihkan rumah yang kemasukan lumpur.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T13:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir_bandang",
+      "region": "DIY"
+    },
+    {
+      "id": "P012",
+      "title": "Aliran Deras dari Perbukitan Terjang Permukiman di Gunungkidul, Warga Selamatkan Diri",
+      "snippet": "Hujan lebat memicu limpasan air yang menerjang beberapa rumah di kaki bukit. Sejumlah warga diungsikan sementara ke rumah kerabat.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T18:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir_bandang",
+      "region": "DIY"
+    },
+    {
+      "id": "P013",
+      "title": "Banjir Bandang Sapu Permukiman di Sijunjung, Pencarian Korban Berlanjut",
+      "snippet": "Tim SAR dan relawan menyisir aliran sungai untuk mencari warga yang terseret arus. Puluhan rumah rusak berat dan warga mengungsi.",
+      "publisher": "Liputan6.com",
+      "pubDate": "2026-12-10T20:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir_bandang",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P014",
+      "title": "Banjir Bandang Landa Sigi, Ratusan Jiwa Mengungsi",
+      "snippet": "Air bercampur lumpur memasuki permukiman dan merusak jalan desa. Posko pengungsian didirikan di balai desa dan sekolah.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-10T13:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir_bandang",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P015",
+      "title": "Lahar Dingin Merapi Terjang Kali Gendol, Penambangan Pasir Dihentikan",
+      "snippet": "Hujan deras di puncak memicu aliran lahar hujan di Kali Gendol. Petugas meminta penambang meninggalkan sungai dan menutup akses sementara.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T21:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "lahar_dingin",
+      "region": "DIY"
+    },
+    {
+      "id": "P016",
+      "title": "Banjir Lahar Hujan Merapi Putus Jalur di Kali Boyong, Dua Jembatan Rusak",
+      "snippet": "Aliran material vulkanik menghantam pilar jembatan penghubung dusun. Akses warga dialihkan dan BPBD Sleman memantau debit sungai.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T16:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "lahar_dingin",
+      "region": "DIY"
+    },
+    {
+      "id": "P017",
+      "title": "Lahar Dingin Merapi Meluap ke Permukiman di Cangkringan, Dua Rumah Rusak",
+      "snippet": "Aliran lahar meluber dari alur sungai dan menerjang rumah warga di tepian. Petugas mengevakuasi penghuni ke tempat aman.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-11T10:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "lahar_dingin",
+      "region": "DIY"
+    },
+    {
+      "id": "P018",
+      "title": "Lahar Dingin Semeru Terjang Jembatan di Lumajang, Akses Dua Desa Terputus",
+      "snippet": "Banjir lahar membawa material pasir dan batu yang merusak jembatan. Warga dua desa terisolasi sementara dan bantuan dikirim lewat jalur lain.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T19:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "lahar_dingin",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P019",
+      "title": "Banjir Lahar Dingin Gunung Marapi Landa Nagari di Tanah Datar, Rumah Warga Rusak",
+      "snippet": "Material vulkanik terbawa air hujan dan menutup alur sungai. Beberapa rumah rusak dan warga diungsikan ke surau.",
+      "publisher": "Okezone",
+      "pubDate": "2026-12-11T01:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "lahar_dingin",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P020",
+      "title": "Lahar Dingin Lewotobi Laki-laki Terjang Permukiman di Flores Timur",
+      "snippet": "Hujan lebat memicu aliran lahar dari lereng gunung. Warga dievakuasi dan jalan desa tertutup material.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-10T17:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "lahar_dingin",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P021",
+      "title": "Lahar Dingin Gunung Kelud Mengalir ke Sungai Konto, Warga Kediri Mengungsi",
+      "snippet": "Debit sungai naik tajam dan membawa material vulkanik. Puluhan keluarga di bantaran mengungsi ke gedung serbaguna.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-10T09:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "lahar_dingin",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P022",
+      "title": "Tanah Longsor Timbun Rumah Warga di Kalibawang, Kulon Progo; Dua Orang Meninggal",
+      "snippet": "Tebing di belakang permukiman runtuh saat hujan deras dan menimbun satu rumah. Tim SAR mengevakuasi dua korban meninggal dunia.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T23:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "longsor",
+      "region": "DIY"
+    },
+    {
+      "id": "P023",
+      "title": "Longsor Tutup Jalan Penghubung Patuk-Gunungkidul, Lalu Lintas Dialihkan",
+      "snippet": "Material tanah dan batu menutup badan jalan di tikungan perbukitan. Petugas menggunakan alat berat untuk membuka akses.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T14:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "longsor",
+      "region": "DIY"
+    },
+    {
+      "id": "P024",
+      "title": "Tebing Setinggi 20 Meter Ambrol Menimpa Dapur Rumah Warga di Imogiri, Bantul",
+      "snippet": "Pemilik rumah selamat karena sedang berada di ruang depan. BPBD Bantul memasang tenda dan meminta keluarga mengungsi sementara.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-11T08:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "longsor",
+      "region": "DIY"
+    },
+    {
+      "id": "P025",
+      "title": "Longsor Terjang Permukiman di Banjarnegara, 8 Rumah Tertimbun",
+      "snippet": "Longsor terjadi dini hari setelah hujan sepanjang malam. Tim gabungan mencari warga yang masih tertimbun material tanah.",
+      "publisher": "Republika",
+      "pubDate": "2026-12-11T12:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "longsor",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P026",
+      "title": "Tanah Longsor di Cianjur Tutup Jalur Utama, Ratusan Warga Terisolir",
+      "snippet": "Akses menuju tiga desa terputus total oleh material longsor. Alat berat dikerahkan dan logistik dikirim lewat jalan tikus.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T04:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "longsor",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P027",
+      "title": "Longsor Susulan di Sumedang Menimbun Tiga Rumah, Tim SAR Cari Korban",
+      "snippet": "Longsor kedua terjadi saat evakuasi berlangsung. Warga sekitar diminta mengungsi dan pencarian diperluas.",
+      "publisher": "detikNews",
+      "pubDate": "2026-12-10T22:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "longsor",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P028",
+      "title": "Longsor di Tana Toraja Putus Jalan Trans-Sulawesi, Antrean Kendaraan Mengular",
+      "snippet": "Badan jalan amblas dan tertimbun tanah dari tebing. Petugas memberlakukan buka tutup jalur sambil membersihkan material.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-10T15:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "longsor",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P029",
+      "title": "Gempa M5,2 Guncang Bantul, Dirasakan hingga Yogyakarta dan Sleman; Sejumlah Rumah Retak",
+      "snippet": "BMKG mencatat pusat gempa di laut selatan. Warga berhamburan keluar rumah dan BPBD mendata bangunan yang mengalami kerusakan ringan.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-12T01:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "DIY"
+    },
+    {
+      "id": "P030",
+      "title": "Gempa Magnitudo 4,8 Guncang Gunungkidul, Warga Berhamburan Keluar Rumah",
+      "snippet": "Getaran dirasakan cukup kuat selama beberapa detik. BMKG menyatakan tidak berpotensi tsunami dan BPBD mendata dampak.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T06:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "DIY"
+    },
+    {
+      "id": "P031",
+      "title": "Gempa M6,1 Guncang Cianjur, Puluhan Bangunan Rusak dan Korban Dievakuasi",
+      "snippet": "Guncangan kuat merobohkan rumah dan fasilitas umum. Warga luka-luka dilarikan ke rumah sakit dan posko darurat didirikan.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-12T02:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P032",
+      "title": "Gempa M5,6 Guncang Lombok Utara, BMKG Catat Belasan Gempa Susulan",
+      "snippet": "Warga memilih bermalam di luar rumah karena khawatir gempa susulan. Beberapa bangunan sekolah retak.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P033",
+      "title": "Gempa M6,4 Guncang Maluku Tengah, Warga Panik dan Sejumlah Rumah Roboh",
+      "snippet": "Guncangan terasa kuat di beberapa pulau. Petugas mendata korban dan kerusakan sambil memantau gempa susulan.",
+      "publisher": "Liputan6.com",
+      "pubDate": "2026-12-11T21:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P034",
+      "title": "Gempa Magnitudo 5,9 Goyang Mentawai, Dirasakan Kuat di Padang",
+      "snippet": "Warga pesisir sempat berlarian ke tempat tinggi. BMKG menyatakan gempa tidak berpotensi tsunami.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T10:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P035",
+      "title": "Gempa M5,3 Guncang Malang Selatan, Atap Rumah Warga Ambruk di Beberapa Kecamatan",
+      "snippet": "Gempa dangkal menyebabkan kerusakan pada rumah semi permanen. Pemkab Malang mendirikan tenda darurat bagi warga terdampak.",
+      "publisher": "Republika",
+      "pubDate": "2026-12-11T02:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P036",
+      "title": "Gempa M7,2 di Laut Banda Picu Peringatan Dini Tsunami, Warga Pesisir Maluku Mengungsi ke Dataran Tinggi",
+      "snippet": "BMKG mengeluarkan peringatan dini tsunami untuk pesisir Maluku. Warga bergerak ke tempat tinggi mengikuti arahan petugas.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-12T03:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "tsunami",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P037",
+      "title": "BMKG Keluarkan Peringatan Dini Tsunami Usai Gempa M7,0 di Selatan Jawa, Warga Pantai Dievakuasi",
+      "snippet": "Sirene dibunyikan di beberapa pesisir dan warga diarahkan ke titik kumpul. Peringatan dicabut setelah ancaman dinyatakan berakhir.",
+      "publisher": "detikNews",
+      "pubDate": "2026-12-12T00:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "tsunami",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P038",
+      "title": "Tsunami Kecil Terjang Pesisir Mentawai Setelah Gempa M7,3, Perahu Nelayan Hanyut",
+      "snippet": "Gelombang naik ke daratan dan merusak dermaga serta perahu nelayan. Warga mengungsi ke bukit dan petugas mendata kerusakan.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T20:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "tsunami",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P039",
+      "title": "Peringatan Tsunami Aktif untuk Pantai Selatan DIY, Warga Parangtritis dan Glagah Dievakuasi ke Titik Kumpul",
+      "snippet": "Petugas SAR dan BPBD memandu pengunjung serta warga menjauh dari garis pantai. Sirene peringatan dibunyikan di sejumlah titik.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-12T04:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "tsunami",
+      "region": "DIY"
+    },
+    {
+      "id": "P040",
+      "title": "Gelombang Tsunami Setinggi 0,5 Meter Terpantau di Pelabuhan Tual, Aktivitas Pelabuhan Dihentikan",
+      "snippet": "Alat pengukur mencatat kenaikan muka air laut setelah gempa kuat. Kapal diminta menjauh dari dermaga dan warga diminta mengungsi.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T23:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "tsunami",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P041",
+      "title": "Tsunami Landa Pesisir Sulawesi Tengah, Ratusan Rumah Rusak dan Warga Mengungsi",
+      "snippet": "Gelombang besar menerjang permukiman di tepi pantai setelah gempa. Posko pengungsian dibuka dan korban luka dirawat di puskesmas.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T14:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "tsunami",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P042",
+      "title": "Air Laut Surut Mendadak Usai Gempa Kuat di Sulawesi Utara, BMKG Aktifkan Peringatan Tsunami",
+      "snippet": "Warga pesisir melihat air laut menjauh dari pantai dan segera naik ke tempat tinggi. Petugas memandu evakuasi.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-12T01:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "tsunami",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P043",
+      "title": "Likuifaksi Landa Permukiman di Sigi Setelah Gempa, Puluhan Rumah Amblas",
+      "snippet": "Tanah berubah menjadi lumpur dan menenggelamkan fondasi rumah. Warga mengungsi dan petugas memeriksa lokasi yang masih bergerak.",
+      "publisher": "Liputan6.com",
+      "pubDate": "2026-12-11T05:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "likuifaksi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P044",
+      "title": "Tanah Likuifaksi Telan Rumah Warga di Palu, Pencarian Korban Berlanjut",
+      "snippet": "Tim SAR mencari warga yang diduga tertimbun tanah yang mencair. Alat berat dikerahkan ke lokasi terdampak.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-10T23:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "likuifaksi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P045",
+      "title": "Fenomena Likuifaksi Muncul di Cianjur Usai Gempa, Sawah dan Jalan Amblas",
+      "snippet": "Lumpur menyembur dari retakan tanah di beberapa titik. Petugas memasang garis pembatas dan meminta warga menjauh.",
+      "publisher": "Republika",
+      "pubDate": "2026-12-11T09:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "likuifaksi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P046",
+      "title": "Tanah Keluarkan Lumpur dan Amblas di Bantul Setelah Gempa, BPBD Pastikan Likuifaksi Lokal",
+      "snippet": "Beberapa pekarangan warga ambles dan mengeluarkan lumpur pasir. Keluarga terdampak diungsikan sementara.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T19:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "likuifaksi",
+      "region": "DIY"
+    },
+    {
+      "id": "P047",
+      "title": "Likuifaksi Rendam Halaman Rumah di Lombok Utara, Warga Mengungsi",
+      "snippet": "Air bercampur pasir muncul dari tanah setelah gempa kuat. Sejumlah rumah miring dan penghuninya mengungsi.",
+      "publisher": "detikNews",
+      "pubDate": "2026-12-10T18:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "likuifaksi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P048",
+      "title": "Semburan Lumpur Likuifaksi di Donggala, Belasan Rumah Retak dan Miring",
+      "snippet": "Tanah di kawasan permukiman bergerak dan memunculkan semburan lumpur. Warga bermalam di tenda darurat.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-10T12:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "likuifaksi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P049",
+      "title": "Likuifaksi Akibat Gempa Rusak Jalan Lintas di Pasaman Barat, Kendaraan Tertahan",
+      "snippet": "Badan jalan bergelombang dan retak karena tanah mencair. Petugas memasang rambu dan membuka jalur alternatif.",
+      "publisher": "Okezone",
+      "pubDate": "2026-12-11T00:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "likuifaksi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P050",
+      "title": "Gunung Merapi Erupsi, Awan Panas Guguran Meluncur 2 Km ke Arah Kali Gendol",
+      "snippet": "BPPTKG mencatat awan panas guguran dengan jarak luncur dua kilometer. Warga di kawasan rawan diminta bersiap dievakuasi.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-12T02:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "DIY"
+    },
+    {
+      "id": "P051",
+      "title": "Merapi Luncurkan Guguran Lava Pijar 14 Kali, Hujan Abu Tipis Turun di Cangkringan",
+      "snippet": "Hujan abu tipis dirasakan warga di sejumlah dusun. Relawan membagikan masker dan memantau perkembangan aktivitas.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T22:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "DIY"
+    },
+    {
+      "id": "P052",
+      "title": "Gunung Semeru Erupsi, Kolom Abu Setinggi 1 Km, Warga Lumajang Dievakuasi",
+      "snippet": "Abu vulkanik jatuh di beberapa desa dan warga dievakuasi ke tempat aman. Status gunung dipertahankan pada level siaga.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-12T03:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P053",
+      "title": "Gunung Ibu di Halmahera Meletus, Hujan Abu Selimuti Desa-Desa Sekitar",
+      "snippet": "Letusan menghasilkan kolom abu tebal yang bergerak ke arah permukiman. Warga mengungsi dan sekolah diliburkan.",
+      "publisher": "Liputan6.com",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P054",
+      "title": "Erupsi Gunung Lewotobi Laki-laki Lontarkan Abu, Penerbangan di Maumere Dibatalkan",
+      "snippet": "Abu vulkanik membahayakan penerbangan sehingga sejumlah jadwal dibatalkan. Warga di lereng dievakuasi.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P055",
+      "title": "Gunung Dukono Erupsi, Ratusan Warga Halmahera Utara Mengalami Gangguan Pernapasan",
+      "snippet": "Hujan abu menyelimuti permukiman dan puskesmas melayani warga dengan keluhan sesak napas. Masker dibagikan oleh relawan.",
+      "publisher": "Republika",
+      "pubDate": "2026-12-10T21:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P056",
+      "title": "Gunung Raung Meletus, Abu Vulkanik Tutup Bandara Banyuwangi",
+      "snippet": "Abu menyebar ke arah bandara dan membuat operasi penerbangan dihentikan sementara. Warga di lereng bersiaga.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T11:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P057",
+      "title": "Angin Puting Beliung Terjang Tiga Dusun di Sleman, Puluhan Atap Rumah Beterbangan",
+      "snippet": "Angin kencang disertai hujan lebat merusak atap rumah dan merobohkan pohon. BPBD Sleman membantu warga memasang terpal.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T23:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "DIY"
+    },
+    {
+      "id": "P058",
+      "title": "Pohon Tumbang Timpa Rumah Warga Saat Hujan Angin di Kota Yogyakarta, Tiga Orang Luka",
+      "snippet": "Pohon besar tumbang ke arah permukiman dan menimpa atap rumah. Korban luka dilarikan ke rumah sakit terdekat.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T20:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "DIY"
+    },
+    {
+      "id": "P059",
+      "title": "Hujan Lebat dan Angin Kencang Tumbangkan Puluhan Pohon di Bantul, Jalan Sempat Tertutup",
+      "snippet": "Petugas memotong batang pohon dan membuka kembali akses jalan. Aliran listrik di beberapa dusun padam sementara.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-11T16:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "DIY"
+    },
+    {
+      "id": "P060",
+      "title": "Puting Beliung Hantam Sragen, 40 Rumah Rusak dan Dua Warga Luka-Luka",
+      "snippet": "Angin berputar menyapu permukiman selama beberapa menit. Pemerintah desa mendata kerusakan dan menyalurkan bantuan material.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T18:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P061",
+      "title": "Hujan Es Disertai Angin Kencang Rusak Atap Sekolah di Bandung Barat",
+      "snippet": "Butiran es jatuh selama sekitar sepuluh menit dan merusak genteng. Kegiatan belajar dihentikan sementara.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T07:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P062",
+      "title": "Angin Kencang Robohkan Baliho dan Tiang Listrik di Surabaya, Listrik Padam di Sejumlah Wilayah",
+      "snippet": "Hujan deras disertai angin merobohkan sejumlah papan reklame dan pohon. Petugas PLN memperbaiki jaringan yang terputus.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T13:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P063",
+      "title": "Siklon Tropis Picu Cuaca Ekstrem di NTT, Ribuan Rumah Rusak dan Warga Mengungsi",
+      "snippet": "Angin kencang dan hujan lebat menerjang sejumlah kabupaten. Posko darurat dibuka dan distribusi logistik dilakukan.",
+      "publisher": "Liputan6.com",
+      "pubDate": "2026-12-10T16:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P064",
+      "title": "Gelombang Tinggi Hantam Pesisir Selatan Gunungkidul, Warung dan Perahu Nelayan Rusak",
+      "snippet": "Ombak setinggi empat meter menerjang bibir pantai dan merusak bangunan semi permanen. SAR Satlinmas meminta pengunjung menjauhi pantai.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T21:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gelombang_ekstrem",
+      "region": "DIY"
+    },
+    {
+      "id": "P065",
+      "title": "Dua Wisatawan Terseret Ombak di Pantai Baron, Tim SAR Cari Korban",
+      "snippet": "Korban terseret gelombang tinggi saat bermain di tepi pantai. Pencarian dilakukan dengan perahu karet dan penyelam.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-12T00:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gelombang_ekstrem",
+      "region": "DIY"
+    },
+    {
+      "id": "P066",
+      "title": "Gelombang 4 Meter Terjang Pantai Pelabuhan Ratu, Perahu Nelayan Karam",
+      "snippet": "Beberapa perahu terbalik dihantam ombak dan nelayan selamat setelah ditolong rekan. Warga diminta tidak melaut.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T16:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gelombang_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P067",
+      "title": "Gelombang Pasang Rendam Permukiman Pesisir Makassar, Ratusan Rumah Tergenang",
+      "snippet": "Air laut naik ke daratan dan menggenangi jalan kampung. Warga mengungsi sementara ke rumah kerabat.",
+      "publisher": "detikNews",
+      "pubDate": "2026-12-11T12:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gelombang_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P068",
+      "title": "Kapal Nelayan Terbalik Dihantam Gelombang Tinggi di Perairan Natuna, Dua Awak Hilang",
+      "snippet": "Tim SAR mencari dua anak buah kapal yang hilang. Tiga awak lain berhasil dievakuasi dalam kondisi lemas.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T08:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gelombang_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P069",
+      "title": "Gelombang Pasang Hantam Pantai Padang, Jalan Pesisir Rusak dan Warga Mengungsi",
+      "snippet": "Ombak menggerus badan jalan dan merusak warung di tepi pantai. Petugas memasang pembatas dan meminta warga bersiaga.",
+      "publisher": "Okezone",
+      "pubDate": "2026-12-11T02:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gelombang_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P070",
+      "title": "Abrasi dan Gelombang Pasang Gerus Pantai di Demak, Belasan Rumah Roboh",
+      "snippet": "Ombak besar memperparah abrasi dan merobohkan rumah di garis pantai. Warga terdampak mengungsi.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-10T19:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gelombang_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P071",
+      "title": "Kemarau Panjang, 15 Desa di Gunungkidul Krisis Air Bersih, BPBD Salurkan Air dengan Tangki",
+      "snippet": "Sumber air warga mengering dan sebagian harus membeli air. BPBD Gunungkidul mengirim air bersih ke dusun terdampak.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T11:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "kekeringan",
+      "region": "DIY"
+    },
+    {
+      "id": "P072",
+      "title": "Sumur Warga Mengering di Kulon Progo, Dropping Air Bersih Dilakukan",
+      "snippet": "Pasokan air sumur menurun drastis sejak musim kemarau. Relawan membantu menyalurkan air ke rumah warga lansia.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T03:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "kekeringan",
+      "region": "DIY"
+    },
+    {
+      "id": "P073",
+      "title": "Waduk Menyusut Drastis Akibat Kemarau, Pasokan Air Irigasi di Kulon Progo Terganggu",
+      "snippet": "Debit waduk turun jauh dari kondisi normal sehingga petani menunda tanam. Pengelola mengatur jadwal pembagian air.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-10T13:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "kekeringan",
+      "region": "DIY"
+    },
+    {
+      "id": "P074",
+      "title": "Kekeringan Landa Tiga Kecamatan di Indramayu, Sawah Puso dan Warga Antre Air",
+      "snippet": "Ribuan hektare sawah gagal panen karena tidak teraliri air. Pemerintah daerah mengirim bantuan air bersih.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T14:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "kekeringan",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P075",
+      "title": "Kemarau Ekstrem Keringkan Waduk, Petani di Grobogan Gagal Panen",
+      "snippet": "Genangan waduk menyusut hingga dasar dan tanaman padi mengering. Petani melaporkan kerugian kepada dinas pertanian.",
+      "publisher": "Republika",
+      "pubDate": "2026-12-11T00:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "kekeringan",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P076",
+      "title": "Kekeringan di NTT: 20 Desa Krisis Air Bersih, Ternak Warga Mati",
+      "snippet": "Warga berjalan jauh mencari sumber air dan pemerintah mengerahkan truk tangki. Dinas peternakan mendata ternak yang mati.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-10T17:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "kekeringan",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P077",
+      "title": "Ribuan Hektare Sawah di Ngawi Mengalami Kekeringan, Petani Terancam Gagal Panen",
+      "snippet": "Saluran irigasi kering dan tanah sawah retak-retak. Petani meminta pompa air dari pemerintah.",
+      "publisher": "detikNews",
+      "pubDate": "2026-12-10T11:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "kekeringan",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P078",
+      "title": "Karhutla Lahap 40 Hektare Lahan Gambut di Ogan Komering Ilir, Kabut Asap Selimuti Palembang",
+      "snippet": "Petugas gabungan memadamkan api dengan water bombing. Jarak pandang menurun dan warga diminta memakai masker.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T23:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "karhutla",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P079",
+      "title": "Kebakaran Hutan dan Lahan di Kalimantan Barat Meluas, Jarak Pandang Menurun",
+      "snippet": "Satelit mendeteksi puluhan titik panas dan api merambat ke lahan warga. Penerbangan sempat tertunda karena asap.",
+      "publisher": "Okezone",
+      "pubDate": "2026-12-11T19:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "karhutla",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P080",
+      "title": "Titik Panas Meningkat di Riau, Karhutla Terjadi di Lima Kabupaten dan Water Bombing Dikerahkan",
+      "snippet": "Helikopter menjatuhkan air ke lokasi kebakaran lahan gambut. Posko siaga dan pemadaman darat diperkuat.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T05:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "karhutla",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P081",
+      "title": "Kebakaran Lahan Kering di Perbukitan Gunungkidul Hanguskan 5 Hektare, Api Dipadamkan Warga",
+      "snippet": "Api diduga menyambar dari pembakaran sampah di ladang dan merambat karena angin. Petugas BPBD membantu pemadaman.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "karhutla",
+      "region": "DIY"
+    },
+    {
+      "id": "P082",
+      "title": "Kebakaran Hutan Pinus di Dlingo, Bantul, Api Meluas ke Lahan Warga",
+      "snippet": "Kobaran api menghanguskan pepohonan dan mendekati kebun warga. Tim gabungan memadamkan api dengan alat sederhana.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T10:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "karhutla",
+      "region": "DIY"
+    },
+    {
+      "id": "P083",
+      "title": "Karhutla di Kawasan Gunung Arjuno Meluas, Pendaki Dievakuasi",
+      "snippet": "Api membakar vegetasi kering di lereng gunung. Petugas menutup jalur pendakian dan melakukan pemadaman.",
+      "publisher": "Liputan6.com",
+      "pubDate": "2026-12-11T01:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "karhutla",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P084",
+      "title": "Kabut Asap Karhutla Selimuti Jambi, Sekolah Diliburkan dan Ratusan Warga Mengalami ISPA",
+      "snippet": "Kualitas udara masuk kategori berbahaya. Dinas kesehatan membuka posko layanan bagi warga yang sesak napas.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-10T15:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "karhutla",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P085",
+      "title": "Longsor di Lebak, Banten, Rusak 33 Rumah dan 3 Sekolah",
+      "snippet": "Tanah bergerak setelah hujan deras dan menimpa permukiman di dua desa. Warga terdampak menunggu penanganan dari pemerintah daerah.",
+      "publisher": "Republika",
+      "pubDate": "2026-12-11T14:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "longsor",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P086",
+      "title": "Puting Beliung Rusak 19 Bangunan di Kulon Progo, Satu Warga Luka Ringan",
+      "snippet": "Pusaran angin menerbangkan atap rumah dan merobohkan pohon di dua kalurahan. BPBD Kulon Progo mendata kerusakan dan membantu pemulihan.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T20:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "DIY"
+    },
+    {
+      "id": "P087",
+      "title": "Gempa M 5,3 di Pacitan Dirasakan hingga Yogyakarta, Tidak Ada Laporan Kerusakan",
+      "snippet": "BMKG mencatat pusat gempa di laut selatan Jawa Timur. Warga di sejumlah wilayah DIY merasakan getaran selama beberapa detik.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-11T19:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "DIY"
+    },
+    {
+      "id": "P088",
+      "title": "Gunung Semeru Erupsi Disertai Awan Panas Guguran Sejauh 3 Kilometer",
+      "snippet": "Pos pengamatan mencatat luncuran awan panas ke arah selatan. Warga diminta menjauhi alur sungai dan radius bahaya yang ditetapkan.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T22:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P089",
+      "title": "BPBD: 311 Rumah Warga Rusak Akibat Banjir Bandang di Bener Meriah, Aceh",
+      "snippet": "Pendataan sementara menunjukkan ratusan rumah rusak dan sejumlah jalan desa tertutup lumpur. Warga terdampak masih bertahan di pengungsian.",
+      "publisher": "Okezone",
+      "pubDate": "2026-12-11T12:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir_bandang",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P090",
+      "title": "Banjir Bandang Rusak Sumber Air di Aceh Tengah, Pasokan Air Bersih Warga Terganggu",
+      "snippet": "Pipa utama putus dan bak penampung tertimbun lumpur. Perusahaan air menyalurkan air bersih dengan truk tangki.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T08:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir_bandang",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P091",
+      "title": "Tiga Jembatan dan Dua Ruas Jalan Hancur Saat Banjir Melanda Aceh Utara",
+      "snippet": "Arus sungai yang deras menghantam badan jembatan hingga ambruk. Akses antardesa terputus dan warga terisolasi.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T06:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P092",
+      "title": "Aceh Tengah Dikepung Banjir dan Longsor, Pemkab Minta Bantuan Pemerintah Pusat",
+      "snippet": "Sejumlah ruas jalan tertimbun longsor dan ratusan rumah terendam. Posko pengungsian didirikan di beberapa kecamatan.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T04:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P093",
+      "title": "Atap Rumah Warga di Depok, Sleman, Terhempas Angin Kencang, Warga Bergotong Royong Pulihkan Jalan",
+      "snippet": "Angin kencang disertai hujan lebat menerbangkan atap dan merobohkan ranting pohon ke badan jalan. Kerugian masih didata.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T21:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "DIY"
+    },
+    {
+      "id": "P094",
+      "title": "Gempa Bumi M 5,3 Terjadi di Kepulauan Sangihe, Sulawesi Utara",
+      "snippet": "Getaran dirasakan warga di sejumlah kecamatan. BMKG menyatakan gempa tidak berpotensi tsunami.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P095",
+      "title": "Gunung Merapi Luncurkan Awan Panas Sejauh 1,5 Kilometer, Warga Diminta Jauhi Alur Sungai",
+      "snippet": "Guguran material terpantau dari pos pengamatan. BPBD Sleman dan Magelang memantau kondisi wilayah di sekitar lereng.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T23:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "DIY"
+    },
+    {
+      "id": "P096",
+      "title": "Kekeringan Meluas di Bantul, BPBD Salurkan Air Bersih ke Ratusan Keluarga",
+      "snippet": "Sumur warga di beberapa kapanewon mengering. Tangki air disalurkan secara bergilir ke padukuhan yang paling kesulitan.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T09:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "kekeringan",
+      "region": "DIY"
+    },
+    {
+      "id": "P097",
+      "title": "BMKG Terbitkan Peringatan Dini Banjir Rob 10–12 Desember, Sembilan Wilayah Pesisir Jawa Tengah Berpotensi Terdampak",
+      "snippet": "Peringatan dini dikeluarkan karena air laut pasang bersamaan dengan fase bulan baru. Warga pesisir diminta bersiap menghadapi genangan.",
+      "publisher": "detikNews",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "N001",
+      "title": "Bus Pariwisata Terguling di Tol Cipali, Lima Penumpang Meninggal Dunia",
+      "snippet": "Kendaraan diduga melaju terlalu cepat di tikungan. Korban luka dilarikan ke rumah sakit dan polisi menyelidiki penyebab kecelakaan.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T23:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N002",
+      "title": "Kecelakaan Beruntun di Jalan Raya Solo-Yogyakarta, Tiga Tewas dan Belasan Luka",
+      "snippet": "Truk menabrak sejumlah kendaraan di depannya di jalur padat. Polisi mengamankan sopir dan mengatur lalu lintas.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T20:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N003",
+      "title": "Kapal Penumpang Tenggelam Usai Menabrak Dermaga di Perairan Kalimantan Timur, 12 Korban Dievakuasi",
+      "snippet": "Kapal kelebihan muatan menabrak tiang dermaga saat bersandar. Seluruh penumpang berhasil dievakuasi petugas pelabuhan.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N004",
+      "title": "Pesawat Latih Jatuh di Perkebunan Sawit Riau, Dua Awak Tewas",
+      "snippet": "Pesawat kehilangan tenaga mesin sesaat setelah lepas landas. Komite keselamatan penerbangan mengirim tim penyelidik.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-11T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N005",
+      "title": "Kebakaran Pasar Tradisional di Klaten Hanguskan 60 Kios, Pedagang Rugi Ratusan Juta",
+      "snippet": "Api diduga berasal dari korsleting listrik di salah satu kios. Petugas pemadam mengerahkan sepuluh unit mobil.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T18:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N006",
+      "title": "Rumah Terbakar Akibat Korsleting Listrik di Bantul, Satu Keluarga Mengungsi ke Rumah Kerabat",
+      "snippet": "Api membesar saat penghuni sedang tidur dan melahap seluruh ruang tengah. Pemadam menjinakkan api dalam satu jam.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T21:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N007",
+      "title": "Gedung Perkantoran di Jakarta Selatan Terbakar, 150 Karyawan Dievakuasi",
+      "snippet": "Asap tebal memenuhi lantai atas gedung. Petugas pemadam kebakaran memadamkan api dan menyisir ruangan.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T13:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N008",
+      "title": "Keracunan Massal Usai Santap Nasi Kotak Hajatan, 30 Warga Dilarikan ke Puskesmas",
+      "snippet": "Para korban mengalami mual dan muntah beberapa jam setelah makan. Dinas kesehatan mengambil sampel makanan.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T07:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N009",
+      "title": "Polisi Tangkap Pelaku Pembunuhan Sopir Taksi di Sleman, Motif Perampokan",
+      "snippet": "Pelaku ditangkap di tempat persembunyiannya setelah penyelidikan selama sepekan. Barang bukti diamankan penyidik.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T16:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N010",
+      "title": "Tawuran Pelajar di Yogyakarta Tewaskan Satu Siswa, Delapan Pelaku Diamankan",
+      "snippet": "Bentrokan dua kelompok pelajar terjadi di jalan raya malam hari. Polisi menyita senjata tajam dari lokasi.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T04:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N011",
+      "title": "Perampok Bersenjata Sekap Pemilik Toko Emas di Bekasi, Kerugian Ratusan Juta",
+      "snippet": "Dua pelaku menodongkan senjata dan membawa perhiasan. Polisi memburu pelaku yang melarikan diri.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-10T23:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N012",
+      "title": "Kerusuhan Pecah Seusai Pertandingan Sepak Bola, Puluhan Kendaraan Dibakar Massa",
+      "snippet": "Suporter yang kecewa merusak fasilitas stadion dan membakar kendaraan di sekitarnya. Aparat membubarkan massa.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T11:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N013",
+      "title": "Kasus Demam Berdarah Meningkat di Surabaya, Dinas Kesehatan Gencarkan Fogging",
+      "snippet": "Ratusan warga dirawat selama sebulan terakhir. Petugas menyemprot permukiman dan mengimbau pemberantasan sarang nyamuk.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-10T18:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N014",
+      "title": "Ledakan Tabung Gas di Rumah Makan Tangerang Lukai Tujuh Orang",
+      "snippet": "Ledakan terjadi saat jam makan siang dan merusak dapur restoran. Korban luka dirawat di rumah sakit terdekat.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-11T02:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N015",
+      "title": "Truk Tangki Terbalik di Jalur Pantura Tumpahkan BBM, Lalu Lintas Dialihkan",
+      "snippet": "Sopir kehilangan kendali di tikungan basah. Petugas membersihkan tumpahan dan mengatur arus kendaraan.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-10T13:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N016",
+      "title": "Dua Pemuda Tenggelam Saat Berenang di Waduk Selama Libur Sekolah, Jasad Ditemukan Tim SAR",
+      "snippet": "Keduanya tidak bisa berenang dan terseret ke bagian dalam waduk. Pencarian berlangsung semalaman.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-10T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N017",
+      "title": "Banjir Promo Akhir Tahun di Malioboro, Pusat Belanja Dipadati Pengunjung",
+      "snippet": "Toko-toko menawarkan diskon besar hingga 70 persen. Pengunjung memadati area perbelanjaan sejak pagi.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T22:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N018",
+      "title": "Tsunami PHK Melanda Industri Tekstil, Ribuan Pekerja Kehilangan Pekerjaan",
+      "snippet": "Serikat pekerja menyebut gelombang pemutusan hubungan kerja menerjang pabrik di Jawa Barat. Pemerintah diminta turun tangan.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N019",
+      "title": "Gempa Politik Jelang Pilkada: Dua Partai Tinggalkan Koalisi",
+      "snippet": "Pengamat menilai perubahan dukungan mengguncang peta kekuatan calon. Koalisi baru dibentuk beberapa hari menjelang pendaftaran.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N020",
+      "title": "Longsor Suara di Pemilu Legislatif Guncang Peta Kekuatan Partai di Jawa Tengah",
+      "snippet": "Analis menyebut perolehan suara beberapa partai turun tajam dibandingkan pemilu sebelumnya.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T01:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N021",
+      "title": "Banjir Gol di Stadion Maguwoharjo, Tim Tuan Rumah Hajar Tamunya 6-0",
+      "snippet": "Pesta gol tercipta sejak babak pertama dan suporter bersorak sepanjang pertandingan.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T19:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N022",
+      "title": "Badai Cedera Hantam Skuad Garuda Jelang Laga Penentuan",
+      "snippet": "Pelatih kehilangan empat pemain inti akibat cedera dan harus merombak susunan pemain.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T13:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N023",
+      "title": "Banjir Pujian untuk Penampilan Timnas U-23 Usai Kalahkan Tuan Rumah",
+      "snippet": "Warganet membanjiri kolom komentar dengan pujian atas permainan tim di lapangan.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N024",
+      "title": "Tsunami Informasi di Era Digital, Mahasiswa Diajak Melek Literasi",
+      "snippet": "Dosen komunikasi mengingatkan pentingnya memilah sumber berita di tengah derasnya arus konten media sosial.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-10T21:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N025",
+      "title": "Kenaikan Harga Cabai Bak Gempa bagi Pedagang Warteg di Yogyakarta",
+      "snippet": "Pemilik warung menyiasati lonjakan harga dengan mengurangi porsi sambal dan menaikkan harga menu.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N026",
+      "title": "Banjir Orderan Jelang Natal, Pengrajin Batik Kebanjiran Pesanan",
+      "snippet": "Pengrajin menambah tenaga kerja untuk mengejar target pengiriman menjelang akhir tahun.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-10T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N027",
+      "title": "Erupsi Amarah Warganet atas Kebijakan Tarif Parkir Baru Menggema di Media Sosial",
+      "snippet": "Ribuan komentar bernada kritik memenuhi unggahan resmi pemerintah kota.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T10:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N028",
+      "title": "Longsor Kepercayaan Publik terhadap Bank Digital Usai Kebocoran Data",
+      "snippet": "Pengamat keuangan menilai nasabah mulai memindahkan dananya ke bank konvensional.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-10T11:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N029",
+      "title": "Kekeringan Ide di Industri Film Nasional, Sineas Muda Diajak Berkarya",
+      "snippet": "Komunitas film menggelar diskusi untuk mencari gagasan segar bagi produksi layar lebar.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-10T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N030",
+      "title": "Gunung Utang Pemerintah Daerah Kian Menumpuk, DPRD Minta Evaluasi",
+      "snippet": "Dewan menyoroti pinjaman daerah yang terus meningkat dan meminta pengelolaan keuangan diperketat.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-09T23:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N031",
+      "title": "Badai Kritik Terjang Kementerian Setelah Aturan Baru Diumumkan",
+      "snippet": "Sejumlah asosiasi menilai aturan tersebut memberatkan pelaku usaha dan meminta peninjauan ulang.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T07:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N032",
+      "title": "Banjir Dukungan untuk Penggalangan Dana Pengobatan Anak, Terkumpul Puluhan Juta dalam Sehari",
+      "snippet": "Donatur dari berbagai kota menyumbang lewat platform urun dana.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-10T23:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N033",
+      "title": "BPBD Sleman Gelar Simulasi Evakuasi Erupsi Merapi di Tiga Desa, Ratusan Warga Dilibatkan",
+      "snippet": "Latihan evakuasi dilakukan berjenjang mulai dari sirene peringatan hingga pengungsian ke barak.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T19:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N034",
+      "title": "Gladi Bersih Peringatan Dini Tsunami di Pantai Glagah Libatkan Sekolah dan Relawan",
+      "snippet": "Peserta berlatih menuju titik kumpul setelah sirene uji dibunyikan.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T11:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N035",
+      "title": "Apel Siaga Bencana Hidrometeorologi Digelar di Alun-Alun, Seluruh Unsur Disiagakan",
+      "snippet": "Pemerintah daerah mengecek kesiapan personel dan peralatan menjelang musim hujan.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T03:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N036",
+      "title": "Sosialisasi Mitigasi Gempa Bumi untuk Pelajar SMA di Bantul",
+      "snippet": "Narasumber menjelaskan langkah menyelamatkan diri saat terjadi gempa kepada ratusan siswa.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-10T19:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N037",
+      "title": "Pelatihan Relawan Tanggap Bencana Diikuti 200 Peserta dari Lima Kabupaten",
+      "snippet": "Peserta belajar teknik pertolongan pertama dan pengelolaan dapur umum.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N038",
+      "title": "HUT ke-20 BPBD Diwarnai Donor Darah dan Jalan Sehat",
+      "snippet": "Rangkaian acara dihadiri pejabat daerah dan komunitas relawan.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-10T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N039",
+      "title": "Jambore Tangguh Bencana Nasional Dibuka, Ribuan Pramuka Berkemah di Lereng Merapi",
+      "snippet": "Peserta mengikuti lomba ketangkasan dan kegiatan edukasi kebencanaan selama tiga hari.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T14:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N040",
+      "title": "Lomba Desa Tangguh Bencana Tingkat Provinsi Dimulai, 30 Desa Berebut Juara",
+      "snippet": "Tim penilai memeriksa dokumen rencana kontingensi dan kesiapan kelompok relawan desa.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-10T07:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N041",
+      "title": "Seminar Nasional Kebencanaan Bahas Strategi Pengurangan Risiko Banjir",
+      "snippet": "Akademisi dan praktisi memaparkan hasil penelitian dan praktik baik penanganan banjir perkotaan.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T08:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N042",
+      "title": "BMKG: Potensi Hujan Lebat di Sebagian Wilayah DIY Sepekan ke Depan, Warga Diimbau Waspada",
+      "snippet": "Prakiraan cuaca menunjukkan hujan dengan intensitas sedang hingga lebat dapat terjadi pada sore hingga malam.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-12T00:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N043",
+      "title": "Musim Hujan Tiba, Warga Lereng Perbukitan Diimbau Siaga Longsor",
+      "snippet": "Petugas mengingatkan warga untuk memeriksa retakan tanah dan menyiapkan tas siaga.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T00:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N044",
+      "title": "Workshop Penyusunan Dokumen Kontingensi Erupsi Dihadiri Perwakilan Kelurahan",
+      "snippet": "Peserta menyusun alur peringatan dan jalur evakuasi bersama fasilitator dari perguruan tinggi.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-10T13:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N045",
+      "title": "Latihan Gabungan SAR Pantai Selatan Diikuti TNI, Polri, dan Relawan",
+      "snippet": "Skenario latihan meliputi pencarian korban terseret ombak dan penyelamatan di laut.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-10T20:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N046",
+      "title": "Webinar Pengurangan Risiko Bencana Hadirkan Pakar dari Tiga Perguruan Tinggi",
+      "snippet": "Peserta daring mengikuti paparan tentang pemetaan risiko dan komunikasi peringatan dini.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-10T01:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N047",
+      "title": "FGD Rencana Aksi Daerah Pengurangan Risiko Bencana Digelar di Kantor Bupati",
+      "snippet": "Diskusi melibatkan perangkat daerah, dunia usaha, dan organisasi masyarakat sipil.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N048",
+      "title": "Kerja Bakti Bersih Sungai Jelang Musim Hujan Libatkan Ratusan Warga Kampung",
+      "snippet": "Warga mengangkat sampah dan melebarkan saluran agar aliran air lancar.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T21:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N049",
+      "title": "Pemkab Gunungkidul Siapkan Rp2 Miliar Dana BTT untuk Penanganan Bencana Tahun Depan",
+      "snippet": "Dana belanja tidak terduga dialokasikan untuk antisipasi kebutuhan mendesak dan belum digunakan.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T19:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N050",
+      "title": "DPRD Bahas Anggaran Mitigasi Bencana dalam Rapat Paripurna APBD",
+      "snippet": "Fraksi-fraksi menyampaikan pandangan tentang besaran alokasi dan prioritas program.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T12:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N051",
+      "title": "Bupati Tetapkan Status Siaga Darurat Kekeringan Sepanjang Musim Kemarau, Belum Ada Laporan Kejadian",
+      "snippet": "Penetapan status memungkinkan penggunaan dana darurat bila terjadi krisis air bersih.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T06:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N052",
+      "title": "Perda Penanggulangan Bencana Daerah Masuk Tahap Pembahasan Akhir",
+      "snippet": "Panitia khusus menyelesaikan pasal-pasal tentang kelembagaan dan pendanaan.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-10T22:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N053",
+      "title": "Kementerian Alokasikan Rp500 Miliar untuk Rehabilitasi Pascabencana Tahun Depan",
+      "snippet": "Dana disalurkan bertahap kepada pemerintah daerah berdasarkan usulan yang telah diverifikasi.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N054",
+      "title": "Rapat Koordinasi Lintas Sektor Bahas Rencana Aksi Penanggulangan Banjir",
+      "snippet": "Peserta menyepakati pembagian tugas antarinstansi dan jadwal normalisasi sungai.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T02:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N055",
+      "title": "BPBD DIY Ajukan Tambahan Anggaran Pengadaan Peralatan Evakuasi",
+      "snippet": "Usulan mencakup perahu karet, tenda pengungsian, dan perlengkapan komunikasi.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-10T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N056",
+      "title": "Lelang Pengadaan Perahu Karet BPBD Dibuka, Nilai Pagu Rp1,4 Miliar",
+      "snippet": "Panitia pengadaan membuka pendaftaran penyedia hingga akhir bulan.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-10T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N057",
+      "title": "Kunjungan Kerja Komisi Bahas Kesiapan Dana Cadangan Bencana di Daerah",
+      "snippet": "Anggota dewan meminta pemerintah daerah memastikan dana cadangan mudah dicairkan.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N058",
+      "title": "Pemda Susun Kajian Risiko Bencana sebagai Dasar Rencana Pembangunan Jangka Menengah",
+      "snippet": "Kajian memuat peta ancaman, kerentanan, dan kapasitas daerah.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-10T03:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N059",
+      "title": "BNPB Teken Nota Kesepahaman dengan Perguruan Tinggi soal Riset Kebencanaan",
+      "snippet": "Kerja sama mencakup pertukaran data, penelitian bersama, dan pelatihan.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T10:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N060",
+      "title": "Audit Realisasi Dana Penanggulangan Bencana Tahun Berjalan Dimulai Inspektorat",
+      "snippet": "Pemeriksa menelaah dokumen pengadaan dan pertanggungjawaban penyaluran bantuan.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-09T19:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N061",
+      "title": "Pemerintah Siapkan Skema Asuransi Barang Milik Negara untuk Risiko Bencana",
+      "snippet": "Skema ini dirancang agar kerusakan aset pemerintah dapat diganti lebih cepat.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-10T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N062",
+      "title": "Pergub Baru Atur Tata Cara Penetapan Status Keadaan Darurat Bencana",
+      "snippet": "Aturan memuat kriteria, kewenangan, dan prosedur penetapan serta pencabutan status.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T00:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N063",
+      "title": "Sertijab Kepala Pelaksana BPBD Kabupaten Digelar, Fokus Pembenahan Logistik",
+      "snippet": "Pejabat baru menyatakan akan memprioritaskan pendataan gudang dan peralatan.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T08:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N064",
+      "title": "Peresmian Jembatan Pengganti Tahap Rehabilitasi Rampung, Warga Apresiasi",
+      "snippet": "Jembatan menggantikan konstruksi lama dan memperlancar akses antardesa.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-10T07:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N065",
+      "title": "Mengenang 20 Tahun Gempa Yogyakarta: Pelajaran bagi Generasi Muda",
+      "snippet": "Para penyintas berbagi kisah dan menekankan pentingnya bangunan tahan gempa.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T23:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N066",
+      "title": "Setahun Pascabanjir Bandang, Warga Penyintas Masih Tinggal di Hunian Sementara",
+      "snippet": "Pembangunan hunian tetap belum selesai dan warga berharap percepatan.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N067",
+      "title": "Kilas Balik Erupsi Merapi 2010: Kisah Para Relawan",
+      "snippet": "Para relawan mengenang pengalaman membantu pengungsi di barak.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T01:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N068",
+      "title": "Napak Tilas Tsunami Aceh: Dua Dekade Setelah Gelombang Besar",
+      "snippet": "Warga berziarah ke kuburan massal dan monumen peringatan.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N069",
+      "title": "Peringatan 18 Tahun Gempa Bantul Digelar di Lokasi Terdampak",
+      "snippet": "Acara doa bersama dihadiri keluarga korban dan pemerintah daerah.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-10T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N070",
+      "title": "Dua Tahun Lalu Longsor Menimbun Desa Ini, Kini Warganya Bangkit",
+      "snippet": "Penyintas membuka usaha kecil di lokasi relokasi dengan bantuan pemerintah.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-10T13:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N071",
+      "title": "Arsip Berita: Banjir Besar Jakarta dalam Lintasan Sejarah",
+      "snippet": "Rangkuman peristiwa banjir besar sejak awal abad lalu.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-09T22:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N072",
+      "title": "Sejarah Bencana di Nusantara: dari Krakatau hingga Gempa Modern",
+      "snippet": "Ulasan sejarah letusan, gempa, dan tsunami yang membentuk budaya kebencanaan.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-09T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N073",
+      "title": "Banjir Rendam 800 Rumah di Kabupaten Pati, Warga Mengungsi",
+      "snippet": "Air merendam permukiman di tiga kecamatan dan warga bertahan di posko pengungsian.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-01T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N074",
+      "title": "Gempa M5,5 Guncang Sukabumi, Sejumlah Rumah Warga Rusak",
+      "snippet": "Gempa dirasakan kuat dan beberapa bangunan mengalami retak.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-03T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N075",
+      "title": "Tanah Longsor Timbun Rumah di Kabupaten Bogor, Satu Warga Meninggal",
+      "snippet": "Tim SAR mengevakuasi korban dari reruntuhan tanah dan material.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-11-27T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N076",
+      "title": "Gunung Semeru Erupsi, Abu Vulkanik Turun di Beberapa Desa",
+      "snippet": "Hujan abu terasa di permukiman dan warga mengenakan masker.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-06T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N077",
+      "title": "Puting Beliung Rusak 30 Rumah di Karanganyar",
+      "snippet": "Atap rumah beterbangan dan warga mendata kerusakan.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-07T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N078",
+      "title": "Gelombang Tinggi Hantam Pantai Parangtritis, Warung di Tepi Pantai Rusak",
+      "snippet": "Pengunjung diminta menjauh dari garis pantai dan petugas berjaga.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-07T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N079",
+      "title": "Karhutla Hanguskan 15 Hektare Lahan di Jambi, Kabut Asap Tipis Terasa",
+      "snippet": "Petugas berhasil memadamkan api setelah dua hari.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-11-22T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N080",
+      "title": "Banjir Genangi Jalan Utama Kota Pontianak, Lalu Lintas Macet",
+      "snippet": "Genangan setinggi mata kaki membuat kendaraan merayap.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-04T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N081",
+      "title": "Opini: Mengapa Kesiapsiagaan Bencana Kita Masih Setengah Hati?",
+      "snippet": "Penulis menyoroti lemahnya latihan rutin dan komunikasi risiko di tingkat desa.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T20:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N082",
+      "title": "Tajuk Rencana: Banjir Tahunan dan Kegagalan Tata Ruang Kita",
+      "snippet": "Redaksi menilai penataan ruang yang longgar memperparah dampak hujan deras.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T12:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N083",
+      "title": "Kolom: Belajar dari Gempa, Membangun Rumah Tahan Guncangan",
+      "snippet": "Penulis mengajak pembaca memahami prinsip konstruksi sederhana untuk rumah tinggal.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T04:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N084",
+      "title": "Editorial: Saatnya Membenahi Sistem Peringatan Dini Nasional",
+      "snippet": "Redaksi mendorong integrasi sirene, pesan singkat, dan kanal media sosial.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-10T20:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N085",
+      "title": "Cat Tembok Anti Bocor Tahan Banjir, Diskon Besar Akhir Tahun!",
+      "snippet": "Dapatkan potongan harga khusus pembelian paket pengecatan rumah.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N086",
+      "title": "Promo Asuransi Rumah Tahan Banjir dan Gempa, Premi Mulai Rp50 Ribu per Bulan",
+      "snippet": "Daftar sekarang dan nikmati perlindungan menyeluruh untuk hunian Anda.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N087",
+      "title": "Rumah Prefabrikasi Tahan Gempa Kini Hadir dengan Cicilan Ringan",
+      "snippet": "Pengembang menawarkan konsep rumah modular yang cepat dibangun dengan harga terjangkau.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T01:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N088",
+      "title": "Jual Tas Anti Air Cocok untuk Musim Hujan, Gratis Ongkir",
+      "snippet": "Tersedia berbagai warna dan ukuran dengan jaminan uang kembali.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-10T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N089",
+      "title": "Advertorial: Solusi Penahan Longsor untuk Lahan Perumahan Anda",
+      "snippet": "Produk geotekstil kami terbukti mengurangi risiko pergerakan tanah di lahan miring.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-10T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N090",
+      "title": "Surat Pembaca: Drainase Mampet Jadi Pangkal Genangan di Lingkungan Kami",
+      "snippet": "Penulis meminta pemerintah kelurahan membersihkan saluran sebelum musim hujan.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-10T01:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N091",
+      "title": "Analisis: Perubahan Iklim dan Ancaman Kekeringan Ekstrem di Asia Tenggara",
+      "snippet": "Peneliti memaparkan skenario curah hujan dan dampaknya terhadap ketahanan pangan kawasan.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-09T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N092",
+      "title": "Resensi Buku: Menyintas Gempa, Memoar dari Lereng Gunung",
+      "snippet": "Buku ini merekam pengalaman penulis menghadapi bencana dan membangun kembali hidup.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-09T11:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N093",
+      "title": "Esai: Gunung Berapi dan Kearifan Lokal Masyarakat Lereng Merapi",
+      "snippet": "Penulis menguraikan tradisi dan pengetahuan lokal yang menjaga keselamatan warga.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N094",
+      "title": "Wawancara Khusus: Pakar Geologi Bicara Sesar Aktif di Pulau Jawa",
+      "snippet": "Narasumber menjelaskan peta sesar dan pentingnya penelitian lanjutan.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T07:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N095",
+      "title": "Webinar Berbayar: Kuasai Mitigasi Banjir dalam 3 Hari, Daftar Sekarang",
+      "snippet": "Dapatkan sertifikat dan bonus modul bagi 50 pendaftar pertama.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-10T23:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N096",
+      "title": "Review Genset Senyap untuk Keperluan Siaga di Rumah",
+      "snippet": "Kami menguji beberapa model genset dengan tingkat kebisingan rendah.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-10T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N097",
+      "title": "Banjir Bandang Terjang Nepal, Ratusan Warga Dilaporkan Meninggal",
+      "snippet": "Pemerintah setempat mengerahkan pasukan untuk menyelamatkan warga yang terjebak.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T21:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N098",
+      "title": "Gempa M7,4 Guncang Jepang, Peringatan Tsunami Dikeluarkan untuk Pantai Timur",
+      "snippet": "Badan meteorologi setempat meminta warga pesisir mengungsi ke dataran tinggi.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-12T01:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N099",
+      "title": "Topan Super Hantam Filipina, Jutaan Warga Dievakuasi",
+      "snippet": "Angin kencang merobohkan rumah dan memutus aliran listrik di sejumlah provinsi.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T14:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N100",
+      "title": "Gempa Dahsyat Guncang Turki Selatan, Ribuan Bangunan Runtuh",
+      "snippet": "Tim penyelamat mencari korban di antara reruntuhan gedung bertingkat.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N101",
+      "title": "Banjir Besar Rendam Bangkok, Ribuan Rumah Tergenang",
+      "snippet": "Pemerintah kota mengoperasikan pompa dan membuka pusat penampungan.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T03:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N102",
+      "title": "Letusan Gunung Berapi di Islandia Paksa Evakuasi Kota Nelayan",
+      "snippet": "Lava mengalir mendekati permukiman dan penduduk dievakuasi.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-11T18:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N103",
+      "title": "Kebakaran Hutan Besar Landa California, Puluhan Ribu Warga Mengungsi",
+      "snippet": "Api merambat cepat karena angin kencang dan cuaca kering.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-10T21:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N104",
+      "title": "Longsor Timbun Desa di Papua Nugini, Ratusan Orang Diperkirakan Tewas",
+      "snippet": "Tim penyelamat kesulitan menjangkau lokasi karena jalan tertutup material.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T11:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N105",
+      "title": "Banjir Bandang di Kerala, India, Tewaskan Puluhan Orang",
+      "snippet": "Hujan monsun lebat memicu longsor dan banjir di sejumlah distrik.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-10T13:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N106",
+      "title": "Gempa Bumi Guncang Taiwan, Gedung-Gedung Bergoyang di Taipei",
+      "snippet": "Otoritas setempat memeriksa kerusakan bangunan dan jaringan transportasi.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T23:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N107",
+      "title": "Topan Hantam Pesisir Bangladesh, Ratusan Ribu Warga Dievakuasi",
+      "snippet": "Pemerintah menyiapkan pusat penampungan di wilayah rawan.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T00:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N108",
+      "title": "Banjir Landa Malaysia Utara, Kelantan dan Terengganu Terendam",
+      "snippet": "Puluhan ribu warga mengungsi ke pusat penampungan yang dibuka pemerintah negara bagian.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T06:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N109",
+      "title": "Kekeringan Terparah Satu Abad Landa Afrika Selatan, Jutaan Warga Kekurangan Air",
+      "snippet": "Pemerintah menetapkan status bencana nasional di sejumlah provinsi.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-10T06:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N110",
+      "title": "Gempa Kuat di Chile Picu Peringatan Tsunami Pasifik",
+      "snippet": "Otoritas setempat memerintahkan warga pesisir menjauhi pantai.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T20:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N111",
+      "title": "Badai Salju Lumpuhkan Kota-Kota di Kanada, Ribuan Penerbangan Dibatalkan",
+      "snippet": "Jalan raya tertutup salju dan listrik padam di sejumlah wilayah.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-10T18:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N112",
+      "title": "Gunung Etna Meletus, Bandara Catania di Sisilia Ditutup",
+      "snippet": "Abu vulkanik menyebar dan penerbangan dialihkan ke bandara lain.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-11T16:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N113",
+      "title": "[HOAKS] Gempa Besar Akan Guncang Pulau Jawa Pekan Depan",
+      "snippet": "Pesan berantai itu tidak memiliki dasar ilmiah dan tidak bersumber dari lembaga resmi.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T22:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N114",
+      "title": "Cek Fakta: Video Tsunami Setinggi Gedung di Pantai Selatan Bukan Kejadian Terbaru",
+      "snippet": "Video tersebut berasal dari peristiwa di negara lain beberapa tahun lalu.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T14:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N115",
+      "title": "BMKG Pastikan Kabar Gempa Megathrust Esok Hari Tidak Benar",
+      "snippet": "BMKG menegaskan gempa tidak dapat diprediksi secara pasti waktu dan lokasinya.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N116",
+      "title": "Klarifikasi: Foto Banjir Besar yang Beredar di Media Sosial Ternyata dari Tahun Lalu",
+      "snippet": "Pengecekan gambar menunjukkan foto itu diunggah pertama kali setahun sebelumnya.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-11T08:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N117",
+      "title": "Pesan Berantai Soal Merapi Akan Meletus Malam Ini Dipastikan Hoaks",
+      "snippet": "Pengelola pemantauan gunung menyatakan status aktivitas tidak berubah.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-12T00:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N118",
+      "title": "Disinformasi Banjir Bandang di Bandung Beredar di WhatsApp, Pemkot Membantah",
+      "snippet": "Pemerintah kota menyebut tidak ada banjir bandang dan meminta warga tidak menyebarkan pesan itu.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T11:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N119",
+      "title": "[SALAH] Video Longsor di Medsos Disebut Terjadi di Yogyakarta, Faktanya di Negara Lain",
+      "snippet": "Pencocokan lokasi menunjukkan rekaman diambil di luar negeri.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T03:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N120",
+      "title": "Hoaks Peringatan Tsunami Beredar, BPBD Minta Warga Tidak Panik dan Cek Sumber Resmi",
+      "snippet": "Tidak ada peringatan tsunami yang dikeluarkan oleh BMKG pada hari tersebut.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T20:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N121",
+      "title": "Cek Fakta: Klaim Gunung Semeru Meletus Dahsyat Hari Ini Tidak Terbukti",
+      "snippet": "Pantauan resmi menunjukkan aktivitas gunung dalam batas normal.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-10T20:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N122",
+      "title": "Beredar Kabar Gempa Susulan Lebih Besar, BMKG: Tidak Ada Dasar Ilmiah",
+      "snippet": "BMKG meminta masyarakat mengikuti informasi dari kanal resmi.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N123",
+      "title": "Waspada Hoaks Penggalangan Dana Korban Banjir Mengatasnamakan Lembaga Kemanusiaan",
+      "snippet": "Lembaga terkait menegaskan tidak pernah membuka rekening donasi tersebut.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-10T13:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N124",
+      "title": "Hoaks! Video Karhutla Dahsyat Disebut di Riau, Ternyata Kebakaran di Luar Negeri",
+      "snippet": "Penelusuran menunjukkan rekaman berasal dari kejadian di benua lain.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T02:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N125",
+      "title": "Kabar Banjir Rob Rendam Tol Semarang Dibantah Pengelola, Foto Hasil Editan",
+      "snippet": "Pengelola jalan tol memastikan lalu lintas normal dan foto yang beredar telah dimanipulasi.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T10:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N126",
+      "title": "[HOAX] Prediksi Tanggal Gempa Dahsyat dari Paranormal Tidak Benar",
+      "snippet": "Ahli kebumian menegaskan tidak ada metode yang dapat memprediksi tanggal gempa.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-10T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N127",
+      "title": "Klarifikasi BPBD: Isu Sirene Tsunami Berbunyi Tengah Malam Bukan Peringatan Sesungguhnya",
+      "snippet": "Sirene dinyalakan untuk uji fungsi rutin dan bukan tanda bahaya.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T18:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N128",
+      "title": "Informasi Bendungan Jebol dan Banjir Bandang Menuju Kota Adalah Palsu",
+      "snippet": "Pengelola bendungan memastikan kondisi struktur aman dan debit air normal.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N129",
+      "title": "Truk Pengangkut Pasir Terguling di Jalur Rawan Longsor Gunungkidul, Sopir Meninggal",
+      "snippet": "Kendaraan kehilangan kendali di tikungan menurun dan masuk jurang kecil. Polisi menyelidiki dugaan rem blong.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T22:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N130",
+      "title": "Rumah Makan di Tepi Sungai Code Terbakar, BPBD dan Pemadam Evakuasi Warga Sekitar",
+      "snippet": "Api berasal dari dapur dan merambat ke bangunan di sebelahnya. Puluhan warga mengungsi sementara sampai api padam.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-11T19:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N131",
+      "title": "Ledakan Tabung Gas Hancurkan Rumah di Sleman, Warga Sekitar Mengungsi Sementara",
+      "snippet": "Ledakan merusak dinding dan atap rumah serta memecahkan kaca bangunan di dekatnya. Polisi memeriksa penyebab kebocoran gas.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N132",
+      "title": "Pabrik Kimia di Cilegon Meledak, Ratusan Warga Dievakuasi dari Permukiman Sekitar",
+      "snippet": "Asap pekat membubung dan petugas membatasi akses jalan di sekitar lokasi. Penyebab ledakan masih diselidiki.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N133",
+      "title": "Gudang Petasan di Tangerang Terbakar, Belasan Rumah Rusak dan Warga Mengungsi",
+      "snippet": "Ledakan beruntun terdengar hingga radius jauh dan api menjalar ke bangunan di sekitarnya. Polisi menyelidiki izin gudang.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T11:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N134",
+      "title": "Dua Penggali Sumur di Gunungkidul Meninggal Terjebak Gas Beracun",
+      "snippet": "Para korban pingsan setelah turun ke dasar sumur yang baru digali. Warga dan petugas mengevakuasi jenazah dengan tali.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T07:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N135",
+      "title": "Banjir Pesanan Landa UMKM Batik Jelang Natal, Pengrajin Kewalahan Penuhi Permintaan",
+      "snippet": "Pesanan melonjak dua kali lipat dibanding bulan lalu dan pengrajin menambah tenaga kerja musiman.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T20:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N136",
+      "title": "Gempa Politik Guncang Partai Besar, Dua Kader Mundur dari Kepengurusan",
+      "snippet": "Pengamat menilai perpecahan internal bisa memengaruhi peta dukungan menjelang pemilihan.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-12-11T16:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N137",
+      "title": "Tsunami Konten Receh Terjang Media Sosial, Warganet Mengeluh Linimasa Penuh Iklan",
+      "snippet": "Platform dinilai terlalu banyak menampilkan video berdurasi pendek yang tidak relevan.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T12:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N138",
+      "title": "Badai PHK Terjang Industri Garmen, Ribuan Buruh Terdampak dan Kehilangan Penghasilan",
+      "snippet": "Asosiasi pengusaha meminta pemerintah menurunkan biaya produksi agar pabrik tetap berjalan.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T08:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N139",
+      "title": "Erupsi Kemarahan Penonton Setelah Wasit Batalkan Gol, Stadion Memanas",
+      "snippet": "Suporter melempar botol ke lapangan dan pertandingan dihentikan beberapa menit.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-12-11T18:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N140",
+      "title": "Pengusaha Mengaku Dibanjiri Surat Cinta Pajak, Kantor Pajak Beri Penjelasan",
+      "snippet": "Pelaku usaha menerima surat permintaan klarifikasi dan meminta kejelasan dasar pemeriksaan.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-11T14:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "metafora"
+    },
+    {
+      "id": "N141",
+      "title": "Simulasi Gempa Bumi di SD Negeri Bantul, Siswa Berlarian ke Titik Kumpul",
+      "snippet": "Latihan evakuasi diikuti ratusan siswa dan guru dengan pendampingan BPBD. Kegiatan bertujuan membangun budaya sadar bencana.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T19:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N142",
+      "title": "Kampung Siaga Bencana Dikukuhkan, Warga Dilatih Evakuasi Banjir dan Longsor",
+      "snippet": "Pengukuhan dihadiri camat dan perwakilan BPBD. Warga mengikuti pelatihan pertolongan pertama dan jalur evakuasi.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N143",
+      "title": "BPBD Gelar Apel Siaga Hadapi Musim Hujan, Puluhan Relawan dan Peralatan Dikerahkan",
+      "snippet": "Apel dipimpin kepala pelaksana dan dilanjutkan pengecekan perahu karet, tenda, dan genset.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T13:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N144",
+      "title": "Wakil Bupati Lepas Penyaluran Bantuan Sembako untuk Warga Terdampak Banjir",
+      "snippet": "Bantuan berupa beras, mi instan, dan selimut diserahkan kepada perwakilan desa di halaman kantor kecamatan.",
+      "publisher": "Tribun Jogja",
+      "pubDate": "2026-12-11T10:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N145",
+      "title": "Dies Natalis Kampus ke-60 Digelar, Mahasiswa Tanam Pohon di Lereng Merapi",
+      "snippet": "Rangkaian acara meliputi seminar lingkungan dan penanaman seribu bibit di kawasan konservasi.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T07:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N146",
+      "title": "Kunjungan Kerja Gubernur ke Posko Pengungsian: Pastikan Layanan Kesehatan dan Dapur Umum Berjalan",
+      "snippet": "Pejabat meninjau fasilitas dan berdialog singkat dengan petugas posko.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-11T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N147",
+      "title": "Presiden Minta Pelaku Pembakar Lahan Diusut Tuntas dalam Rapat Terbatas",
+      "snippet": "Kepala negara menekankan penegakan hukum dan koordinasi lintas kementerian untuk mencegah pembakaran lahan.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N148",
+      "title": "Pemkab Siapkan Rp3,2 Miliar Dana Siap Pakai untuk Penanganan Kekeringan Tahun Depan",
+      "snippet": "Anggaran dialokasikan dalam rencana kerja dan menunggu pembahasan bersama DPRD.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-10T23:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N149",
+      "title": "Warga Terdampak Kekeringan di Sleman Terima Ratusan Ribu Liter Air Bersih dari Komunitas",
+      "snippet": "Penyaluran dilakukan secara bertahap ke beberapa padukuhan yang kesulitan air.",
+      "publisher": "Tempo.co",
+      "pubDate": "2026-10-27T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N150",
+      "title": "Gempa M 5,5 Guncang Gunungkidul, Warga Berhamburan Keluar Rumah",
+      "snippet": "BMKG mencatat gempa dirasakan di sebagian wilayah DIY tanpa laporan korban.",
+      "publisher": "Harian Jogja",
+      "pubDate": "2026-10-27T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N151",
+      "title": "Siaga Darurat Kekeringan Diperpanjang di Kulon Progo, Dropping Air Dilanjutkan",
+      "snippet": "Pemerintah daerah memperpanjang status karena sumber air belum pulih.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-09-28T05:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "retrospektif_usang"
+    },
+    {
+      "id": "N152",
+      "title": "Merawat Ribuan Bibit Tanaman Usai Rumah Diterjang Puting Beliung, Kisah Warga Bekasi Tetap Berkebun",
+      "snippet": "Kisah inspiratif seorang pehobi yang tetap menanam di pekarangan yang rusak.",
+      "publisher": "detikJogja",
+      "pubDate": "2026-12-11T21:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N153",
+      "title": "Lereng Merapi Jadi Magnet Wisata Libur Natal, Pengelola Tawarkan Paket Jeep dan Kuliner",
+      "snippet": "Pengelola wisata menyiapkan promo menarik bagi pengunjung selama masa libur.",
+      "publisher": "Merdeka.com",
+      "pubDate": "2026-12-11T17:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N154",
+      "title": "Banjir dan Badai Perburuk Kondisi Ratusan Ribu Pengungsi di Wilayah Konflik Timur Tengah",
+      "snippet": "Lembaga kemanusiaan internasional menyebut tenda pengungsian terendam dan persediaan menipis.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-11T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "luar_cakupan"
+    },
+    {
+      "id": "N155",
+      "title": "Foto Banjir Rendam Bandara Dibantah Pengelola, Ternyata Gambar Lama dari Kejadian Lain",
+      "snippet": "Pengelola bandara menyebut operasional berjalan normal dan foto berasal dari peristiwa sebelumnya.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T13:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N156",
+      "title": "Rekaman Retakan Tanah Raksasa Disebut Tanda Gempa Besar Pekan Ini, Ahli: Tidak Terkait",
+      "snippet": "Peneliti menjelaskan retakan terjadi karena pergerakan tanah lokal dan tidak berhubungan dengan gempa.",
+      "publisher": "ANTARA Yogyakarta",
+      "pubDate": "2026-12-11T01:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "hoaks"
+    }
+  ]
+}

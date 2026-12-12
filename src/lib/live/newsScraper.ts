@@ -134,7 +134,8 @@ function normalizeTitleKey(title: string): string {
     .trim();
 }
 
-function isDisasterRelevant(text: string): boolean {
+/** Prasaring kosakata bahaya (murah) sebelum saringan semantik; diekspor agar audit N20 memakai jalur identik. */
+export function isDisasterRelevant(text: string): boolean {
   return /\b(banjir|banjir bandang|longsor|gempa|gempabumi|tsunami|likuifaksi|erupsi|merapi|lahar|kekeringan|karhutla|kabut asap|kebakaran hutan|kebakaran lahan|gelombang tinggi|abrasi|puting beliung|angin kencang|badai|siklon|cuaca ekstrem|bencana|bpbd|bnpb|pengungsi|kali code)\b/i.test(
     text
   );

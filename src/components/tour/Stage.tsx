@@ -18,14 +18,29 @@ import type {
   StageToIframeMessage,
   TourStageStep,
 } from "@/lib/tour/chapters";
+import { PausableSleeper, runOps, type OpHost } from "@/lib/tour/opRunner";
+import { registerPlaybackResource } from "@/lib/tour/playbackRegistry";
+import type { TourOp } from "@/lib/tour/types";
 import { Spotlight } from "./Spotlight";
 import { shouldShowStageCurtain } from "@/lib/tour/volunteerFlow";
+
+/** Batas menunggu `stage:ready` sebelum modul dianggap tidak siap (G19: jatuh ke poster). */
+export const STAGE_READY_TIMEOUT_MS = 30_000;
 
 export interface StageStepSettledInfo {
   ok: boolean;
   fallbackCount: number;
   selector: string;
   stepKey: string;
+  /** Rincian fallback sampai momen "settled" (sorotan pertama), untuk metrik uji. */
+  fallbackLog?: string[];
+}
+
+export interface StageStepDoneInfo {
+  stepKey: string;
+  /** Fallback TAMBAHAN yang terjadi setelah momen "settled" (op lanjutan halaman ini). */
+  extraFallbackCount: number;
+  extraFallbackLog: string[];
 }
 
 export interface StageProps {
@@ -34,6 +49,25 @@ export interface StageProps {
   takeover: boolean;
   onToggleTakeover: () => void;
   onStepSettled: (info: StageStepSettledInfo) => void;
+  /** Terpicu sekali setelah SELURUH op halaman ini selesai (tidak dibatalkan). */
+  onStepDone?: (info: StageStepDoneInfo) => void;
+  /** Op `caption`: indeks caption bab yang kini tampil. */
+  onCaption?: (stepKey: string, cap: number) => void;
+  /** Op `story`: benang cerita mencapai simpul `node` (Jejak Data). */
+  onStory?: (stepKey: string, node: number) => void;
+  /** Modul tak kunjung siap dalam `readyTimeoutMs`. */
+  onReadyTimeout?: (stepKey: string) => void;
+  /** Jeda: pewaktu `wait` membeku (tidak ada pewaktu aktif). */
+  paused?: boolean;
+  /** Laju virtual 0,75–16 yang melipat `wait`. */
+  rate?: number;
+  /** Mode uji cepat (`?dwellMs=`): lewati `wait` dan fokus setelah yang pertama. */
+  fast?: boolean;
+  /** Teks caption panggung (sudah terisi fakta) atau `null`. */
+  caption?: string | null;
+  /** Hamparan di atas layar modul (chip benang cerita, linimasa Jejak Data). */
+  overlay?: React.ReactNode;
+  readyTimeoutMs?: number;
   chapterNumber?: number;
   chapterTitle?: string;
   chapterTime?: string;
@@ -49,12 +83,32 @@ function buildStageIframeUrl(step: TourStageStep, stepKey: string): string {
   return `${basePath || "/"}?${params.toString()}`;
 }
 
+/** Op panggung sebuah langkah: skrip DSL bila ada, selain itu disintesis dari klik/gulir/sorotan. */
+function opsForStep(step: TourStageStep): readonly TourOp[] {
+  if (step.ops && step.ops.length > 0) return step.ops;
+  const ops: TourOp[] = [];
+  for (const sel of step.clickSelectors ?? []) ops.push({ op: "click", sel });
+  if (step.scrollSelector) ops.push({ op: "scroll", sel: step.scrollSelector });
+  ops.push({ op: "focus", sel: step.spotlightSelector, label: step.spotlightLabel });
+  return ops;
+}
+
 export function Stage({
   step,
   stepKey,
   takeover,
   onToggleTakeover,
   onStepSettled,
+  onStepDone,
+  onCaption,
+  onStory,
+  onReadyTimeout,
+  paused = false,
+  rate = 1,
+  fast = false,
+  caption = null,
+  overlay = null,
+  readyTimeoutMs = STAGE_READY_TIMEOUT_MS,
   chapterNumber,
   chapterTitle,
   chapterTime,
@@ -62,10 +116,30 @@ export function Stage({
 }: StageProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const settledKeyRef = useRef<string | null>(null);
+  const doneKeyRef = useRef<string | null>(null);
   const runningKeyRef = useRef<string | null>(null);
+  const readyStepKeyRef = useRef<string | null>(null);
+  const requestCounterRef = useRef<number>(0);
+  const lastFocusRef = useRef<{ sel: string; label: string } | null>(null);
+  const sleeperRef = useRef<PausableSleeper | null>(null);
+  const releaseWaitRef = useRef<(() => void) | null>(null);
+  const prevTakeoverRef = useRef<boolean>(takeover);
   const pendingResolversRef = useRef<
     Map<string, (msg: IframeToStageMessage) => void>
   >(new Map());
+
+  // Nilai yang dibaca dari dalam op yang sedang berjalan — lewat ref agar perubahan prop
+  // (jeda, laju, ambil alih, callback) tidak memulai ulang langkah.
+  const takeoverRef = useRef<boolean>(takeover);
+  takeoverRef.current = takeover;
+  const pausedRef = useRef<boolean>(paused);
+  pausedRef.current = paused;
+  const rateRef = useRef<number>(rate);
+  rateRef.current = rate;
+  const fastRef = useRef<boolean>(fast);
+  fastRef.current = fast;
+  const callbacksRef = useRef({ onStepSettled, onStepDone, onCaption, onStory, onReadyTimeout });
+  callbacksRef.current = { onStepSettled, onStepDone, onCaption, onStory, onReadyTimeout };
 
   const [readyStepKey, setReadyStepKey] = useState<string | null>(null);
   const [curtainTimedOutKey, setCurtainTimedOutKey] = useState<string | null>(
@@ -73,6 +147,10 @@ export function Stage({
   );
   const [spotlightRect, setSpotlightRect] = useState<SpotlightRect | null>(null);
   const [statusLabel, setStatusLabel] = useState<string>("Memuat layar MDIS...");
+  const [focusTarget, setFocusTarget] = useState<{ selector: string; label: string }>({
+    selector: step.spotlightSelector,
+    label: step.spotlightLabel,
+  });
 
   const stageReady = readyStepKey === stepKey;
   const curtainTimedOut = curtainTimedOutKey === stepKey;
@@ -88,9 +166,12 @@ export function Stage({
   // Reset saat stepKey berubah + fallback timeout tirai 900ms agar transisi selalu mulus tanpa macet
   useEffect(() => {
     settledKeyRef.current = null;
+    doneKeyRef.current = null;
     runningKeyRef.current = null;
+    lastFocusRef.current = null;
     pendingResolversRef.current.clear();
     setSpotlightRect(null);
+    setFocusTarget({ selector: step.spotlightSelector, label: step.spotlightLabel });
     setStatusLabel("Memuat layar MDIS...");
 
     const fallbackTimer = window.setTimeout(() => {
@@ -100,7 +181,18 @@ export function Stage({
     return () => {
       window.clearTimeout(fallbackTimer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepKey]);
+
+  // Modul yang tak kunjung siap dilaporkan ke pemutar (poster terdegradasi, 1 fallback jujur).
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (readyStepKeyRef.current !== stepKey) {
+        callbacksRef.current.onReadyTimeout?.(stepKey);
+      }
+    }, readyTimeoutMs);
+    return () => window.clearTimeout(timer);
+  }, [stepKey, readyTimeoutMs]);
 
   // Preloading ringan rute bab berikutnya begitu bab saat ini siap (N16-3)
   useEffect(() => {
@@ -144,6 +236,38 @@ export function Stage({
     });
   };
 
+  const nextRequestId = (kind: string): string => {
+    requestCounterRef.current += 1;
+    return `${stepKey}:${kind}:${requestCounterRef.current}`;
+  };
+
+  /** Sorot satu elemen di iframe; `true` bila ditemukan. */
+  const focusElement = async (
+    sel: string,
+    label: string,
+    isCancelled: () => boolean
+  ): Promise<boolean> => {
+    if (!isCancelled()) setStatusLabel("Menyorot elemen kunci...");
+    const reply = await requestIframe(
+      {
+        type: "spotlight:focus",
+        requestId: nextRequestId("focus"),
+        selector: sel,
+        timeoutMs: 8500,
+      },
+      9500
+    );
+    const found = reply !== null && reply.type === "spotlight:rect" && reply.found;
+    if (isCancelled()) return found;
+    if (found) {
+      setFocusTarget({ selector: sel, label });
+      setStatusLabel("Sorotan aktif");
+    } else {
+      setStatusLabel("Elemen sorotan tidak ditemukan (fallback)");
+    }
+    return found;
+  };
+
   // Dengarkan postMessage dari TourStageBridge di dalam iframe
   useEffect(() => {
     const onMessage = (event: MessageEvent<unknown>) => {
@@ -158,6 +282,7 @@ export function Stage({
         const params = new URLSearchParams(data.search ?? "");
         const tk = params.get("_tk");
         if (tk) {
+          readyStepKeyRef.current = tk;
           setReadyStepKey(tk);
         }
         return;
@@ -190,105 +315,152 @@ export function Stage({
     };
   }, []);
 
-  // Bersihkan spotlight saat pengguna mengambil alih layar
+  // Ambil alih: sorotan dibersihkan. Selesai ambil alih: sorotan terakhir dipulihkan.
   useEffect(() => {
+    const wasTakeover = prevTakeoverRef.current;
+    prevTakeoverRef.current = takeover;
     if (takeover) {
       setSpotlightRect(null);
       sendToIframe({ type: "spotlight:clear" });
       setStatusLabel("Mode Ambil Alih aktif — interaksi bebas di layar asli");
+      return;
     }
+    if (wasTakeover && readyStepKeyRef.current === stepKey) {
+      const last = lastFocusRef.current;
+      if (last) void focusElement(last.sel, last.label, () => false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [takeover]);
 
-  // Eksekusi langkah klik opsional + spotlight:focus begitu stage:ready diterima
+  // Jeda membekukan pewaktu `wait`; perubahan laju diterapkan pada tidur yang sedang berjalan.
+  useEffect(() => {
+    sleeperRef.current?.setPaused(paused);
+  }, [paused]);
+  useEffect(() => {
+    sleeperRef.current?.rearm();
+  }, [rate]);
+
+  // Jalankan skrip op halaman ini begitu stage:ready diterima (G10).
   useEffect(() => {
     if (!stageReady) return;
-    if (runningKeyRef.current === stepKey || settledKeyRef.current === stepKey) {
+    if (runningKeyRef.current === stepKey || doneKeyRef.current === stepKey) {
       return;
     }
 
     runningKeyRef.current = stepKey;
     let cancelled = false;
+    const isCancelled = (): boolean => cancelled;
 
-    const runStep = async () => {
-      let fallbacks = 0;
-
-      if (step.clickSelectors && step.clickSelectors.length > 0) {
-        setStatusLabel("Menjalankan interaksi layar...");
-        for (let idx = 0; idx < step.clickSelectors.length; idx += 1) {
-          const sel = step.clickSelectors[idx]!;
-          const reply = await requestIframe(
-            {
-              type: "step:click",
-              requestId: `${stepKey}:click:${idx}`,
-              selector: sel,
-              timeoutMs: 8000,
-            },
-            9000
-          );
-          if (cancelled) return;
-          if (!reply || (reply.type === "step:ack" && !reply.ok)) {
-            fallbacks += 1;
-          }
+    const sleeper = new PausableSleeper({
+      getRate: () => rateRef.current,
+      onActive: (active) => {
+        if (active) {
+          releaseWaitRef.current?.();
+          releaseWaitRef.current = registerPlaybackResource("stage-wait");
+        } else {
+          releaseWaitRef.current?.();
+          releaseWaitRef.current = null;
         }
-      }
+      },
+    });
+    sleeper.setPaused(pausedRef.current);
+    sleeperRef.current = sleeper;
 
-      if (step.scrollSelector) {
-        await requestIframe(
-          {
-            type: "step:scroll",
-            requestId: `${stepKey}:scroll`,
-            selector: step.scrollSelector,
-            timeoutMs: 6000,
-          },
+    const host: OpHost = {
+      focus: async (sel, label) => {
+        lastFocusRef.current = { sel, label };
+        // Ambil alih: pengguna memegang layar, tak ada sorotan (dipulihkan saat kembali ke tur).
+        if (takeoverRef.current) return true;
+        return focusElement(sel, label, isCancelled);
+      },
+      click: async (sel) => {
+        if (takeoverRef.current) return true;
+        setStatusLabel("Menjalankan interaksi layar...");
+        const reply = await requestIframe(
+          { type: "step:click", requestId: nextRequestId("click"), selector: sel, timeoutMs: 8000 },
+          9000
+        );
+        return reply !== null && reply.type === "step:ack" && reply.ok;
+      },
+      type: async (sel, text) => {
+        if (takeoverRef.current) return true;
+        setStatusLabel("Mengisi kolom layar...");
+        const reply = await requestIframe(
+          { type: "step:type", requestId: nextRequestId("type"), selector: sel, text, timeoutMs: 8000 },
+          9000
+        );
+        return reply !== null && reply.type === "step:ack" && reply.ok;
+      },
+      scroll: async (sel) => {
+        if (takeoverRef.current) return true;
+        const reply = await requestIframe(
+          { type: "step:scroll", requestId: nextRequestId("scroll"), selector: sel, timeoutMs: 6000 },
           7000
         );
-        if (cancelled) return;
-      }
-
-      if (!takeover) {
-        setStatusLabel("Menyorot elemen kunci...");
-        const focusReply = await requestIframe(
-          {
-            type: "spotlight:focus",
-            requestId: `${stepKey}:focus`,
-            selector: step.spotlightSelector,
-            timeoutMs: 8500,
-          },
-          9500
+        return reply !== null && reply.type === "step:ack" && reply.ok;
+      },
+      exists: async (sel, timeoutMs) => {
+        const reply = await requestIframe(
+          { type: "step:exists", requestId: nextRequestId("exists"), selector: sel, timeoutMs },
+          timeoutMs + 1000
         );
-        if (cancelled) return;
-        const found =
-          focusReply !== null &&
-          focusReply.type === "spotlight:rect" &&
-          focusReply.found;
-        if (!found) {
-          fallbacks += 1;
-          setStatusLabel("Elemen sorotan tidak ditemukan (fallback)");
-        } else {
-          setStatusLabel("Sorotan aktif (0 fallback)");
-        }
-      }
-
-      if (!cancelled) {
-        settledKeyRef.current = stepKey;
-        onStepSettled({
-          ok: fallbacks === 0,
-          fallbackCount: fallbacks,
-          selector: step.spotlightSelector,
-          stepKey,
-        });
-      }
+        return reply !== null && reply.type === "step:ack" && reply.ok;
+      },
+      sleep: (ms) => sleeper.sleep(ms),
+      caption: (cap) => {
+        if (!cancelled) callbacksRef.current.onCaption?.(stepKey, cap);
+      },
+      story: (node) => {
+        if (!cancelled) callbacksRef.current.onStory?.(stepKey, node);
+      },
+      cancelled: isCancelled,
     };
 
-    void runStep();
+    let settledFallbacks = 0;
+    let settledLogLength = 0;
+
+    const run = async () => {
+      const result = await runOps(opsForStep(step), host, {
+        fast: fastRef.current,
+        onSettled: (fallbacksSoFar, logSoFar) => {
+          settledFallbacks = fallbacksSoFar;
+          settledLogLength = logSoFar.length;
+          // Dilaporkan sekali per langkah, meski efek sempat dijalankan ulang.
+          if (cancelled || settledKeyRef.current === stepKey) return;
+          settledKeyRef.current = stepKey;
+          callbacksRef.current.onStepSettled({
+            ok: fallbacksSoFar === 0,
+            fallbackCount: fallbacksSoFar,
+            selector: step.spotlightSelector,
+            stepKey,
+            fallbackLog: logSoFar,
+          });
+        },
+      });
+      if (cancelled || result.cancelled) return;
+      doneKeyRef.current = stepKey;
+      setStatusLabel(result.fallbacks === 0 ? "Langkah selesai" : "Langkah selesai (ada fallback)");
+      callbacksRef.current.onStepDone?.({
+        stepKey,
+        extraFallbackCount: Math.max(0, result.fallbacks - settledFallbacks),
+        extraFallbackLog: result.fallbackLog.slice(settledLogLength),
+      });
+    };
+
+    void run();
 
     return () => {
       cancelled = true;
-      if (settledKeyRef.current !== stepKey && runningKeyRef.current === stepKey) {
+      sleeper.dispose();
+      if (sleeperRef.current === sleeper) sleeperRef.current = null;
+      releaseWaitRef.current?.();
+      releaseWaitRef.current = null;
+      if (doneKeyRef.current !== stepKey && runningKeyRef.current === stepKey) {
         runningKeyRef.current = null;
       }
     };
-  }, [stageReady, step, stepKey, takeover, onStepSettled]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stageReady, step, stepKey]);
 
   return (
     <div
@@ -423,10 +595,23 @@ export function Stage({
 
         <Spotlight
           rect={spotlightRect}
-          label={step.spotlightLabel}
-          selector={step.spotlightSelector}
+          label={focusTarget.label}
+          selector={focusTarget.selector}
           visible={!takeover && !curtainVisible && spotlightRect !== null}
         />
+
+        {!curtainVisible && overlay}
+
+        {/* Caption panggung (op `caption`): teks sama dengan narasi, hanya dekoratif bagi pembaca layar */}
+        {caption && !curtainVisible && !takeover && (
+          <div
+            data-testid="tour-stage-caption"
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-3 left-3 z-30 max-w-[85%] rounded-lg bg-slate-950/85 px-3 py-1.5 text-[12px] font-semibold leading-snug text-emerald-100 ring-1 ring-emerald-400/40 backdrop-blur-sm max-sm:bottom-2 max-sm:left-2 max-sm:text-[11px]"
+          >
+            {caption}
+          </div>
+        )}
       </div>
     </div>
   );

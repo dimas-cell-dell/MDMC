@@ -38,9 +38,7 @@ import {
   TOUR_CHAPTERS,
   TOUR_MOBILE_SPLIT_CHAPTERS,
   formatFactValue,
-  getChapterCauseEffect,
   getTourChapter,
-  renderNarrativeLines,
   type PresenterChannelMessage,
 } from "@/lib/tour/chapters";
 import { AnimatedCounter } from "@/components/animations/AnimatedCounter";
@@ -53,7 +51,24 @@ import {
   isTourModulId,
   type TourModulId,
 } from "@/lib/tour/index";
-import { NARRATOR_RATE_OPTIONS, type NarratorRate } from "@/lib/tour/narrator";
+import { JEJAK_TOTAL } from "@/lib/tour/jejak";
+import {
+  fillText,
+  isUsableFactValue,
+  placeholderKeys,
+  renderNarasi,
+  type TourFacts,
+} from "@/lib/tour/narration";
+import type {
+  TourDoneLogEntry,
+  TourFallbackLogEntry,
+  TourFillLogEntry,
+} from "@/lib/tour/types";
+import {
+  NARASI_TEKS_AKTIF,
+  NARRATOR_RATE_OPTIONS,
+  type NarratorRate,
+} from "@/lib/tour/narrator";
 import { markSeen, readTourSession, writeTourSession } from "@/lib/tour/session";
 import {
   isChapterDegraded,
@@ -87,9 +102,15 @@ import { ChapterList } from "./ChapterList";
 import { ChapterProgress } from "./ChapterProgress";
 import { Constellation } from "./Constellation";
 import { DegradedStage } from "./DegradedStage";
+import { JejakData } from "./JejakData";
 import { SheetPeekRow } from "./SheetPeekRow";
 import { SpeedGroup, type SpeedOption } from "./SpeedGroup";
-import { Stage, type StageStepSettledInfo } from "./Stage";
+import {
+  STAGE_READY_TIMEOUT_MS,
+  Stage,
+  type StageStepDoneInfo,
+  type StageStepSettledInfo,
+} from "./Stage";
 import { Summary } from "./Summary";
 import { TourLiveGuard } from "./TourLiveGuard";
 import { useTourLiveGuard } from "./useTourLiveGuard";
@@ -119,8 +140,37 @@ declare global {
       /** Pewaktu/loop/pendengar khusus-pemutaran yang masih hidup (G10: harus 0 saat jeda). */
       readonly playbackResources: number;
       readonly playbackKinds: string[];
+      /** Keadaan pemutar saat ini (G21). */
+      readonly state: TourMetricsState;
+      /** Satu entri per bab yang seluruh langkahnya selesai (G21), beserta fallback bab itu. */
+      readonly doneLog: readonly TourDoneLogEntry[];
+      /** Nilai yang sungguh diisikan ke narasi per bab: `kunci → teks tampil` (G21). */
+      readonly fillsLog: readonly TourFillLogEntry[];
+      /** Rincian setiap fallback (selector hilang, modul tak siap, ...). */
+      readonly fallbackLog: readonly TourFallbackLogEntry[];
+      /** Ringkasan satu panggilan: bab selesai, fallback, langkah, sidik jejak. */
+      summary(): TourMetricsSummary;
     };
   }
+}
+
+export type TourMetricsState = "preparing" | "playing" | "paused" | "takeover" | "summary";
+
+export interface TourMetricsSummary {
+  /** Jumlah bab berbeda yang selesai (maksimum 20). */
+  done: number;
+  total: number;
+  fallbacks: number;
+  completedSteps: number;
+  fingerprint: string;
+  state: TourMetricsState;
+}
+
+/** `bab-8-r0-s1` → `{ targetKey: "bab-8-r0", bab: 8, step: 1 }`; Ringkasan/lainnya → `null`. */
+function parseStepKey(stepKey: string): { targetKey: string; bab: number; step: number } | null {
+  const m = /^(bab-(\d+)-r\d+)-s(\d+)$/.exec(stepKey);
+  if (!m) return null;
+  return { targetKey: m[1]!, bab: Number(m[2]), step: Number(m[3]) };
 }
 
 export interface PlayerProps {
@@ -157,6 +207,20 @@ export function Player({
   // Bendera URL dibaca sekali saat dipasang lalu dibekukan (sinkronisasi URL tidak mengubah perilaku).
   const [flags] = useState(() => parseTourFlags(searchParams));
   const dwellOverrideMs = tourDwellOverrideMs(flags);
+  // `?dwellMs=` eksplisit = mode uji cepat: skrip hanya menyorot, `wait` dilewati. Tanpa itu (termasuk
+  // `?rate=`), `wait` skrip adalah pacing sungguhan yang dilipat laju virtual (N19-4, G10).
+  const fastMode = flags.dwellMs !== null;
+  // Batas menunggu modul siap sebelum jatuh ke poster (G19). Uji boleh memperpendeknya lewat
+  // `window.__MDIS_TOUR_READY_MS__`, hanya bersama `?e2e=1`.
+  const [readyTimeoutMs] = useState<number>(() => {
+    const override =
+      typeof window === "undefined"
+        ? undefined
+        : (window as unknown as { __MDIS_TOUR_READY_MS__?: unknown }).__MDIS_TOUR_READY_MS__;
+    return flags.e2e && typeof override === "number" && override >= 500
+      ? override
+      : STAGE_READY_TIMEOUT_MS;
+  });
 
   const safeInitialBab = Math.max(1, Math.min(TOUR_TOTAL_BAB, Math.trunc(initialBab)));
 
@@ -181,8 +245,15 @@ export function Player({
   const [preparing, setPreparing] = useState<boolean>(true);
   const [preparedTargetKey, setPreparedTargetKey] = useState<string>("");
   const [settledStepKey, setSettledStepKey] = useState<string>("");
+  // Langkah yang SELURUH op skripnya sudah selesai (pacing DSL); `settled` hanya sorotan pertama.
+  const [doneStepKey, setDoneStepKey] = useState<string>("");
   const [fallbacks, setFallbacks] = useState<number>(0);
   const [completedSteps, setCompletedSteps] = useState<number>(0);
+  // Keadaan yang digerakkan op `caption`/`story` skrip DSL (G10/G17).
+  const [captionState, setCaptionState] = useState<{ stepKey: string; cap: number } | null>(null);
+  const [storyState, setStoryState] = useState<{ targetKey: string; node: number } | null>(null);
+  // Langkah yang modulnya tak kunjung siap → diputar sebagai poster terdegradasi (G19).
+  const [timedOutStepKeys, setTimedOutStepKeys] = useState<readonly string[]>([]);
 
   const [worldTime, setWorldTime] = useState<string>("2026-12-07T05:30:00+07:00");
   const [fingerprint, setFingerprint] = useState<string>("-");
@@ -209,6 +280,12 @@ export function Player({
   const needsResetRef = useRef<boolean>(true);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const targetKeyRef = useRef<string>("");
+  // Log metrik uji (G21): ref agar tidak memicu render; dibaca hidup lewat `window.__MDIS_TOUR_METRICS__`.
+  const doneLogRef = useRef<TourDoneLogEntry[]>([]);
+  const fillsLogRef = useRef<TourFillLogEntry[]>([]);
+  const fallbackLogRef = useRef<TourFallbackLogEntry[]>([]);
+  const targetFallbacksRef = useRef<Map<string, number>>(new Map());
+  const fillsLoggedKeyRef = useRef<string>("");
 
   const narrator = useTourNarrator({
     // Nonaktifkan suara bawaan bila mode uji cepat ?dwellMs=... eksplisit diberikan
@@ -234,10 +311,6 @@ export function Player({
     const nextCh = getTourChapter(currentBab + 1);
     return nextCh?.steps[0]?.route ?? null;
   }, [view, chapter.steps, stepIdx, currentBab]);
-  const causeEffect = useMemo(
-    () => getChapterCauseEffect(chapter.bab),
-    [chapter.bab]
-  );
   // Mode terdegradasi (G19): `?e2e=1&tourDegrade=<modul>` memutar bab bermodul itu sebagai poster.
   const degradeModulId = useMemo<TourModulId | null>(() => {
     if (view !== "chapter" || flags.degrade === null) return null;
@@ -269,6 +342,53 @@ export function Player({
     () => getTourNarration(activeNarrationKey),
     [activeNarrationKey]
   );
+
+  // Narasi berfakta (N19-4): SATU sumber teks untuk suara, subtitel, kotak narasi, "Yang terjadi",
+  // dan caption panggung. Fakta hanya dipakai bila milik bab yang tampil (cegah fakta bab lama).
+  const factsForChapter: TourFacts | null =
+    view === "chapter" && chapterFacts !== null && chapterFacts.bab === chapter.bab
+      ? chapterFacts.facts
+      : null;
+  const narasiTerisi = useMemo(
+    () => renderNarasi(chapter.narasi, factsForChapter ?? {}),
+    [chapter.narasi, factsForChapter]
+  );
+  // Kalimat yang dibacakan = kalimat body terisi; bila seluruhnya tertahan → naskah poster
+  // (kalimat body tanpa placeholder) agar suara tak pernah membaca placeholder atau angka kosong.
+  const spokenSentences: readonly string[] =
+    view === "chapter" && !narasiTerisi.waiting
+      ? narasiTerisi.sentences
+      : activeNarrationScript.sentences;
+  const spokenSentencesRef = useRef<readonly string[]>(spokenSentences);
+  spokenSentencesRef.current = spokenSentences;
+  const storyName =
+    factsForChapter !== null && typeof factsForChapter.storyName === "string"
+      ? factsForChapter.storyName
+      : null;
+  // Bab yang memuat op `story`: simpul tertinggi menandai bab penutup Jejak Data (bab 19).
+  const storyMaxNode = useMemo(
+    () =>
+      chapter.script.reduce((max, op) => (op.op === "story" ? Math.max(max, op.node) : max), 0),
+    [chapter.script]
+  );
+  const storyNode =
+    storyState !== null && storyState.targetKey === targetKey ? storyState.node : 0;
+  const stageCaptionRaw =
+    captionState !== null && captionState.stepKey === activeStepKey
+      ? (chapter.narasi.caps[captionState.cap] ?? null)
+      : null;
+  const stageCaption =
+    stageCaptionRaw !== null && factsForChapter !== null
+      ? fillText(stageCaptionRaw, factsForChapter)
+      : stageCaptionRaw !== null && placeholderKeys(stageCaptionRaw).length === 0
+        ? stageCaptionRaw
+        : null;
+  const timedOutHere = timedOutStepKeys.includes(activeStepKey);
+  // Panggung iframe menjalankan op skrip (bukan poster, bukan simulasi HP desktop, bukan Ringkasan).
+  const stageRunsOps =
+    view === "chapter" && !isMobileSplitActive && !degradeActive && !timedOutHere;
+  // Jeda/ambil alih/layar gelap membekukan pewaktu `wait` panggung.
+  const stagePaused = !playing || takeover || blackout;
 
   // Jam virtual bab → isian segmen aktif (G6/G10). Jam hanya berjalan saat tur memutar DAN panggung
   // siap, sehingga waktu muat modul tidak memakan waktu bab dan jeda membekukan progres.
@@ -313,7 +433,11 @@ export function Player({
   }, [view, preparing, preparedTargetKey, targetKey, currentBab]);
 
   // Trigger Narasi Suara & Subtitle sinkron saat bab/ringkasan siap
-  const { speakChapter: narratorSpeakChapter, stop: narratorStop } = narrator;
+  const {
+    speakChapter: narratorSpeakChapter,
+    speakSentences: narratorSpeakSentences,
+    stop: narratorStop,
+  } = narrator;
   useEffect(() => {
     setNarrationFinishedKey("");
     if (!guardChecked || isBlockedByLiveMode || preparing) {
@@ -327,17 +451,26 @@ export function Player({
       narratorStop();
       return;
     }
-    narratorSpeakChapter(activeNarrationKey);
+    // Bab dibacakan dari kalimat body yang sudah terisi fakta (sama dengan kotak narasi dan
+    // subtitel); Ringkasan memakai naskah statis. Dibaca lewat ref: fakta yang diperbarui tidak
+    // mengulang bacaan di tengah kalimat.
+    if (view === "summary") {
+      narratorSpeakChapter("summary");
+    } else {
+      narratorSpeakSentences(spokenSentencesRef.current, activeNarrationKey);
+    }
   }, [
     guardChecked,
     isBlockedByLiveMode,
     preparing,
     preparedTargetKey,
     targetKey,
+    view,
     activeNarrationKey,
     blackout,
     takeover,
     narratorSpeakChapter,
+    narratorSpeakSentences,
     narratorStop,
   ]);
 
@@ -389,6 +522,7 @@ export function Player({
       loadGenRef.current = gen;
       setPreparing(true);
       setSettledStepKey("");
+      setDoneStepKey("");
 
       const targetChapter = getTourChapter(nextBab) ?? TOUR_CHAPTERS[0]!;
       const targetTime = nextView === "summary" ? TOUR_RINGKASAN.waktu : targetChapter.targetTime;
@@ -470,6 +604,20 @@ export function Player({
     void runPrepareThrough(view, currentBab, shouldReset, targetKey);
   }, [view, currentBab, targetKey, runPrepareThrough, guardChecked, isBlockedByLiveMode]);
 
+  // Keadaan pemutar untuk metrik uji (G21).
+  const metricsState: TourMetricsState =
+    view === "summary"
+      ? "summary"
+      : preparing || preparedTargetKey !== targetKey
+        ? "preparing"
+        : takeover
+          ? "takeover"
+          : playing
+            ? "playing"
+            : "paused";
+  const metricsStateRef = useRef<TourMetricsState>(metricsState);
+  metricsStateRef.current = metricsState;
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     window.__MDIS_TOUR_METRICS__ = {
@@ -488,8 +636,49 @@ export function Player({
       get playbackKinds() {
         return playbackResourceKinds();
       },
+      get state() {
+        return metricsStateRef.current;
+      },
+      get doneLog() {
+        return doneLogRef.current;
+      },
+      get fillsLog() {
+        return fillsLogRef.current;
+      },
+      get fallbackLog() {
+        return fallbackLogRef.current;
+      },
+      summary() {
+        return {
+          done: new Set(doneLogRef.current.map((entry) => entry.bab)).size,
+          total: TOUR_TOTAL_BAB,
+          fallbacks,
+          completedSteps,
+          fingerprint,
+          state: metricsStateRef.current,
+        };
+      },
     };
   }, [fallbacks, completedSteps, currentBab, view, fingerprint, playing, layout, sheetSnap]);
+
+  // Log "angka yang sungguh dibacakan" (G21): setiap placeholder narasi bab beserta teks
+  // tampilnya, dicatat sekali per putaran bab begitu fakta bab itu siap.
+  useEffect(() => {
+    if (view !== "chapter" || preparing || preparedTargetKey !== targetKey) return;
+    if (factsForChapter === null || fillsLoggedKeyRef.current === targetKey) return;
+    fillsLoggedKeyRef.current = targetKey;
+    const seen = new Set<string>();
+    const texts = [chapter.narasi.body, ...chapter.narasi.happened, ...chapter.narasi.caps];
+    for (const text of texts) {
+      for (const key of placeholderKeys(text)) {
+        if (seen.has(key)) continue;
+        const value = factsForChapter[key];
+        if (!isUsableFactValue(value)) continue;
+        seen.add(key);
+        fillsLogRef.current.push({ bab: chapter.bab, key, value: formatFactValue(key, value) });
+      }
+    }
+  }, [view, preparing, preparedTargetKey, targetKey, factsForChapter, chapter]);
 
   const goToChapter = useCallback(
     (bab: number, opts: { reset?: boolean; keepPlaying?: boolean } = {}) => {
@@ -531,6 +720,11 @@ export function Player({
     needsResetRef.current = true;
     setFallbacks(0);
     setCompletedSteps(0);
+    doneLogRef.current = [];
+    fillsLogRef.current = [];
+    fallbackLogRef.current = [];
+    targetFallbacksRef.current = new Map();
+    setTimedOutStepKeys([]);
     setTakeover(false);
     setView("chapter");
     setCurrentBab(1);
@@ -553,6 +747,9 @@ export function Player({
       return;
     }
     if (stepIdx > 0) {
+      // Kembali ke langkah sebelumnya: panggung memuat ulang, kunci selesai lama tidak boleh basi.
+      setSettledStepKey("");
+      setDoneStepKey("");
       setStepIdx((s) => s - 1);
       return;
     }
@@ -586,12 +783,93 @@ export function Player({
     [view, stepIdx, chapter.steps.length, currentBab, goToSummary, narratorStop]
   );
 
-  const handleStepSettled = useCallback((info: StageStepSettledInfo) => {
-    if (info.fallbackCount > 0) {
-      setFallbacks((prev) => prev + info.fallbackCount);
+  // Mencatat fallback jujur (hitungan + rincian) untuk langkah `stepKey`.
+  const noteFallbacks = useCallback(
+    (stepKey: string, count: number, details: readonly string[] | undefined) => {
+      if (count <= 0) return;
+      const parsed = parseStepKey(stepKey);
+      const bab = parsed?.bab ?? 0;
+      if (parsed) {
+        targetFallbacksRef.current.set(
+          parsed.targetKey,
+          (targetFallbacksRef.current.get(parsed.targetKey) ?? 0) + count
+        );
+      }
+      setFallbacks((prev) => prev + count);
+      const rincian = details && details.length > 0 ? details : [`${count} fallback`];
+      for (const detail of rincian) fallbackLogRef.current.push({ bab, detail });
+    },
+    []
+  );
+
+  // Seluruh op langkah selesai. Bila ini langkah terakhir bab, bab dicatat selesai (doneLog).
+  const finishStep = useCallback((stepKey: string) => {
+    setDoneStepKey(stepKey);
+    const parsed = parseStepKey(stepKey);
+    if (!parsed) return;
+    const total = getTourChapter(parsed.bab)?.steps.length ?? 1;
+    if (parsed.step + 1 >= total) {
+      doneLogRef.current.push({
+        bab: parsed.bab,
+        fallbacks: targetFallbacksRef.current.get(parsed.targetKey) ?? 0,
+      });
     }
-    setCompletedSteps((prev) => prev + 1);
-    setSettledStepKey(info.stepKey);
+  }, []);
+
+  const handleStepSettled = useCallback(
+    (info: StageStepSettledInfo) => {
+      noteFallbacks(info.stepKey, info.fallbackCount, info.fallbackLog);
+      setCompletedSteps((prev) => prev + 1);
+      setSettledStepKey(info.stepKey);
+    },
+    [noteFallbacks]
+  );
+
+  const handleStepDone = useCallback(
+    (info: StageStepDoneInfo) => {
+      noteFallbacks(info.stepKey, info.extraFallbackCount, info.extraFallbackLog);
+      finishStep(info.stepKey);
+    },
+    [noteFallbacks, finishStep]
+  );
+
+  // Poster/simulasi HP tidak menjalankan skrip op: langkah selesai begitu "siap".
+  const handleStaticStepSettled = useCallback(
+    (info: StageStepSettledInfo) => {
+      handleStepSettled(info);
+      finishStep(info.stepKey);
+      // Tanpa panggung yang menjalankan op `story`, benang cerita langsung ke simpul akhir bab.
+      const parsed = parseStepKey(info.stepKey);
+      const script = parsed ? getTourChapter(parsed.bab)?.script : undefined;
+      const lastNode = script
+        ? script.reduce((max, op) => (op.op === "story" ? Math.max(max, op.node) : max), 0)
+        : 0;
+      if (parsed && lastNode > 0) setStoryState({ targetKey: parsed.targetKey, node: lastNode });
+    },
+    [handleStepSettled, finishStep]
+  );
+
+  // Modul tak kunjung siap: 1 fallback jujur, lalu bab diputar sebagai poster terdegradasi (G19).
+  const handleReadyTimeout = useCallback(
+    (stepKey: string) => {
+      noteFallbacks(stepKey, 1, ["modul tak siap (stage:ready) → poster"]);
+      setTimedOutStepKeys((prev) => (prev.includes(stepKey) ? prev : [...prev, stepKey]));
+    },
+    [noteFallbacks]
+  );
+
+  const handleStageCaption = useCallback((stepKey: string, cap: number) => {
+    setCaptionState({ stepKey, cap });
+  }, []);
+
+  const handleStageStory = useCallback((stepKey: string, node: number) => {
+    const parsed = parseStepKey(stepKey);
+    if (!parsed) return;
+    setStoryState((prev) =>
+      prev !== null && prev.targetKey === parsed.targetKey && prev.node >= node
+        ? prev
+        : { targetKey: parsed.targetKey, node }
+    );
   }, []);
 
   // Timer Autoplay — hanya jalan setelah prepareThrough + Stage settled.
@@ -610,19 +888,35 @@ export function Player({
       return;
     }
 
+    const lastStep = stepIdx + 1 >= chapter.steps.length;
     const shouldWaitVoice =
-      dwellOverrideMs === null &&
-      narrator.enabled &&
-      narrator.waitForNarration &&
-      stepIdx + 1 >= chapter.steps.length;
+      dwellOverrideMs === null && narrator.enabled && narrator.waitForNarration && lastStep;
+
+    // Pacing skrip DSL (N19-4): bab berjalan sesuai `wait` skrip yang dilipat laju virtual, bukan
+    // jeda tetap. Tunggu SELURUH op langkah selesai; mode uji cepat (`?dwellMs=`) dan layar tanpa
+    // iframe (poster, simulasi HP) tetap memakai jeda lama.
+    const scriptPaced = stageRunsOps && !fastMode;
+    if (scriptPaced && doneStepKey !== activeStepKey) {
+      return;
+    }
 
     if (shouldWaitVoice && narrationFinishedKey !== targetKey) {
       return;
     }
 
-    const baseMs = shouldWaitVoice
-      ? 650
-      : dwellOverrideMs ?? (speed === 0.75 ? 6000 : speed === 1.5 ? 2200 : 4000);
+    let baseMs: number;
+    if (scriptPaced) {
+      // Bab terakhir menutup sisa durasi bab (jam virtual), lalu jeda singkat sebelum pindah.
+      const holdMs = shouldWaitVoice ? 650 : 400;
+      const remainingMs = lastStep
+        ? Math.max(0, babDurasiDetik * 1000 - chapterElapsedMs()) / Math.max(0.1, clockRate)
+        : 0;
+      baseMs = remainingMs + holdMs;
+    } else {
+      baseMs = shouldWaitVoice
+        ? 650
+        : dwellOverrideMs ?? (speed === 0.75 ? 6000 : speed === 1.5 ? 2200 : 4000);
+    }
     const releaseTimer = registerPlaybackResource("autoplay-timer");
     const timer = setTimeout(() => {
       handleNext(true);
@@ -641,9 +935,15 @@ export function Player({
     preparedTargetKey,
     targetKey,
     settledStepKey,
+    doneStepKey,
     activeStepKey,
     speed,
     dwellOverrideMs,
+    fastMode,
+    stageRunsOps,
+    babDurasiDetik,
+    chapterElapsedMs,
+    clockRate,
     narrator.enabled,
     narrator.waitForNarration,
     narrationFinishedKey,
@@ -948,6 +1248,12 @@ export function Player({
     return () => window.clearTimeout(timer);
   }, [currentCaption, narrator.enabled]);
 
+  // Suara tak tersedia (tanpa speechSynthesis/voice id-ID) → narasi tetap berjalan sebagai teks (G14).
+  const voiceTextOnly =
+    narrator.enabled &&
+    narrator.activeKey !== null &&
+    (!narrator.speechSupported || narrator.usingFallbackTimer);
+
   // Memilih bab dari daftar sheet ponsel: fokus kembali ke pegangan karena daftar menutup.
   const focusSheetHandle = useCallback(() => {
     window.requestAnimationFrame(() => {
@@ -963,10 +1269,8 @@ export function Player({
     [goToChapter]
   );
 
-  const narrativeLines = useMemo(() => {
-    if (!chapterFacts) return [];
-    return renderNarrativeLines(chapter.narrativeTemplates, chapterFacts.facts);
-  }, [chapter.narrativeTemplates, chapterFacts]);
+  // Kalimat narasi yang tampil; kalimat berplaceholder yang faktanya belum siap ditahan (bukan 0/NaN).
+  const narrativeLines = narasiTerisi.waiting ? [] : narasiTerisi.sentences;
 
   const visibleFactPills = useMemo(() => {
     if (!chapterFacts) return [];
@@ -1011,6 +1315,30 @@ export function Player({
 
   // ---- Potongan JSX bersama: ketiga tata letak (desktop/tablet/ponsel) memakai isi yang sama ----
 
+  // Hamparan panggung (N19-4, G17): chip benang cerita pada bab yang memuat op `story`, dan
+  // linimasa Jejak Data pada bab penutup rantai (simpul tertinggi = JEJAK_TOTAL, bab 19).
+  const stageOverlay =
+    view === "chapter" && storyMaxNode > 0 && storyNode > 0 ? (
+      <>
+        {storyName !== null && (
+          <div
+            data-testid="tour-story-chip"
+            data-story-node={storyNode}
+            className="pointer-events-none absolute right-3 top-3 z-30 max-w-[60%] truncate rounded-full border border-cyan-400/50 bg-slate-950/90 px-3 py-1 text-[11px] font-bold text-cyan-100 shadow-lg max-sm:right-2 max-sm:top-2 max-sm:max-w-[75%] max-sm:text-[10.5px]"
+          >
+            Jejak laporan {storyName} · simpul {storyNode}/{JEJAK_TOTAL}
+          </div>
+        )}
+        {storyMaxNode >= JEJAK_TOTAL && (
+          <JejakData
+            reached={storyNode}
+            storyName={storyName}
+            className="absolute bottom-3 right-3 top-12 z-30 w-[46%] max-w-[380px] max-sm:inset-x-2 max-sm:bottom-2 max-sm:top-auto max-sm:max-h-[70%] max-sm:w-auto max-sm:max-w-none"
+          />
+        )}
+      </>
+    ) : null;
+
   // Isi panel panggung: Ringkasan, penyelarasan dunia, poster terdegradasi, atau Stage iframe.
   const stageContent =
     view === "summary" ? (
@@ -1036,17 +1364,17 @@ export function Player({
           Menyelaraskan dunia simulasi ke pukul {chapter.targetTime} WIB...
         </div>
       </div>
-    ) : degradeModulId !== null ? (
+    ) : degradeModulId !== null || timedOutHere ? (
       <DegradedStage
         bab={chapter.bab}
         babTitle={chapter.title}
         babTime={chapter.targetTime}
-        modulId={degradeModulId}
+        modulId={degradeModulId ?? chapter.moduleIds.find(isTourModulId) ?? "peta"}
         step={activeStep}
         stepKey={activeStepKey}
         pills={degradedPills}
-        forced
-        onStepSettled={handleStepSettled}
+        forced={degradeModulId !== null}
+        onStepSettled={handleStaticStepSettled}
       />
     ) : (
       <Stage
@@ -1059,59 +1387,60 @@ export function Player({
         takeover={takeover}
         onToggleTakeover={toggleTakeover}
         onStepSettled={handleStepSettled}
+        onStepDone={handleStepDone}
+        onCaption={handleStageCaption}
+        onStory={handleStageStory}
+        onReadyTimeout={handleReadyTimeout}
+        paused={stagePaused}
+        rate={clockRate}
+        fast={fastMode}
+        caption={stageCaption}
+        overlay={stageOverlay}
+        readyTimeoutMs={readyTimeoutMs}
       />
     );
 
-  // Tiga baris Pemicu → Aksi di Sistem → Dampak Keputusan ("Yang terjadi"); `allLit` melewati animasi bertahap.
-  const causeRowDefs = [
+  // Kartu "Yang terjadi": 2–3 butir `happened[]` dari narasi bab (butir berfakta yang belum siap
+  // ditahan). `allLit` melewati animasi menyala bertahap.
+  const happenedPalette = [
     {
-      step: 1 as const,
-      label: "Pemicu",
-      text: causeEffect.trigger,
       activeClass: "border-amber-400/60 bg-amber-400/15 text-amber-100",
       numClass: "bg-amber-400 text-slate-950",
     },
     {
-      step: 2 as const,
-      label: "Aksi di Sistem",
-      text: causeEffect.systemAction,
       activeClass: "border-cyan-400/60 bg-cyan-500/15 text-cyan-100",
       numClass: "bg-cyan-400 text-slate-950",
     },
     {
-      step: 3 as const,
-      label: "Dampak Keputusan",
-      text: causeEffect.decisionImpact,
       activeClass: "border-emerald-400/60 bg-emerald-500/15 text-emerald-100",
       numClass: "bg-emerald-400 text-slate-950",
     },
-  ];
+  ] as const;
   const renderCauseRows = (allLit: boolean) => (
-    <div className="space-y-1 text-[10.5px]">
-      {causeRowDefs.map((row) => {
-        const lit = allLit || causeStepPhase >= row.step;
+    <ol data-testid="tour-happened-list" className="space-y-1 text-[10.5px]">
+      {narasiTerisi.happened.map((text, index) => {
+        const palette = happenedPalette[index % happenedPalette.length]!;
+        const lit = allLit || causeStepPhase >= index + 1;
         return (
-          <div
-            key={row.step}
+          <li
+            key={`${chapter.bab}-${index}`}
             className={`flex items-start gap-2 rounded-lg border px-2 py-1 transition-all duration-300 ${
-              lit ? row.activeClass : "border-slate-800 bg-slate-900/50 text-slate-400"
+              lit ? palette.activeClass : "border-slate-800 bg-slate-900/50 text-slate-400"
             }`}
           >
             <span
+              aria-hidden="true"
               className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full font-mono text-[9.5px] font-black ${
-                lit ? row.numClass : "bg-slate-800 text-slate-400"
+                lit ? palette.numClass : "bg-slate-800 text-slate-400"
               }`}
             >
-              {row.step}
+              {index + 1}
             </span>
-            <div className="min-w-0 leading-snug">
-              <span className="font-extrabold">{row.label}: </span>
-              <span>{row.text}</span>
-            </div>
-          </div>
+            <span className="min-w-0 leading-snug">{text}</span>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 
   // Narasi ringkas (100% dari facts.ts); placeholder belum tersedia tidak pernah tampil sebagai 0/NaN.
@@ -1220,6 +1549,14 @@ export function Player({
         aria-atomic="true"
       >
         {captionAnnouncement}
+      </div>
+      <div
+        data-testid="tour-voice-note"
+        className="sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {voiceTextOnly ? NARASI_TEKS_AKTIF : ""}
       </div>
 
       {/* Blackout Overlay (Tombol B) */}
@@ -1492,6 +1829,19 @@ export function Player({
               <AudioLines className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
 
+            <input
+              type="range"
+              data-testid="tour-voice-volume"
+              aria-label="Volume suara narator"
+              title="Volume suara narator"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(narrator.volume * 100)}
+              onChange={(e) => narrator.setVolume(Number(e.target.value) / 100)}
+              className="hidden h-1.5 w-14 cursor-pointer accent-cyan-400 xl:block"
+            />
+
             <select
               data-testid="tour-voice-rate"
               aria-label="Kecepatan bicara narator"
@@ -1532,7 +1882,8 @@ export function Player({
               data-testid="tour-subtitle-toggle"
               aria-pressed={narrator.subtitleVisible}
               onClick={() => narrator.toggleSubtitle()}
-              title="Tampilkan / Sembunyikan Subtitle Sinkron (C)"
+              aria-label="Subtitel"
+              title="Tampilkan / Sembunyikan Subtitel Sinkron (C)"
               className={`inline-flex items-center gap-0.5 rounded px-1.5 py-1 font-mono text-[10px] font-bold transition ${
                 narrator.subtitleVisible
                   ? "bg-amber-400 text-slate-950"
@@ -1722,6 +2073,31 @@ export function Player({
                     </button>
                   </div>
 
+                  <div className="flex min-h-11 items-center gap-2 text-[11px] text-slate-300">
+                    <label htmlFor="tour-voice-volume-phone" className="shrink-0 font-semibold">
+                      Volume
+                    </label>
+                    <input
+                      id="tour-voice-volume-phone"
+                      type="range"
+                      data-testid="tour-voice-volume"
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={Math.round(narrator.volume * 100)}
+                      onChange={(e) => narrator.setVolume(Number(e.target.value) / 100)}
+                      className="h-11 min-w-0 flex-1 cursor-pointer accent-cyan-400"
+                    />
+                    {voiceTextOnly && (
+                      <span
+                        data-testid="tour-voice-text-only-sheet"
+                        className="shrink-0 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
+                      >
+                        {NARASI_TEKS_AKTIF}
+                      </span>
+                    )}
+                  </div>
+
                   {view === "chapter" && (
                     <section
                       data-testid="tour-cause-effect-card"
@@ -1847,14 +2223,14 @@ export function Player({
                 offlineSignalMode={Boolean(defaultMobileSplitConfig?.offlineSignalMode)}
                 stepKey={activeStepKey}
                 autoplay={playing}
-                onStepSettled={handleStepSettled}
+                onStepSettled={handleStaticStepSettled}
                 voiceEnabled={narrator.enabled}
                 onSpeakStageNarration={(txt) => narrator.speakText(txt, "custom")}
                 tourHeaderSlot={
                   <div className="shrink-0 rounded-xl border border-slate-700/80 bg-[#0B1222]/95 px-2.5 py-1.5 space-y-1 text-[10px]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-emerald-300">
-                        Alur Sebab → Akibat Bab {chapter.bab}
+                        Yang terjadi · Bab {chapter.bab}
                       </span>
                       <button
                         type="button"
@@ -1869,10 +2245,18 @@ export function Player({
                       className="flex items-center gap-1 text-[9.5px] text-slate-200 truncate"
                     >
                       <span className="text-amber-300 font-bold">1.</span>
-                      <span className="truncate">{causeEffect.trigger}</span>
-                      <ArrowRight className="h-2.5 w-2.5 shrink-0 text-cyan-400" />
-                      <span className="text-emerald-300 font-bold">3.</span>
-                      <span className="truncate">{causeEffect.decisionImpact}</span>
+                      <span className="truncate">{narasiTerisi.happened[0] ?? ""}</span>
+                      {narasiTerisi.happened.length > 1 && (
+                        <>
+                          <ArrowRight className="h-2.5 w-2.5 shrink-0 text-cyan-400" />
+                          <span className="text-emerald-300 font-bold">
+                            {narasiTerisi.happened.length}.
+                          </span>
+                          <span className="truncate">
+                            {narasiTerisi.happened[narasiTerisi.happened.length - 1]}
+                          </span>
+                        </>
+                      )}
                     </div>
                     <div
                       data-testid="tour-narrative-box"
@@ -1977,16 +2361,14 @@ export function Player({
                   </section>
                 ) : (
                   <>
-                    {/* 1. Kartu Alur Sebab-Akibat 3 Langkah (Pemicu -> Aksi Sistem -> Dampak Keputusan) */}
+                    {/* 1. Kartu "Yang terjadi" (2–3 butir narasi bab, menyala bertahap) */}
                     <section
                       key={`ce-${chapter.bab}`}
                       data-testid="tour-cause-effect-card"
                       className="shrink-0 rounded-xl border border-slate-700/80 bg-[#0D1526]/95 p-2.5 space-y-1.5 transition-all duration-300 ease-out animate-mdis-fade-up"
                     >
                       <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
-                        <span className="text-cyan-300">
-                          Alur Sebab → Akibat Bab {chapter.bab}
-                        </span>
+                        <span className="text-cyan-300">Yang terjadi · Bab {chapter.bab}</span>
                         <span className="rounded bg-amber-400/20 px-1.5 py-0.2 text-[9px] text-amber-200">
                           {activeRoleInfo.jabatan}
                         </span>
@@ -2158,6 +2540,14 @@ export function Player({
               </p>
 
               <div className="flex shrink-0 items-center gap-1.5">
+                {voiceTextOnly && (
+                  <span
+                    data-testid="tour-voice-text-only"
+                    className="hidden shrink-0 rounded bg-amber-400/20 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-200 sm:inline-flex"
+                  >
+                    {NARASI_TEKS_AKTIF}
+                  </span>
+                )}
                 <span
                   data-testid="tour-subtitle-progress"
                   className="font-mono text-[9.5px] font-semibold text-slate-400"

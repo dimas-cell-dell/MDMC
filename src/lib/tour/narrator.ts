@@ -8,6 +8,9 @@ export type NarratorRate = 0.9 | 1 | 1.15;
 
 export const NARRATOR_RATE_OPTIONS: readonly NarratorRate[] = [0.9, 1, 1.15];
 
+/** Pesan saat suara tak tersedia (tanpa speechSynthesis/voice id-ID): subtitel tetap berjalan (G14). */
+export const NARASI_TEKS_AKTIF = "Narasi teks aktif." as const;
+
 export interface SpeechVoiceLike {
   name: string;
   lang: string;
@@ -19,6 +22,8 @@ export interface SpeechUtteranceLike {
   lang: string;
   rate: number;
   pitch: number;
+  /** Volume 0–1 (opsional agar boneka uji lama tetap sah). */
+  volume?: number;
   voice: SpeechVoiceLike | null;
   onstart: (() => void) | null;
   onend: (() => void) | null;
@@ -38,6 +43,8 @@ export interface TourNarratorState {
   enabled: boolean;
   isSpeaking: boolean;
   rate: NarratorRate;
+  /** Volume suara 0–1 (N19-4, G14). */
+  volume: number;
   activeKey: TourNarrationKey | "custom" | null;
   sentences: readonly string[];
   currentSentenceIndex: number;
@@ -53,6 +60,8 @@ export interface TourNarratorControllerOptions {
   createUtterance?: ((text: string) => SpeechUtteranceLike) | null;
   initialEnabled?: boolean;
   initialRate?: NarratorRate;
+  /** Volume awal 0–1 (bawaan 1). */
+  initialVolume?: number;
   /** Durasi fallback per kalimat (ms) untuk lingkungan tanpa speechSynthesis/voice (mis. headless Playwright). */
   fallbackSentenceMs?: number;
   onStateChange?: (state: TourNarratorState) => void;
@@ -62,12 +71,15 @@ export interface TourNarratorControllerOptions {
 export interface TourNarratorController {
   getState: () => TourNarratorState;
   speakChapter: (key: TourNarrationKey) => void;
+  /** Membacakan kalimat yang sudah terisi fakta (satu sumber teks dengan subtitel). */
+  speakSentences: (sentences: readonly string[], key: TourNarrationKey | "custom") => void;
   speakText: (text: string, customKey?: TourNarrationKey | "custom") => void;
   replay: () => void;
   stop: () => void;
   setEnabled: (enabled: boolean) => void;
   toggleEnabled: () => void;
   setRate: (rate: NarratorRate) => void;
+  setVolume: (volume: number) => void;
   refreshVoices: () => void;
   destroy: () => void;
 }
@@ -103,6 +115,12 @@ export function selectIndonesianVoice(
   if (msAny) return msAny;
 
   return idVoices[0] ?? null;
+}
+
+/** Volume dijepit ke 0–1; nilai tak valid menjadi 1. */
+export function clampVolume(volume: number): number {
+  if (!Number.isFinite(volume)) return 1;
+  return Math.min(1, Math.max(0, volume));
 }
 
 function estimateFallbackMs(
@@ -150,6 +168,7 @@ export function createTourNarratorController(
     enabled: options.initialEnabled ?? true,
     isSpeaking: false,
     rate: options.initialRate ?? 1,
+    volume: clampVolume(options.initialVolume ?? 1),
     activeKey: null,
     sentences: [],
     currentSentenceIndex: 0,
@@ -277,6 +296,7 @@ export function createTourNarratorController(
     utterance.lang = selectedVoice?.lang || "id-ID";
     utterance.rate = state.rate;
     utterance.pitch = 1;
+    utterance.volume = state.volume;
     utterance.voice = selectedVoice;
 
     let startedOrFinished = false;
@@ -383,6 +403,10 @@ export function createTourNarratorController(
       startSpeaking(entry.sentences, key);
     },
 
+    speakSentences: (sentences: readonly string[], key: TourNarrationKey | "custom") => {
+      startSpeaking(sentences, key);
+    },
+
     speakText: (text: string, customKey: TourNarrationKey | "custom" = "custom") => {
       const sentences = splitNarrationSentences(text);
       startSpeaking(sentences, customKey);
@@ -443,6 +467,11 @@ export function createTourNarratorController(
       if (wasSpeaking && state.enabled && activeKey !== null && sentences.length > 0) {
         startSpeaking(sentences, activeKey);
       }
+    },
+
+    setVolume: (volume: number) => {
+      if (destroyed) return;
+      emitState({ volume: clampVolume(volume) });
     },
 
     refreshVoices: () => {

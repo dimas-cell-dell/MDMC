@@ -31,6 +31,11 @@ export interface TourNarasi {
 export interface TourNarasiTerisi {
   title: string;
   body: string;
+  /**
+   * Kalimat `body` yang sudah terisi (kosong bila `waiting`). Dipakai suara dan subtitel:
+   * `body` TIDAK boleh dipecah ulang karena angka berformat id-ID memuat titik ribuan.
+   */
+  sentences: string[];
   happened: string[];
   caps: string[];
   /** Jumlah kalimat/butir/caption yang ditahan karena fakta belum tersedia. */
@@ -175,6 +180,7 @@ export function renderNarasi(narasi: TourNarasi, facts: TourFacts): TourNarasiTe
   return {
     title: narasi.title,
     body: waiting ? NARASI_MENUNGGU : bodyParts.join(" "),
+    sentences: bodyParts,
     happened: happened.lines,
     caps: caps.lines,
     withheld: withheld + happened.withheld + caps.withheld,

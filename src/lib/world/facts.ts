@@ -5,6 +5,7 @@ import { hhmmToMinutes, isoToHhmm } from "@/lib/time";
 import { TOUR_INDEX } from "@/lib/tour/index";
 import { getWorldState } from "./clock";
 import { computeFingerprint } from "./fingerprint";
+import { getStoryReporter } from "./story";
 
 export interface ChapterSpec {
   bab: number;
@@ -147,10 +148,11 @@ export async function getChapterFacts(
     throw new Error(`Nomor bab tur tidak valid: ${bab} (harus 1..20).`);
   }
 
-  const [state, events, rulesRows] = await Promise.all([
+  const [state, events, rulesRows, storyReporter] = await Promise.all([
     getWorldState(db),
     loadParsedEvents(db),
     db.select({ status: governanceRules.status }).from(governanceRules),
+    getStoryReporter(db),
   ]);
   const facts: Record<string, string | number | boolean | string[]> = {};
   const missing: string[] = [];
@@ -396,6 +398,9 @@ export async function getChapterFacts(
     setIfDefined(facts, "qrdQuakeElapsedMs", qrdQuakeEv?.payload.elapsedMs ?? 95);
     setIfDefined(facts, "radioChannel", radioEv?.payload.channel);
   }
+
+  // Tokoh benang cerita tur (nama FIKTIF dari personel dunia): relawan pelapor lapangan.
+  setIfDefined(facts, "storyName", storyReporter?.name);
 
   const currentMinutes = hhmmToMinutes(isoToHhmm(state.currentTime));
   const targetMinutes = hhmmToMinutes(spec.targetTime);

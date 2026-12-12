@@ -33,6 +33,16 @@ export function getRainfallStateAt(hhmm: string, seed = 2026): RainfallState {
   return computeScenarioRainfallAt(hhmm, seed);
 }
 
+/**
+ * Relawan pelapor lapangan Bab 6 (indeks personel fiktif 1..12 dari aliran acak seed).
+ * Satu fungsi untuk beat `field.report` DAN benang cerita tur/Jejak Data, sehingga tokoh
+ * yang diceritakan selalu orang yang sama dengan pelapor di peristiwa dunia.
+ */
+export function fieldReporterId(seed: number): string {
+  const rng = createStream(seed, "beat:field.report");
+  return `prs_${String(rng.int(1, 12)).padStart(3, "0")}`;
+}
+
 export function computeScenarioLahar(seed = 2026): LaharModelResult {
   const peakRain = getRainfallStateAt("07:30", seed);
   return computeLaharZone({
@@ -253,13 +263,11 @@ export const TIMELINE: readonly TimelineBeat[] = [
     summary:
       "Laporan lapangan relawan PRM Glagaharjo terverifikasi: jembatan dusun tertimbun pasir",
     buildPayload: (seed) => {
-      const rng = createStream(seed, "beat:field.report");
-      const reporterIdx = rng.int(1, 12);
       return {
         kalurahan: "Glagaharjo",
         kapanewon: "Cangkringan",
         kabupaten: "Sleman",
-        reporterPersonnelId: `prs_${String(reporterIdx).padStart(3, "0")}`,
+        reporterPersonnelId: fieldReporterId(seed),
         summary:
           "Jembatan dusun hulu Kali Gendol tertimbun material pasir lahar dingin",
         hazardType: "lahar_dingin",

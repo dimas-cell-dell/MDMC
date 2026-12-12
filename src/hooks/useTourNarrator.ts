@@ -14,6 +14,7 @@ import type { TourNarrationKey } from "@/lib/tour/narrationScripts";
 export interface UseTourNarratorOptions {
   initialEnabled?: boolean;
   initialRate?: NarratorRate;
+  initialVolume?: number;
   initialSubtitleVisible?: boolean;
   initialWaitForNarration?: boolean;
   onNarrationComplete?: (key: TourNarrationKey | "custom") => void;
@@ -23,12 +24,14 @@ export interface UseTourNarratorReturn extends TourNarratorState {
   subtitleVisible: boolean;
   waitForNarration: boolean;
   speakChapter: (key: TourNarrationKey) => void;
+  speakSentences: (sentences: readonly string[], key: TourNarrationKey | "custom") => void;
   speakText: (text: string, customKey?: TourNarrationKey | "custom") => void;
   replay: () => void;
   stop: () => void;
   setEnabled: (enabled: boolean) => void;
   toggleEnabled: () => void;
   setRate: (rate: NarratorRate) => void;
+  setVolume: (volume: number) => void;
   setSubtitleVisible: (visible: boolean) => void;
   toggleSubtitle: () => void;
   setWaitForNarration: (wait: boolean) => void;
@@ -66,6 +69,7 @@ export function useTourNarrator(
   const {
     initialEnabled = true,
     initialRate = 1,
+    initialVolume = 1,
     initialSubtitleVisible = true,
     initialWaitForNarration = true,
     onNarrationComplete,
@@ -86,6 +90,7 @@ export function useTourNarrator(
     enabled: initialEnabled,
     isSpeaking: false,
     rate: initialRate,
+    volume: initialVolume,
     activeKey: null,
     sentences: [],
     currentSentenceIndex: 0,
@@ -103,6 +108,7 @@ export function useTourNarrator(
       createUtterance: bridge.createUtterance,
       initialEnabled,
       initialRate,
+      initialVolume,
       onStateChange: (next) => {
         setNarratorState(next);
       },
@@ -150,6 +156,13 @@ export function useTourNarrator(
     controllerRef.current?.speakChapter(key);
   }, []);
 
+  const speakSentences = useCallback(
+    (sentences: readonly string[], key: TourNarrationKey | "custom") => {
+      controllerRef.current?.speakSentences(sentences, key);
+    },
+    []
+  );
+
   const speakText = useCallback(
     (text: string, customKey: TourNarrationKey | "custom" = "custom") => {
       controllerRef.current?.speakText(text, customKey);
@@ -177,6 +190,10 @@ export function useTourNarrator(
     controllerRef.current?.setRate(rate);
   }, []);
 
+  const setVolume = useCallback((volume: number) => {
+    controllerRef.current?.setVolume(volume);
+  }, []);
+
   const toggleSubtitle = useCallback(() => {
     setSubtitleVisible((v) => !v);
   }, []);
@@ -190,12 +207,14 @@ export function useTourNarrator(
     subtitleVisible,
     waitForNarration,
     speakChapter,
+    speakSentences,
     speakText,
     replay,
     stop,
     setEnabled,
     toggleEnabled,
     setRate,
+    setVolume,
     setSubtitleVisible,
     toggleSubtitle,
     setWaitForNarration,

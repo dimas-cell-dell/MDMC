@@ -1,8 +1,8 @@
 /**
  * Inti murni audit kait tur (G21, N19-1).
  *
- * Memeriksa bahwa setiap selector pada langkah bab tur (`spotlightSelector`,
- * `clickSelectors`, `scrollSelector`) benar-benar dideklarasikan pada kode halaman modul
+ * Memeriksa bahwa setiap selector pada skrip DSL bab tur (`focus`, `click`, `type`, `ask`,
+ * `scroll`, `await`, dan cadangan `fb`) benar-benar dideklarasikan pada kode halaman modul
  * (`data-testid` / `data-tour`). Hanya selector atribut tunggal yang dapat diaudit;
  * selector majemuk dilaporkan sebagai "tak dapat diaudit".
  *
@@ -59,19 +59,48 @@ export function parseHookSelector(selector: string): ParsedHookSelector | null {
   return { attr: m[1] as HookAttr, value };
 }
 
-/** Menelusuri seluruh langkah DSL bab dan mengumpulkan selector yang dipakainya. */
+/**
+ * Menelusuri seluruh op skrip DSL bab (N19-4) dan mengumpulkan selector yang dipakainya,
+ * termasuk selector cadangan `fb`. `stepIndex` = indeks halaman (hitungan `navigate`).
+ * Pengelompokan `kind`: `focus` → spotlight; `click`/`type`/`ask` (+ tombol kirim) → click;
+ * `scroll`/`await` → scroll (penempatan/penantian elemen).
+ */
 export function collectChapterSelectors(chapters: readonly TourChapterConfig[]): TourSelectorRef[] {
   const refs: TourSelectorRef[] = [];
   for (const chapter of chapters) {
-    chapter.steps.forEach((step, stepIndex) => {
-      refs.push({ bab: chapter.bab, stepIndex, kind: "spotlight", selector: step.spotlightSelector });
-      for (const click of step.clickSelectors ?? []) {
-        refs.push({ bab: chapter.bab, stepIndex, kind: "click", selector: click });
+    let stepIndex = -1;
+    const push = (kind: TourSelectorKind, selector: string | undefined): void => {
+      if (selector === undefined) return;
+      refs.push({ bab: chapter.bab, stepIndex: Math.max(0, stepIndex), kind, selector });
+    };
+    for (const op of chapter.script) {
+      switch (op.op) {
+        case "navigate":
+          stepIndex += 1;
+          break;
+        case "focus":
+          push("spotlight", op.sel);
+          push("spotlight", op.fb);
+          break;
+        case "click":
+        case "type":
+          push("click", op.sel);
+          push("click", op.fb);
+          break;
+        case "ask":
+          push("click", op.sel);
+          push("click", op.fb);
+          push("click", op.submit);
+          break;
+        case "scroll":
+        case "await":
+          push("scroll", op.sel);
+          push("scroll", op.fb);
+          break;
+        default:
+          break;
       }
-      if (step.scrollSelector) {
-        refs.push({ bab: chapter.bab, stepIndex, kind: "scroll", selector: step.scrollSelector });
-      }
-    });
+    }
   }
   return refs;
 }

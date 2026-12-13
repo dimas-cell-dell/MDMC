@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed publik (tag <idnews>, deskripsi CDATA, media:content); isi ditulis ulang. -->
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Sindonews.com</title>
+    <link>https://www.sindonews.com</link>
+    <description>Fixture sintetis untuk tes luring</description>
+    <item>
+      <title>Air Bah Bawa Kayu dan Lumpur Terjang Dua Kecamatan di Bogor</title>
+      <link>https://nasional.sindonews.com/read/4000001/15/air-bah-bawa-kayu-dan-lumpur-terjang-dua-kecamatan-di-bogor</link>
+      <idnews>4000001</idnews>
+      <pubDate>Sun, 13 Dec 2026 07:55:00 +0700</pubDate>
+      <description><![CDATA[Aliran deras bercampur gelondongan kayu merusak puluhan rumah dan sawah. BPBD menetapkan masa tanggap darurat selama tujuh hari.]]></description>
+      <media:content url="https://cdn.example.test/sindo/1.jpg" medium="image" />
+    </item>
+    <item>
+      <title>Kunjungan Kerja Komisi Bahas Kesiapan Dana Cadangan Bencana di Daerah</title>
+      <link>https://nasional.sindonews.com/read/4000002/15/kunjungan-kerja-komisi-bahas-kesiapan-dana-cadangan-bencana</link>
+      <idnews>4000002</idnews>
+      <pubDate>Sun, 13 Dec 2026 07:10:00 +0700</pubDate>
+      <description><![CDATA[Anggota dewan meminta pemerintah daerah memastikan dana cadangan mudah dicairkan.]]></description>
+      <media:content url="https://cdn.example.test/sindo/2.jpg" medium="image" />
+    </item>
+    <item>
+      <title>Festival Kuliner Nusantara Hadirkan Seratus Tenant</title>
+      <link>https://lifestyle.sindonews.com/read/4000003/156/festival-kuliner-nusantara-hadirkan-seratus-tenant</link>
+      <idnews>4000003</idnews>
+      <pubDate>Sun, 13 Dec 2026 06:30:00 +0700</pubDate>
+      <description><![CDATA[Festival berlangsung tiga hari dengan ratusan menu tradisional.]]></description>
+      <media:content url="https://cdn.example.test/sindo/3.jpg" medium="image" />
+    </item>
+  </channel>
+</rss>

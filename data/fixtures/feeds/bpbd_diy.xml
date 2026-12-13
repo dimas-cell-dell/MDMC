@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed portal pemerintah daerah (atom:link self, pubDate tanggal saja 00:00:00 GMT, category & deskripsi CDATA, enclosure); isi ditulis ulang. -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>BPBD DIY (fixture sintetis)</title>
+    <link>https://bpbd.jogjaprov.go.id</link>
+    <atom:link href="https://bpbd.jogjaprov.go.id/rss.xml" rel="self" type="application/rss+xml" />
+    <description>Fixture sintetis untuk tes luring</description>
+    <language>id-id</language>
+    <item>
+      <title><![CDATA[Sungai Code Meluap, Puluhan Rumah di Kota Yogyakarta Terendam]]></title>
+      <link>https://bpbd.jogjaprov.go.id/berita/detail/sungai-code-meluap-puluhan-rumah-di-kota-yogyakarta-terendam</link>
+      <guid isPermaLink="true">https://bpbd.jogjaprov.go.id/berita/detail/sungai-code-meluap-puluhan-rumah-di-kota-yogyakarta-terendam</guid>
+      <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <description><![CDATA[Yogyakarta, 13 Desember 2026 – Hujan deras sejak sore menaikkan debit Sungai Code. Puluhan rumah di bantaran terendam dan warga mengungsi ke balai kelurahan.]]></description>
+      <enclosure url="https://cdn.example.test/bpbd-diy/1.jpg" length="0" type="image/jpeg" />
+    </item>
+    <item>
+      <title><![CDATA[Pelatihan Relawan Tanggap Bencana Diikuti 200 Peserta dari Lima Kabupaten]]></title>
+      <link>https://bpbd.jogjaprov.go.id/berita/detail/pelatihan-relawan-tanggap-bencana-diikuti-200-peserta</link>
+      <guid isPermaLink="true">https://bpbd.jogjaprov.go.id/berita/detail/pelatihan-relawan-tanggap-bencana-diikuti-200-peserta</guid>
+      <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <description><![CDATA[Peserta belajar teknik pertolongan pertama dan pengelolaan dapur umum.]]></description>
+      <enclosure url="https://cdn.example.test/bpbd-diy/2.jpg" length="0" type="image/jpeg" />
+    </item>
+    <item>
+      <title><![CDATA[Rapat Koordinasi Kehumasan Pemerintah Daerah Digelar Rutin]]></title>
+      <link>https://bpbd.jogjaprov.go.id/berita/detail/rapat-koordinasi-kehumasan-pemerintah-daerah-digelar-rutin</link>
+      <guid isPermaLink="true">https://bpbd.jogjaprov.go.id/berita/detail/rapat-koordinasi-kehumasan-pemerintah-daerah-digelar-rutin</guid>
+      <pubDate>Sat, 12 Dec 2026 00:00:00 GMT</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <description><![CDATA[Rapat membahas jadwal publikasi dan pembagian tugas antarunit.]]></description>
+      <enclosure url="https://cdn.example.test/bpbd-diy/3.jpg" length="0" type="image/jpeg" />
+    </item>
+  </channel>
+</rss>

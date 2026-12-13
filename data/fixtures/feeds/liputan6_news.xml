@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed publik (judul/deskripsi CDATA, guid isPermaLink=false, category, media:*); isi ditulis ulang. -->
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Liputan6.com - News</title>
+    <link>https://www.liputan6.com</link>
+    <description>Fixture sintetis untuk tes luring</description>
+    <item>
+      <title><![CDATA[Banjir Rendam 1.200 Rumah di Demak, Ribuan Warga Mengungsi]]></title>
+      <link>https://www.liputan6.com/news/read/5000001/banjir-rendam-1200-rumah-di-demak-ribuan-warga-mengungsi</link>
+      <guid isPermaLink="false">fixture-l6-5000001</guid>
+      <pubDate>Sun, 13 Dec 2026 08:05:00 +0700</pubDate>
+      <category><![CDATA[News]]></category>
+      <description><![CDATA[Tanggul sungai jebol dan air masuk ke permukiman di sejumlah kecamatan. Ribuan warga bertahan di posko pengungsian yang didirikan BPBD Demak.]]></description>
+      <media:thumbnail url="https://cdn.example.test/l6/1.jpg" width="300" height="200" />
+      <media:content url="https://cdn.example.test/l6/1.jpg" medium="image" />
+    </item>
+    <item>
+      <title><![CDATA[Seminar Nasional Kebencanaan Bahas Strategi Pengurangan Risiko Banjir]]></title>
+      <link>https://www.liputan6.com/news/read/5000002/seminar-nasional-kebencanaan-bahas-strategi-pengurangan-risiko-banjir</link>
+      <guid isPermaLink="false">fixture-l6-5000002</guid>
+      <pubDate>Sun, 13 Dec 2026 07:30:00 +0700</pubDate>
+      <category><![CDATA[News]]></category>
+      <description><![CDATA[Akademisi dan praktisi memaparkan hasil penelitian dan praktik baik penanganan banjir perkotaan.]]></description>
+      <media:thumbnail url="https://cdn.example.test/l6/2.jpg" width="300" height="200" />
+      <media:content url="https://cdn.example.test/l6/2.jpg" medium="image" />
+    </item>
+    <item>
+      <title><![CDATA[Harga Cabai Rawit Turun di Sejumlah Pasar Tradisional]]></title>
+      <link>https://www.liputan6.com/news/read/5000003/harga-cabai-rawit-turun-di-sejumlah-pasar-tradisional</link>
+      <guid isPermaLink="false">fixture-l6-5000003</guid>
+      <pubDate>Sun, 13 Dec 2026 07:00:00 +0700</pubDate>
+      <category><![CDATA[News]]></category>
+      <description><![CDATA[Pasokan dari petani meningkat sehingga harga turun dalam sepekan terakhir.]]></description>
+      <media:thumbnail url="https://cdn.example.test/l6/3.jpg" width="300" height="200" />
+      <media:content url="https://cdn.example.test/l6/3.jpg" medium="image" />
+    </item>
+  </channel>
+</rss>

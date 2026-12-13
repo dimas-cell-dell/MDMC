@@ -1,0 +1,50 @@
+﻿<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:mi="http://schemas.ingestion.microsoft.com/common/">
+  <!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed publik (tanpa deklarasi XML, BOM, content:encoded panjang dengan <figure>, original_url, mi:dateTimeWritten, dc:creator); isi ditulis ulang. -->
+  <channel>
+    <title>kumparan</title>
+    <link>https://kumparan.com</link>
+    <description></description>
+    <language>id</language>
+    <atom:link href="https://lapi.kumparan.com/v2.0/rss/" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Banjir Rob Rendam Pesisir Pekalongan, Warga Mengungsi ke Masjid</title>
+      <link>https://kumparan.com/kumparannews/banjir-rob-rendam-pesisir-pekalongan-warga-mengungsi-ke-masjid-28fixture1</link>
+      <description>Air laut pasang menggenangi rumah warga di pesisir utara. Sejumlah keluarga memilih mengungsi dan dapur umum dibuka oleh relawan. #update #kumparannews</description>
+      <content:encoded><![CDATA[<figure><img src="https://cdn.example.test/kum/1.jpg" alt="Ilustrasi banjir rob" /><figcaption>Ilustrasi (fixture sintetis)</figcaption></figure><p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN. Paragraf panjang yang tidak boleh ikut terambil.</p><p>Paragraf kedua.</p>]]></content:encoded>
+      <author>redaksi@example.test (Redaksi Fiktif)</author>
+      <category>News</category>
+      <guid isPermaLink="false">fixture-kum-1</guid>
+      <pubDate>Sun, 13 Dec 2026 01:00:00 GMT</pubDate>
+      <enclosure url="https://cdn.example.test/kum/1.jpg" length="0" type="image/jpeg" />
+      <dc:creator>Redaksi Fiktif</dc:creator>
+      <mi:dateTimeWritten>2026-12-13T01:00:00Z</mi:dateTimeWritten>
+      <original_url>https://kumparan.com/kumparannews/banjir-rob-rendam-pesisir-pekalongan-warga-mengungsi-ke-masjid-28fixture1</original_url>
+    </item>
+    <item>
+      <title>Pemkab Gunungkidul Siapkan Rp2 Miliar Dana BTT untuk Penanganan Bencana Tahun Depan</title>
+      <link>https://kumparan.com/kumparannews/pemkab-gunungkidul-siapkan-dana-btt-28fixture2</link>
+      <description>Dana belanja tidak terduga dialokasikan untuk antisipasi kebutuhan mendesak dan belum digunakan. #update</description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+      <author>redaksi@example.test (Redaksi Fiktif)</author>
+      <category>News</category>
+      <guid isPermaLink="false">fixture-kum-2</guid>
+      <pubDate>Sun, 13 Dec 2026 00:30:00 GMT</pubDate>
+      <dc:creator>Redaksi Fiktif</dc:creator>
+      <mi:dateTimeWritten>2026-12-13T00:30:00Z</mi:dateTimeWritten>
+      <original_url>https://kumparan.com/kumparannews/pemkab-gunungkidul-siapkan-dana-btt-28fixture2</original_url>
+    </item>
+    <item>
+      <title>Tren Gawai Lipat Meningkat di Kalangan Pekerja Muda</title>
+      <link>https://kumparan.com/kumparantech/tren-gawai-lipat-meningkat-28fixture3</link>
+      <description>Penjualan gawai lipat naik pada kuartal terakhir tahun ini. #update #tech</description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+      <author>redaksi@example.test (Redaksi Fiktif)</author>
+      <category>Tech</category>
+      <guid isPermaLink="false">fixture-kum-3</guid>
+      <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+      <dc:creator>Redaksi Fiktif</dc:creator>
+      <mi:dateTimeWritten>2026-12-13T00:00:00Z</mi:dateTimeWritten>
+      <original_url>https://kumparan.com/kumparantech/tren-gawai-lipat-meningkat-28fixture3</original_url>
+    </item>
+  </channel>
+</rss>

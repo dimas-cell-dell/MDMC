@@ -59,6 +59,7 @@ import {
   readNewsMaxAgeHoursFromEnv,
 } from "@/lib/live/newsScraper";
 import { clearConditionalSourceCache } from "@/lib/live/singleFlight";
+import { getEnabledFeedSources } from "@/lib/live/sourceRegistry";
 import { FAST_TRACK_MEDIA_BADGE_LABEL, classifyTrustTier } from "@/lib/live/trustEngine";
 import type { HazardType, IncidentRecord } from "@/lib/types/incident";
 
@@ -1114,7 +1115,8 @@ function buildRss(items: readonly FeedItem[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Umpan Uji</title>\n${body}\n</channel></rss>`;
 }
 
-const ALL_FEED_URLS: readonly string[] = [
+/** Delapan umpan berita yang sudah ada sebelum N20-4 — wajib tetap diambil. */
+const LEGACY_FEED_URLS: readonly string[] = [
   ANTARA_JOGJA_TERKINI_RSS,
   ANTARA_JOGJA_PERISTIWA_RSS,
   GOOGLE_NEWS_DIY_RSS,
@@ -1124,6 +1126,12 @@ const ALL_FEED_URLS: readonly string[] = [
   GOOGLE_NEWS_BANJIR_LONGSOR_RSS,
   GOOGLE_NEWS_CREDIBLE_REGIONAL_RSS,
 ];
+
+/**
+ * Sejak N20-4 daftar umpan hidup di registri sumber tunggal (8 lama + 14 baru; dicatat di docs/DEVIATIONS.md).
+ * Satu putaran Live meminta setiap umpan aktif tepat sekali dan tidak ada permintaan lain.
+ */
+const ALL_FEED_URLS: readonly string[] = getEnabledFeedSources().map((source) => source.url);
 
 interface StubFetch {
   fetchFn: typeof fetch;
@@ -1549,7 +1557,10 @@ describe("N20-2 · I. kesamaan jalur produksi dengan audit (satu gerbang, dua pe
     expect(stats?.maxAgeHours).toBeNull();
     expect(stats?.staleDropped).toBeGreaterThanOrEqual(2); // N076 & N079 berusia 800 jam pada jam acuan.
 
-    // Hanya URL umpan yang diminta (8 umpan); tidak ada panggilan lain (mis. Gemini) dan tidak ada jaringan nyata.
+    // Hanya URL umpan yang diminta (seluruh umpan aktif registri: 8 lama + 14 baru, masing-masing sekali); tidak ada
+    // panggilan lain (mis. Gemini) dan tidak ada jaringan nyata.
+    for (const url of LEGACY_FEED_URLS) expect(ALL_FEED_URLS).toContain(url);
+    expect(ALL_FEED_URLS.length).toBeGreaterThanOrEqual(LEGACY_FEED_URLS.length);
     expect(stub.calls().sort()).toEqual([...ALL_FEED_URLS].sort());
     expect(networkCalls).toBe(0);
   });

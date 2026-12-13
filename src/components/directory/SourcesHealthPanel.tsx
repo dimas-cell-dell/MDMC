@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  Ban,
   CheckCircle2,
   Clock,
   Database,
@@ -15,14 +16,17 @@ import {
   WifiOff,
 } from "lucide-react";
 import {
+  LIVE_SOURCE_GROUP_LABELS,
   getSourceStatusBadgeMeta,
+  listUnavailableSources,
   mergeLiveSourceHealthEntries,
   summarizeSourceHealth,
   type LiveSourceCategory,
   type LiveSourceHealthViewItem,
-} from "@/lib/live/directoryHelpers";
+} from "@/lib/live/sourceCatalog";
 import { FilterReviewPanel } from "@/components/news/FilterReviewPanel";
 import type { LiveSourceHealthStatus } from "@/lib/live/singleFlight";
+import { LIVE_SOURCE_CATEGORIES, summarizeRegistry } from "@/lib/live/sourceRegistry";
 import { formatIncidentTimeShort } from "@/lib/radar/commandHelpers";
 
 interface SourcesApiPayload {
@@ -52,13 +56,10 @@ export interface SourcesHealthPanelProps {
   initialSources?: LiveSourceHealthViewItem[];
 }
 
-const CATEGORY_OPTIONS: ReadonlyArray<"ALL" | LiveSourceCategory> = [
-  "ALL",
-  "Otoritas Resmi Indonesia",
-  "Otoritas & Kemanusiaan Global",
-  "Kualitas Udara & Lingkungan",
-  "Media Kredibel Terverifikasi",
-];
+// N20-4: kategori dan jumlah sumber dibaca dari registri sumber tunggal (bukan daftar manual).
+const CATEGORY_OPTIONS: ReadonlyArray<"ALL" | LiveSourceCategory> = ["ALL", ...LIVE_SOURCE_CATEGORIES];
+const REGISTRY_SUMMARY = summarizeRegistry();
+const UNAVAILABLE_SOURCES = listUnavailableSources();
 
 const STATUS_OPTIONS: ReadonlyArray<{
   key: "ALL" | LiveSourceHealthStatus;
@@ -190,7 +191,8 @@ export function SourcesHealthPanel({
               Pantau status real-time seluruh {summary.total} feed eksternal yang menopang Mode Live
               MDIS langsung dari mesin <code>singleFlight.ts</code> — meliputi otoritas resmi
               Indonesia (BMKG, BNPB, PVMBG), otoritas internasional (Darwin VAAC, USGS, GDACS,
-              ReliefWeb), kualitas udara ISPU Open-Meteo, serta 8 kanal media kredibel terverifikasi.
+              ReliefWeb), kualitas udara ISPU Open-Meteo, serta {REGISTRY_SUMMARY.feedAktif} feed berita dan siaran pers
+              (media lokal &amp; nasional, BPBD DIY/kabupaten, dan kanal Persyarikatan).
             </p>
           </div>
 
@@ -419,7 +421,7 @@ export function SourcesHealthPanel({
         </div>
       </section>
 
-      {/* Filter & Tabel 18+ Feed Real-Time */}
+      {/* Filter & Tabel Feed Real-Time (daftar dari registri sumber tunggal) */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -500,6 +502,15 @@ export function SourcesHealthPanel({
                       <p className="mt-0.5 text-[11px] text-slate-500 leading-snug">
                         {src.description}
                       </p>
+                      {src.attribution && (
+                        <p
+                          data-testid={`source-attribution-${src.key}`}
+                          className="mt-0.5 text-[10.5px] leading-snug text-slate-500"
+                        >
+                          {src.attribution}
+                          {src.verifiedAt ? ` Diverifikasi ${src.verifiedAt}; tanpa API key.` : ""}
+                        </p>
+                      )}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <div className="font-semibold text-slate-800">
@@ -574,6 +585,81 @@ export function SourcesHealthPanel({
             <code>verification_assignments</code>, &amp; <code>osint_signals</code>{" "}
             terisolasi penuh dari tabel simulasi <code>world_events</code>.
           </div>
+        </div>
+      </section>
+
+      {/* N20-4: Sumber yang diperiksa tetapi TIDAK tersedia — dicatat jujur, tidak dipaksakan, tidak ikut hitungan di atas */}
+      <section
+        data-testid="sources-unavailable-section"
+        aria-labelledby="sources-unavailable-heading"
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="sources-unavailable-heading"
+            className="flex items-center gap-2 text-sm font-black text-slate-950"
+          >
+            <Ban className="h-4 w-4 text-slate-600" aria-hidden="true" />
+            Sumber Tidak Tersedia ({UNAVAILABLE_SOURCES.length})
+          </h2>
+          <span
+            data-testid="sources-registry-summary"
+            className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-semibold text-slate-700"
+          >
+            Registri: {REGISTRY_SUMMARY.tersedia} tersedia ({REGISTRY_SUMMARY.adaptorKhusus} adaptor khusus +{" "}
+            {REGISTRY_SUMMARY.feedAktif} feed) · {REGISTRY_SUMMARY.tidakTersedia} tidak tersedia
+          </span>
+        </div>
+        <p className="max-w-4xl text-[11.5px] leading-relaxed text-slate-700">
+          Kandidat berikut diperiksa dan terbukti tidak dapat dipakai (HTTP 403/404, koneksi gagal, tanpa feed RSS yang valid,
+          atau izin belum terverifikasi). Sumber ini <strong>tidak diambil</strong>, tidak ikut hitungan kesehatan di atas, dan
+          perlindungan bot situs tidak dielakkan. Kolom Rujukan memuat alamat yang diperiksa, bukan endpoint yang diambil.
+        </p>
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table data-testid="sources-unavailable-table" className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-700">
+              <tr>
+                <th className="px-4 py-2.5">Sumber</th>
+                <th className="px-3 py-2.5">Kelompok</th>
+                <th className="px-3 py-2.5">Alasan (hasil pemeriksaan)</th>
+                <th className="px-3 py-2.5 whitespace-nowrap">Diperiksa</th>
+                <th className="px-4 py-2.5 text-right">Rujukan</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {UNAVAILABLE_SOURCES.map((src) => (
+                <tr
+                  key={src.key}
+                  data-testid={`source-unavailable-${src.key}`}
+                  className="align-top hover:bg-slate-50/80"
+                >
+                  <td className="px-4 py-3 max-w-[260px]">
+                    <div className="font-extrabold text-slate-950">{src.name}</div>
+                    <div className="text-[11px] font-semibold text-slate-600">
+                      {src.provider} · <code className="text-[10px]">{src.key}</code>
+                    </div>
+                  </td>
+                  <td className="px-3 py-3 text-[11px] text-slate-700">
+                    <div className="font-semibold">{LIVE_SOURCE_GROUP_LABELS[src.group]}</div>
+                    <div className="text-slate-500">{src.category}</div>
+                  </td>
+                  <td className="px-3 py-3 max-w-[460px] text-[11.5px] leading-snug text-slate-800">{src.reason}</td>
+                  <td className="px-3 py-3 whitespace-nowrap font-mono text-[11px] text-slate-700">{src.verifiedAt}</td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <a
+                      href={src.probedUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                    >
+                      Rujukan
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
       </div>

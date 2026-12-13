@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed WordPress (banyak <category>, content:encoded berisi h3/ul/li/figure/img, ETag/Last-Modified dari server); isi ditulis ulang. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>BPBD Gunungkidul</title>
+    <atom:link href="https://bpbd.gunungkidulkab.go.id/feed/" rel="self" type="application/rss+xml" />
+    <link>https://bpbd.gunungkidulkab.go.id</link>
+    <description></description>
+    <lastBuildDate>Sun, 13 Dec 2026 01:30:00 +0000</lastBuildDate>
+    <language>id</language>
+    <item>
+      <title>Aliran Deras dari Perbukitan Terjang Permukiman di Gunungkidul, Warga Selamatkan Diri</title>
+      <link>https://bpbd.gunungkidulkab.go.id/2026/12/13/aliran-deras-dari-perbukitan-terjang-permukiman-di-gunungkidul/</link>
+      <comments>https://bpbd.gunungkidulkab.go.id/2026/12/13/aliran-deras-dari-perbukitan-terjang-permukiman-di-gunungkidul/#respond</comments>
+      <dc:creator><![CDATA[bpbd gunungkidul]]></dc:creator>
+      <pubDate>Sun, 13 Dec 2026 01:30:00 +0000</pubDate>
+      <category><![CDATA[Artikel]]></category>
+      <category><![CDATA[bencana]]></category>
+      <category><![CDATA[gunungkidul]]></category>
+      <guid isPermaLink="false">https://bpbd.gunungkidulkab.go.id/?p=800001</guid>
+      <description><![CDATA[Hujan lebat memicu limpasan air yang menerjang beberapa rumah di kaki bukit. Sejumlah warga diungsikan sementara ke rumah kerabat.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p><h3>Kronologi</h3><ul><li>Poin kronologi satu</li><li>Poin kronologi dua</li></ul><figure><img src="https://cdn.example.test/bpbd-gk/1.jpg" alt="Foto lokasi" /></figure>]]></content:encoded>
+      <wfw:commentRss>https://bpbd.gunungkidulkab.go.id/2026/12/13/aliran-deras-dari-perbukitan-terjang-permukiman-di-gunungkidul/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>BPBD Sleman Gelar Simulasi Evakuasi Erupsi Merapi di Tiga Desa, Ratusan Warga Dilibatkan</title>
+      <link>https://bpbd.gunungkidulkab.go.id/2026/12/12/bpbd-sleman-gelar-simulasi-evakuasi-erupsi-merapi/</link>
+      <comments>https://bpbd.gunungkidulkab.go.id/2026/12/12/bpbd-sleman-gelar-simulasi-evakuasi-erupsi-merapi/#respond</comments>
+      <dc:creator><![CDATA[bpbd gunungkidul]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 05:00:00 +0000</pubDate>
+      <category><![CDATA[Artikel]]></category>
+      <category><![CDATA[simulasi]]></category>
+      <guid isPermaLink="false">https://bpbd.gunungkidulkab.go.id/?p=800002</guid>
+      <description><![CDATA[Latihan evakuasi dilakukan berjenjang mulai dari sirene peringatan hingga pengungsian ke barak.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+      <wfw:commentRss>https://bpbd.gunungkidulkab.go.id/2026/12/12/bpbd-sleman-gelar-simulasi-evakuasi-erupsi-merapi/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>Jadwal Pemadaman Listrik Terencana Akhir Pekan</title>
+      <link>https://bpbd.gunungkidulkab.go.id/2026/12/11/jadwal-pemadaman-listrik-terencana-akhir-pekan/</link>
+      <comments>https://bpbd.gunungkidulkab.go.id/2026/12/11/jadwal-pemadaman-listrik-terencana-akhir-pekan/#respond</comments>
+      <dc:creator><![CDATA[bpbd gunungkidul]]></dc:creator>
+      <pubDate>Fri, 11 Dec 2026 05:00:00 +0000</pubDate>
+      <category><![CDATA[Pengumuman]]></category>
+      <guid isPermaLink="false">https://bpbd.gunungkidulkab.go.id/?p=800003</guid>
+      <description><![CDATA[Pemadaman dilakukan bergilir untuk pemeliharaan jaringan.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+      <wfw:commentRss>https://bpbd.gunungkidulkab.go.id/2026/12/11/jadwal-pemadaman-listrik-terencana-akhir-pekan/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+  </channel>
+</rss>

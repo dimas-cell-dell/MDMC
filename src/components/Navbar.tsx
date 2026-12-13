@@ -65,7 +65,7 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
       {
         href: "/sumber-data",
         label: "Sumber Data",
-        description: "Status real-time 18+ feed & Single-Flight",
+        description: "Status real-time seluruh sumber & Single-Flight",
         icon: Activity,
       },
     ],

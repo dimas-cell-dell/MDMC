@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed publik (CDATA + content:encoded + dc:creator + pubDate +0700); isi ditulis ulang, bukan tangkapan asli. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Harian Jogja</title>
+    <link>https://www.harianjogja.com</link>
+    <description>Fixture sintetis untuk tes luring</description>
+    <item>
+      <title><![CDATA[Banjir Genangi Jalan Bantul-Imogiri, Dua Dusun Terisolasi - Warga Mengungsi]]></title>
+      <link>https://www.harianjogja.com/read/2026/12/13/501/1000001/banjir-genangi-jalan-bantul-imogiri</link>
+      <dc:creator><![CDATA[Redaksi Fiktif]]></dc:creator>
+      <pubDate>Sun, 13 Dec 2026 08:10:00 +0700</pubDate>
+      <description><![CDATA[Air setinggi lutut orang dewasa menggenangi ruas jalan setelah hujan lebat semalaman. Relawan dan BPBD Bantul mengevakuasi warga dengan perahu karet.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN. Paragraf panjang yang tidak boleh ikut terambil ke cuplikan insiden.</p><p>Paragraf kedua dari isi penuh.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title><![CDATA[Sosialisasi Mitigasi Gempa Bumi untuk Pelajar SMA di Bantul]]></title>
+      <link>https://www.harianjogja.com/read/2026/12/13/501/1000002/sosialisasi-mitigasi-gempa-bumi-pelajar-sma-bantul</link>
+      <dc:creator><![CDATA[Redaksi Fiktif]]></dc:creator>
+      <pubDate>Sun, 13 Dec 2026 07:40:00 +0700</pubDate>
+      <description><![CDATA[Narasumber menjelaskan langkah menyelamatkan diri saat terjadi gempa kepada ratusan siswa.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title><![CDATA[Tim Basket Putri Juarai Turnamen Pelajar Tingkat Provinsi]]></title>
+      <link>https://www.harianjogja.com/read/2026/12/13/501/1000003/tim-basket-putri-juarai-turnamen-pelajar</link>
+      <dc:creator><![CDATA[Redaksi Fiktif]]></dc:creator>
+      <pubDate>Sun, 13 Dec 2026 07:00:00 +0700</pubDate>
+      <description><![CDATA[Final berlangsung seru dan dihadiri ratusan suporter di gelanggang olahraga.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

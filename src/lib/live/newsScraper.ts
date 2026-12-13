@@ -15,10 +15,14 @@ import {
   findApprovedRejectPhrase,
   hasHazardVocabulary,
 } from "@/lib/live/newsGate";
+import { fetchRegistryFeeds } from "@/lib/live/feedAdapter";
+import type { RawRssItem } from "@/lib/live/rssParser";
+import type { LiveSourceStatusEntry } from "@/lib/live/singleFlight";
 import {
-  fetchSourceWithConditionalCache,
-  type LiveSourceStatusEntry,
-} from "@/lib/live/singleFlight";
+  getEnabledFeedSources,
+  hasFeedSpec,
+  type LiveSourceDef,
+} from "@/lib/live/sourceRegistry";
 import type {
   HazardType,
   IncidentRecord,
@@ -26,114 +30,24 @@ import type {
   NewsFilterAudit,
 } from "@/lib/types/incident";
 
-export const CREDIBLE_MEDIA_WHITELIST_DOMAINS: readonly string[] = [
-  "regional.kompas.com",
-  "kompas.com",
-  "antaranews.com",
-  "detik.com",
-  "cnnindonesia.com",
-  "tempo.co",
-  "republika.co.id",
-] as const;
+// N20-4: daftar sumber, URL feed, dan whitelist media kredibel kini hidup di `sourceRegistry.ts` (sumber tunggal),
+// sedangkan parser RSS di `rssParser.ts`. Diekspor ulang di sini agar konsumen dan tes lama tetap kompatibel.
+export {
+  ANTARA_JOGJA_PERISTIWA_RSS,
+  ANTARA_JOGJA_TERKINI_RSS,
+  ANTARA_TERKINI_RSS,
+  CNN_INDONESIA_NASIONAL_RSS,
+  CREDIBLE_MEDIA_WHITELIST_DOMAINS,
+  GOOGLE_NEWS_BANJIR_LONGSOR_RSS,
+  GOOGLE_NEWS_CREDIBLE_REGIONAL_RSS,
+  GOOGLE_NEWS_DIY_RSS,
+  GOOGLE_NEWS_NASIONAL_RSS,
+} from "@/lib/live/sourceRegistry";
+export { parseRssXml } from "@/lib/live/rssParser";
+export type { RawRssItem } from "@/lib/live/rssParser";
 
-// N20-2: query dipersempit — kata tunggal ambigu ("banjir", "longsor", "gempa", "tsunami", "merapi", "lahar") diganti
-// frasa kejadian ("banjir bandang", "rumah terendam", "tanah longsor", "gempa bumi", "awan panas", ...) dan semua
-// query memakai operator `when:` (DIY 7 hari karena kekeringan/erupsi lambat; nasional 3 hari). Hanya struktur
-// query yang diuji (tanpa jaringan); mutu hasil dijaga saringan berlapis di `newsGate.ts`, bukan query.
-export const GOOGLE_NEWS_DIY_RSS =
-  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+%22banjir+rendam%22+OR+%22rumah+terendam%22+OR+%22tanah+longsor%22+OR+%22gempa+bumi%22+OR+%22angin+kencang%22+OR+%22puting+beliung%22+OR+%22awan+panas%22+OR+%22banjir+lahar%22+OR+%22krisis+air+bersih%22+OR+%22pohon+tumbang%22)+(Yogyakarta+OR+Sleman+OR+Bantul+OR+%22Kulon+Progo%22+OR+Gunungkidul+OR+%22Kali+Code%22)+when:7d&hl=id&gl=ID&ceid=ID:id";
-
-export const GOOGLE_NEWS_NASIONAL_RSS =
-  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+%22banjir+rendam%22+OR+%22rumah+terendam%22+OR+%22tanah+longsor%22+OR+%22gempa+bumi%22+OR+%22gempa+magnitudo%22+OR+erupsi+OR+karhutla+OR+%22puting+beliung%22+OR+%22angin+kencang%22+OR+%22gelombang+tinggi%22)+(Indonesia+OR+Aceh+OR+Sumatra+OR+Kalimantan+OR+Sulawesi+OR+Papua+OR+Jawa+OR+NTT+OR+NTB)+when:3d&hl=id&gl=ID&ceid=ID:id";
-
-export const GOOGLE_NEWS_BANJIR_LONGSOR_RSS =
-  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+%22tanah+longsor%22+OR+%22jembatan+putus%22+OR+%22akses+terputus%22)+(Aceh+OR+Sumatra+OR+Kalimantan+OR+Sulawesi+OR+Papua+OR+Jawa+OR+NTT+OR+NTB)+when:3d&hl=id&gl=ID&ceid=ID:id";
-
-export const GOOGLE_NEWS_CREDIBLE_REGIONAL_RSS =
-  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+%22rumah+terendam%22+OR+%22tanah+longsor%22+OR+%22gempa+bumi%22+OR+%22gempa+magnitudo%22+OR+erupsi+OR+karhutla+OR+%22puting+beliung%22)+(site:regional.kompas.com+OR+site:antaranews.com+OR+site:detik.com+OR+site:cnnindonesia.com+OR+site:tempo.co+OR+site:republika.co.id)+when:3d&hl=id&gl=ID&ceid=ID:id";
-
-export const ANTARA_TERKINI_RSS = "https://www.antaranews.com/rss/terkini.xml";
-export const ANTARA_JOGJA_TERKINI_RSS = "https://jogja.antaranews.com/rss/terkini.xml";
-export const ANTARA_JOGJA_PERISTIWA_RSS = "https://jogja.antaranews.com/rss/peristiwa.xml";
-export const CNN_INDONESIA_NASIONAL_RSS = "https://www.cnnindonesia.com/nasional/rss";
-
-const NEWS_FETCH_TIMEOUT_MS = 6000;
 export const UNVERIFIED_TIER3_ESTIMATION_LABEL =
   "Belum diverifikasi (menunggu kaji cepat relawan / konfirmasi otoritas)";
-
-export interface RawRssItem {
-  title: string;
-  link: string;
-  pubDate: string;
-  description: string;
-  publisher: string;
-}
-
-function decodeHtmlEntities(input: string): string {
-  return input
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function extractTag(block: string, tagName: string): string {
-  const regex = new RegExp(
-    `<${tagName}(?:\\s+[^>]*)?>([\\s\\S]*?)<\\/${tagName}>`,
-    "i"
-  );
-  const match = regex.exec(block);
-  return match?.[1] ? decodeHtmlEntities(match[1]) : "";
-}
-
-export function parseRssXml(
-  xml: string,
-  defaultPublisher = "Media Berita Indonesia"
-): RawRssItem[] {
-  const items: RawRssItem[] = [];
-  const itemRegex = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
-  let match: RegExpExecArray | null = itemRegex.exec(xml);
-
-  while (match !== null) {
-    const block = match[1] ?? "";
-    const rawTitle = extractTag(block, "title");
-    const link = extractTag(block, "link");
-    const pubDate = extractTag(block, "pubDate");
-    const description = extractTag(block, "description");
-    let publisher = extractTag(block, "source");
-
-    let cleanTitle = rawTitle;
-    if (!publisher && rawTitle.includes(" - ")) {
-      const idx = rawTitle.lastIndexOf(" - ");
-      const tail = rawTitle.slice(idx + 3).trim();
-      if (tail.length >= 2 && tail.length <= 45) {
-        publisher = tail;
-        cleanTitle = rawTitle.slice(0, idx).trim();
-      }
-    } else if (publisher && rawTitle.endsWith(` - ${publisher}`)) {
-      cleanTitle = rawTitle.slice(0, rawTitle.length - publisher.length - 3).trim();
-    }
-
-    if (cleanTitle) {
-      items.push({
-        title: cleanTitle,
-        link,
-        pubDate,
-        description,
-        publisher: publisher || defaultPublisher,
-      });
-    }
-    match = itemRegex.exec(xml);
-  }
-
-  return items;
-}
 
 function normalizeTitleKey(title: string): string {
   return title
@@ -233,6 +147,11 @@ export async function fetchNewsIncidents(options: {
    * salah satunya ditolak `DITOLAK_NON_KEJADIAN` dan masuk `rejectedItems`. Kosong/tidak diisi = tidak berpengaruh.
    */
   approvedRejectPhrases?: readonly string[];
+  /**
+   * N20-4: membatasi sumber feed yang diambil (default: seluruh feed aktif dari registri). Hanya definisi ber-spesifikasi
+   * feed yang dipakai; sumber `tidak_tersedia`/nonaktif ditolak adaptor tanpa menyentuh jaringan. `[]` = tidak ada permintaan.
+   */
+  feedSources?: readonly LiveSourceDef[];
 } = {}): Promise<NewsScraperResult> {
   const fetchFn = options.fetchFn ?? globalThis.fetch;
   const nowMs = options.nowMs;
@@ -241,88 +160,20 @@ export async function fetchNewsIncidents(options: {
   const maxRejectedItems = options.maxRejectedItems ?? 40;
   const maxAgeHours = options.maxAgeHours ?? readNewsMaxAgeHoursFromEnv();
 
-  const feedSpecs: ReadonlyArray<{
-    sourceKey: string;
-    url: string;
-    feedScope: "DIY" | "NASIONAL";
-    defaultPublisher: string;
-  }> = [
-    {
-      sourceKey: "antara_jogja_terkini",
-      url: ANTARA_JOGJA_TERKINI_RSS,
-      feedScope: "DIY",
-      defaultPublisher: "ANTARA Yogyakarta",
-    },
-    {
-      sourceKey: "antara_jogja_peristiwa",
-      url: ANTARA_JOGJA_PERISTIWA_RSS,
-      feedScope: "DIY",
-      defaultPublisher: "ANTARA Yogyakarta",
-    },
-    {
-      sourceKey: "google_news_diy",
-      url: GOOGLE_NEWS_DIY_RSS,
-      feedScope: "DIY",
-      defaultPublisher: "Google News DIY",
-    },
-    {
-      sourceKey: "antara_terkini",
-      url: ANTARA_TERKINI_RSS,
-      feedScope: "NASIONAL",
-      defaultPublisher: "ANTARA News",
-    },
-    {
-      sourceKey: "cnn_indonesia",
-      url: CNN_INDONESIA_NASIONAL_RSS,
-      feedScope: "NASIONAL",
-      defaultPublisher: "CNN Indonesia",
-    },
-    {
-      sourceKey: "google_news_nasional",
-      url: GOOGLE_NEWS_NASIONAL_RSS,
-      feedScope: "NASIONAL",
-      defaultPublisher: "Google News Indonesia",
-    },
-    {
-      sourceKey: "google_news_banjir_longsor",
-      url: GOOGLE_NEWS_BANJIR_LONGSOR_RSS,
-      feedScope: "NASIONAL",
-      defaultPublisher: "Google News Banjir & Longsor",
-    },
-    {
-      sourceKey: "google_news_credible_regional",
-      url: GOOGLE_NEWS_CREDIBLE_REGIONAL_RSS,
-      feedScope: "NASIONAL",
-      defaultPublisher: "Media Kredibel Regional",
-    },
-  ];
-
-  const feedResults = await Promise.all(
-    feedSpecs.map((spec) =>
-      fetchSourceWithConditionalCache<RawRssItem[]>({
-        sourceKey: spec.sourceKey,
-        url: spec.url,
-        headers: {
-          accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
-          "user-agent": "MDIS-MDMC/0.1 (DisasterNewsMonitor)",
-        },
-        timeoutMs: NEWS_FETCH_TIMEOUT_MS,
-        fetchFn,
-        nowMs,
-        parseResponse: async (res) =>
-          parseRssXml(await res.text(), spec.defaultPublisher),
-      })
-    )
-  );
+  // N20-4: sumber feed dibaca dari registri tunggal (`sourceRegistry.ts`); tes/pemanggil dapat membatasi lewat
+  // `options.feedSources`. Hanya definisi ber-spesifikasi feed yang diambil; adaptor memaksakan interval per sumber,
+  // timeout ≤ 6 dtk, backoff, ETag, dan batas konkurensi tanpa pernah melempar.
+  const feedSources = (options.feedSources ?? getEnabledFeedSources()).filter(hasFeedSpec);
+  const feedResults = await fetchRegistryFeeds(feedSources, { fetchFn, nowMs });
 
   let anyFeedSucceeded = false;
   let anyFeedFresh200 = false;
   const sourcesStatus: Record<string, LiveSourceStatusEntry> = {};
   const taggedItems: Array<{ item: RawRssItem; feedScope: "DIY" | "NASIONAL" }> = [];
   for (let i = 0; i < feedResults.length; i += 1) {
-    const spec = feedSpecs[i];
+    const source = feedSources[i];
     const res = feedResults[i];
-    sourcesStatus[spec.sourceKey] = res.health;
+    sourcesStatus[source.id] = res.health;
     if (res.ok) {
       anyFeedSucceeded = true;
       if (!res.notModified) {
@@ -331,7 +182,7 @@ export async function fetchNewsIncidents(options: {
     }
     if (Array.isArray(res.value)) {
       for (const item of res.value) {
-        taggedItems.push({ item, feedScope: spec.feedScope });
+        taggedItems.push({ item, feedScope: source.feed.scope });
       }
     }
   }

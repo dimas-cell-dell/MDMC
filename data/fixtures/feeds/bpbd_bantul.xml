@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed WordPress (entitas numerik &#160; dan &#8211;, comments, wfw:commentRss, slash:comments, ETag/Last-Modified dari server); isi ditulis ulang. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>BPBD KABUPATEN BANTUL</title>
+    <atom:link href="https://bpbd.bantulkab.go.id/feed/" rel="self" type="application/rss+xml" />
+    <link>https://bpbd.bantulkab.go.id</link>
+    <description>Fixture sintetis untuk tes luring</description>
+    <lastBuildDate>Sun, 13 Dec 2026 02:00:00 +0000</lastBuildDate>
+    <language>en-US</language>
+    <item>
+      <title>Tanah Longsor Timbun Jalan Penghubung Dusun di Pundong, Bantul</title>
+      <link>https://bpbd.bantulkab.go.id/tanah-longsor-timbun-jalan-penghubung-dusun-di-pundong-bantul/</link>
+      <comments>https://bpbd.bantulkab.go.id/tanah-longsor-timbun-jalan-penghubung-dusun-di-pundong-bantul/#respond</comments>
+      <dc:creator><![CDATA[ops]]></dc:creator>
+      <pubDate>Sun, 13 Dec 2026 02:00:00 +0000</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <guid isPermaLink="false">https://bpbd.bantulkab.go.id/?p=900001</guid>
+      <description><![CDATA[&#160; Hujan lebat memicu tebing longsor dan menutup jalan dusun &#8211; warga dan relawan membersihkan material longsor dibantu BPBD Bantul. [&hellip;]]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN. Teks lengkap berita yang tidak boleh ikut terambil.</p>]]></content:encoded>
+      <wfw:commentRss>https://bpbd.bantulkab.go.id/tanah-longsor-timbun-jalan-penghubung-dusun-di-pundong-bantul/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>Sosialisasi Kesiapsiagaan Longsor untuk Perangkat Dusun Digelar di Aula Kapanewon</title>
+      <link>https://bpbd.bantulkab.go.id/sosialisasi-kesiapsiagaan-longsor-untuk-perangkat-dusun-digelar-di-aula-kapanewon/</link>
+      <comments>https://bpbd.bantulkab.go.id/sosialisasi-kesiapsiagaan-longsor-untuk-perangkat-dusun-digelar-di-aula-kapanewon/#respond</comments>
+      <dc:creator><![CDATA[ops]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 04:00:00 +0000</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <guid isPermaLink="false">https://bpbd.bantulkab.go.id/?p=900002</guid>
+      <description><![CDATA[Kegiatan membahas mitigasi, jalur evakuasi, dan kesiapsiagaan longsor bersama perangkat dusun. [&hellip;]]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+      <wfw:commentRss>https://bpbd.bantulkab.go.id/sosialisasi-kesiapsiagaan-longsor-untuk-perangkat-dusun-digelar-di-aula-kapanewon/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>Layanan Administrasi Pegawai Pindah Jam Kerja Selama Akhir Pekan</title>
+      <link>https://bpbd.bantulkab.go.id/layanan-administrasi-pegawai-pindah-jam-kerja-selama-akhir-pekan/</link>
+      <comments>https://bpbd.bantulkab.go.id/layanan-administrasi-pegawai-pindah-jam-kerja-selama-akhir-pekan/#respond</comments>
+      <dc:creator><![CDATA[ops]]></dc:creator>
+      <pubDate>Fri, 11 Dec 2026 03:00:00 +0000</pubDate>
+      <category><![CDATA[Pengumuman]]></category>
+      <guid isPermaLink="false">https://bpbd.bantulkab.go.id/?p=900003</guid>
+      <description><![CDATA[Jam layanan disesuaikan selama akhir pekan. [&hellip;]]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+      <wfw:commentRss>https://bpbd.bantulkab.go.id/layanan-administrasi-pegawai-pindah-jam-kerja-selama-akhir-pekan/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+  </channel>
+</rss>

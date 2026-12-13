@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed WordPress kanal Persyarikatan (dc:creator, category CDATA, guid isPermaLink=false); isi ditulis ulang. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>Muhammadiyah</title>
+    <atom:link href="https://muhammadiyah.or.id/feed/" rel="self" type="application/rss+xml" />
+    <link>https://muhammadiyah.or.id/</link>
+    <description>Fixture sintetis untuk tes luring</description>
+    <lastBuildDate>Sun, 13 Dec 2026 02:30:00 +0000</lastBuildDate>
+    <language>id</language>
+    <item>
+      <title>Muhammadiyah Terjunkan Tim Tanggap Darurat ke Lokasi Banjir Bandang di Sijunjung</title>
+      <link>https://muhammadiyah.or.id/2026/12/muhammadiyah-terjunkan-tim-tanggap-darurat-ke-lokasi-banjir-bandang-di-sijunjung/</link>
+      <comments>https://muhammadiyah.or.id/2026/12/muhammadiyah-terjunkan-tim-tanggap-darurat-ke-lokasi-banjir-bandang-di-sijunjung/#respond</comments>
+      <dc:creator><![CDATA[Admin Web]]></dc:creator>
+      <pubDate>Sun, 13 Dec 2026 02:30:00 +0000</pubDate>
+      <category><![CDATA[Kabar Persyarikatan]]></category>
+      <category><![CDATA[Kebencanaan]]></category>
+      <guid isPermaLink="false">https://muhammadiyah.or.id/?p=700001</guid>
+      <description><![CDATA[Tim relawan membantu pencarian korban dan mendirikan posko pengungsian bagi warga yang rumahnya rusak berat diterjang banjir bandang.]]></description>
+      <wfw:commentRss>https://muhammadiyah.or.id/2026/12/muhammadiyah-terjunkan-tim-tanggap-darurat-ke-lokasi-banjir-bandang-di-sijunjung/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>Pimpinan Persyarikatan Buka Rapat Kerja Wilayah Bahas Program Penanggulangan Bencana</title>
+      <link>https://muhammadiyah.or.id/2026/12/pimpinan-persyarikatan-buka-rapat-kerja-wilayah/</link>
+      <comments>https://muhammadiyah.or.id/2026/12/pimpinan-persyarikatan-buka-rapat-kerja-wilayah/#respond</comments>
+      <dc:creator><![CDATA[Admin Web]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 06:00:00 +0000</pubDate>
+      <category><![CDATA[Kabar Persyarikatan]]></category>
+      <guid isPermaLink="false">https://muhammadiyah.or.id/?p=700002</guid>
+      <description><![CDATA[Rapat membahas arah program dan koordinasi kelembagaan tahun depan.]]></description>
+      <wfw:commentRss>https://muhammadiyah.or.id/2026/12/pimpinan-persyarikatan-buka-rapat-kerja-wilayah/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>Pengajian Akbar Awal Pekan Dihadiri Ribuan Jamaah</title>
+      <link>https://muhammadiyah.or.id/2026/12/pengajian-akbar-awal-pekan-dihadiri-ribuan-jamaah/</link>
+      <comments>https://muhammadiyah.or.id/2026/12/pengajian-akbar-awal-pekan-dihadiri-ribuan-jamaah/#respond</comments>
+      <dc:creator><![CDATA[Admin Web]]></dc:creator>
+      <pubDate>Fri, 11 Dec 2026 23:00:00 +0000</pubDate>
+      <category><![CDATA[Kabar Persyarikatan]]></category>
+      <guid isPermaLink="false">https://muhammadiyah.or.id/?p=700003</guid>
+      <description><![CDATA[Pengajian rutin diikuti jamaah dari berbagai daerah.]]></description>
+      <wfw:commentRss>https://muhammadiyah.or.id/2026/12/pengajian-akbar-awal-pekan-dihadiri-ribuan-jamaah/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+  </channel>
+</rss>

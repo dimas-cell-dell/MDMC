@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed publik (deskripsi teks biasa, imglink, media:content); isi ditulis ulang. -->
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Okezone News</title>
+    <link>https://www.okezone.com</link>
+    <description>Fixture sintetis untuk tes luring</description>
+    <item>
+      <title>Luapan Kali Ciliwung Genangi 15 RT di Jakarta Timur, Warga Mengungsi</title>
+      <link>https://nasional.okezone.com/read/2026/12/13/337/3000001/luapan-kali-ciliwung-genangi-15-rt-di-jakarta-timur</link>
+      <pubDate>Sun, 13 Dec 2026 08:00:00 +0700</pubDate>
+      <description>Ketinggian air mencapai satu meter di permukiman bantaran. BPBD DKI Jakarta mendirikan posko dan mengerahkan perahu karet untuk evakuasi.</description>
+      <imglink>https://cdn.example.test/oke/1.jpg</imglink>
+      <media:content url="https://cdn.example.test/oke/1.jpg" medium="image" />
+    </item>
+    <item>
+      <title>Apel Siaga Bencana Hidrometeorologi Digelar di Alun-Alun, Seluruh Unsur Disiagakan</title>
+      <link>https://nasional.okezone.com/read/2026/12/13/337/3000002/apel-siaga-bencana-hidrometeorologi-digelar-di-alun-alun</link>
+      <pubDate>Sun, 13 Dec 2026 07:20:00 +0700</pubDate>
+      <description>Pemerintah daerah mengecek kesiapan personel dan peralatan menjelang musim hujan.</description>
+      <imglink>https://cdn.example.test/oke/2.jpg</imglink>
+      <media:content url="https://cdn.example.test/oke/2.jpg" medium="image" />
+    </item>
+    <item>
+      <title>Klub Sepak Bola Daerah Resmi Perkenalkan Pemain Baru</title>
+      <link>https://bola.okezone.com/read/2026/12/13/49/3000003/klub-sepak-bola-daerah-perkenalkan-pemain-baru</link>
+      <pubDate>Sun, 13 Dec 2026 06:40:00 +0700</pubDate>
+      <description>Tiga pemain bergabung untuk memperkuat lini tengah pada putaran kedua kompetisi.</description>
+      <imglink>https://cdn.example.test/oke/3.jpg</imglink>
+      <media:content url="https://cdn.example.test/oke/3.jpg" medium="image" />
+    </item>
+  </channel>
+</rss>

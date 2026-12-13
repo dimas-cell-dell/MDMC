@@ -25,18 +25,21 @@ import {
 import {
   DIRECTORY_38_PROVINCES,
   EMERGENCY_HOTLINES,
-  MDIS_LIVE_SOURCE_CATALOG,
   TAS_SIAGA_72H_ITEMS,
   buildIncidentsCsv,
   computeDirectoryKpis,
   filterAndSortDirectoryIncidents,
   filterVolcanoCatalog,
   getEvacuationGuideForHazard,
-  mergeLiveSourceHealthEntries,
   paginateItems,
   sortVolcanoCatalogMerapiFirst,
-  summarizeSourceHealth,
 } from "@/lib/live/directoryHelpers";
+// N20-4: katalog sumber dipisah dari directoryHelpers ke sourceCatalog (bundel rute lain tidak membawa registri).
+import {
+  MDIS_LIVE_SOURCE_CATALOG,
+  mergeLiveSourceHealthEntries,
+  summarizeSourceHealth,
+} from "@/lib/live/sourceCatalog";
 import { GET as getIncidentDetailRoute } from "@/app/api/v1/live/incidents/[id]/route";
 import { GET as getVolcanoesRoute } from "@/app/api/v1/live/volcanoes/route";
 import { GET as getSourcesRoute } from "@/app/api/v1/live/sources/route";

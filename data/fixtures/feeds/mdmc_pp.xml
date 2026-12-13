@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed WordPress kanal Persyarikatan (content:encoded, entitas &#8211;); isi ditulis ulang. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>Official MDMC</title>
+    <atom:link href="https://mdmc.or.id/feed/" rel="self" type="application/rss+xml" />
+    <link>https://mdmc.or.id</link>
+    <description>Fixture sintetis untuk tes luring</description>
+    <lastBuildDate>Sun, 13 Dec 2026 02:40:00 +0000</lastBuildDate>
+    <language>id</language>
+    <item>
+      <title>Relawan MDMC Bantu Evakuasi Warga Terdampak Banjir Rendam Puluhan Rumah di Bantul</title>
+      <link>https://mdmc.or.id/berita/relawan-mdmc-bantu-evakuasi-warga-terdampak-banjir-rendam-puluhan-rumah-di-bantul/</link>
+      <comments>https://mdmc.or.id/berita/relawan-mdmc-bantu-evakuasi-warga-terdampak-banjir-rendam-puluhan-rumah-di-bantul/#respond</comments>
+      <dc:creator><![CDATA[MDMC PP Muhammadiyah]]></dc:creator>
+      <pubDate>Sun, 13 Dec 2026 02:40:00 +0000</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <category><![CDATA[Berita Kegiatan]]></category>
+      <guid isPermaLink="false">https://mdmc.or.id/?p=600001</guid>
+      <description><![CDATA[Bantul, 13 Desember 2026 &#8211; Banjir merendam puluhan rumah di bantaran sungai setelah hujan deras semalaman. Relawan mengevakuasi warga dan membuka dapur umum di balai padukuhan.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN. Rincian kegiatan relawan yang panjang.</p>]]></content:encoded>
+      <wfw:commentRss>https://mdmc.or.id/berita/relawan-mdmc-bantu-evakuasi-warga-terdampak-banjir-rendam-puluhan-rumah-di-bantul/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>MDMC Resmikan Sumur Bor untuk Warga Padukuhan di Gunungkidul</title>
+      <link>https://mdmc.or.id/berita/mdmc-resmikan-sumur-bor-untuk-warga-padukuhan-di-gunungkidul/</link>
+      <comments>https://mdmc.or.id/berita/mdmc-resmikan-sumur-bor-untuk-warga-padukuhan-di-gunungkidul/#respond</comments>
+      <dc:creator><![CDATA[MDMC PP Muhammadiyah]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 06:49:00 +0000</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <guid isPermaLink="false">https://mdmc.or.id/?p=600002</guid>
+      <description><![CDATA[Gunungkidul, 12 Desember 2026 &#8211; Sumur bor diserahterimakan kepada pengurus padukuhan untuk memenuhi kebutuhan air bersih warga.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+      <wfw:commentRss>https://mdmc.or.id/berita/mdmc-resmikan-sumur-bor-untuk-warga-padukuhan-di-gunungkidul/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>Rapat Pleno Majelis Bahas Pedoman Administrasi Organisasi</title>
+      <link>https://mdmc.or.id/berita/rapat-pleno-majelis-bahas-pedoman-administrasi-organisasi/</link>
+      <comments>https://mdmc.or.id/berita/rapat-pleno-majelis-bahas-pedoman-administrasi-organisasi/#respond</comments>
+      <dc:creator><![CDATA[MDMC PP Muhammadiyah]]></dc:creator>
+      <pubDate>Fri, 11 Dec 2026 06:00:00 +0000</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <guid isPermaLink="false">https://mdmc.or.id/?p=600003</guid>
+      <description><![CDATA[Rapat menyepakati pedoman tata kelola arsip dan korespondensi.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+      <wfw:commentRss>https://mdmc.or.id/berita/rapat-pleno-majelis-bahas-pedoman-administrasi-organisasi/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed WordPress kanal Persyarikatan (Lazismu; content:encoded dengan <p>/<a>); isi ditulis ulang. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>Lazismu</title>
+    <atom:link href="https://lazismu.org/feed/" rel="self" type="application/rss+xml" />
+    <link>https://lazismu.org/</link>
+    <description>Fixture sintetis untuk tes luring</description>
+    <lastBuildDate>Sun, 13 Dec 2026 02:50:00 +0000</lastBuildDate>
+    <language>id</language>
+    <item>
+      <title>Lazismu Salurkan Bantuan untuk Korban Banjir Rendam Rumah di Demak, Warga Mengungsi</title>
+      <link>https://lazismu.org/2026/12/13/lazismu-salurkan-bantuan-untuk-korban-banjir-rendam-rumah-di-demak/</link>
+      <comments>https://lazismu.org/2026/12/13/lazismu-salurkan-bantuan-untuk-korban-banjir-rendam-rumah-di-demak/#respond</comments>
+      <dc:creator><![CDATA[Author]]></dc:creator>
+      <pubDate>Sun, 13 Dec 2026 02:50:00 +0000</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <category><![CDATA[Wilayah]]></category>
+      <guid isPermaLink="false">https://lazismu.org/?p=500001</guid>
+      <description><![CDATA[Bantuan makanan dan selimut disalurkan ke posko pengungsian bagi warga yang rumahnya terendam banjir.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN. <a href="https://lazismu.org/donasi">Donasi di sini</a>.</p>]]></content:encoded>
+      <wfw:commentRss>https://lazismu.org/2026/12/13/lazismu-salurkan-bantuan-untuk-korban-banjir-rendam-rumah-di-demak/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>Lazismu Luncurkan Gerakan Donasi Ramadan untuk Pendidikan Anak Yatim</title>
+      <link>https://lazismu.org/2026/12/12/lazismu-luncurkan-gerakan-donasi-ramadan-untuk-pendidikan-anak-yatim/</link>
+      <comments>https://lazismu.org/2026/12/12/lazismu-luncurkan-gerakan-donasi-ramadan-untuk-pendidikan-anak-yatim/#respond</comments>
+      <dc:creator><![CDATA[Author]]></dc:creator>
+      <pubDate>Sat, 12 Dec 2026 07:00:00 +0000</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <guid isPermaLink="false">https://lazismu.org/?p=500002</guid>
+      <description><![CDATA[Penggalangan dana dibuka melalui kanal daring sampai akhir bulan.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+      <wfw:commentRss>https://lazismu.org/2026/12/12/lazismu-luncurkan-gerakan-donasi-ramadan-untuk-pendidikan-anak-yatim/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>Penghargaan Transparansi Laporan Keuangan Diterima Lembaga Zakat</title>
+      <link>https://lazismu.org/2026/12/11/penghargaan-transparansi-laporan-keuangan-diterima-lembaga-zakat/</link>
+      <comments>https://lazismu.org/2026/12/11/penghargaan-transparansi-laporan-keuangan-diterima-lembaga-zakat/#respond</comments>
+      <dc:creator><![CDATA[Author]]></dc:creator>
+      <pubDate>Fri, 11 Dec 2026 08:00:00 +0000</pubDate>
+      <category><![CDATA[Berita]]></category>
+      <guid isPermaLink="false">https://lazismu.org/?p=500003</guid>
+      <description><![CDATA[Penghargaan diberikan atas keterbukaan laporan tahunan.]]></description>
+      <content:encoded><![CDATA[<p>ISI-PENUH-ARTIKEL-JANGAN-DISALIN.</p>]]></content:encoded>
+      <wfw:commentRss>https://lazismu.org/2026/12/11/penghargaan-transparansi-laporan-keuangan-diterima-lembaga-zakat/feed/</wfw:commentRss>
+      <slash:comments>0</slash:comments>
+    </item>
+  </channel>
+</rss>

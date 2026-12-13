@@ -130,6 +130,13 @@ export interface ConditionalFetchOptions<T> {
   body?: string;
   headers?: Record<string, string>;
   timeoutMs?: number;
+  /**
+   * Interval minimum antarpermintaan jaringan ke sumber ini (N20-4). Selama sukses terakhir (200/304) belum lewat
+   * `minIntervalMs`, fungsi mengembalikan nilai cache TANPA menyentuh jaringan (`notModified: true`, status tetap).
+   * Dipakai agar feed situs kecil (BPBD kabupaten, kanal Persyarikatan) tidak dipukul tiap siklus 60 detik.
+   * Tidak mengubah perilaku backoff; kosong/0 = perilaku lama (selalu ke jaringan).
+   */
+  minIntervalMs?: number;
   fetchFn?: typeof fetch;
   nowMs?: () => number;
   parseResponse: (res: Response) => Promise<T>;
@@ -171,6 +178,25 @@ export async function fetchSourceWithConditionalCache<T>(
       skippedDueToBackoff: true,
       health: toHealthEntry(prev),
       errorMessage: `Sumber ${options.sourceKey} sedang dalam backoff hingga ${new Date(prev.nextRetryAtMs).toISOString()}`,
+    };
+  }
+
+  // 1b. Interval minimum per-sumber: sukses terakhir masih "segar" ⇒ pakai cache, jangan ke jaringan.
+  // Hanya berlaku bila percobaan terakhir sukses (`nextRetryAtMs === null`); setelah kegagalan, jadwal backoff yang berlaku.
+  if (
+    options.minIntervalMs !== undefined &&
+    options.minIntervalMs > 0 &&
+    prev?.hasValue &&
+    prev.lastSuccessAtMs !== null &&
+    prev.nextRetryAtMs === null &&
+    now - prev.lastSuccessAtMs < options.minIntervalMs
+  ) {
+    return {
+      ok: true,
+      value: prev.value,
+      notModified: true,
+      skippedDueToBackoff: false,
+      health: toHealthEntry(prev),
     };
   }
 

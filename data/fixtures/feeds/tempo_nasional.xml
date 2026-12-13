@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed publik (tag <img>, deskripsi CDATA ringkas; server mengirim header charset berbeda dari deklarasi XML UTF-8); isi ditulis ulang. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Tempo.co Berita Nasional RSS</title>
+    <link>https://rss.tempo.co/nasional</link>
+    <description>Fixture sintetis untuk tes luring</description>
+    <language>id</language>
+    <item>
+      <title>Banjir Bandang Sapu Permukiman di Sijunjung, Pencarian Korban Berlanjut</title>
+      <img>https://cdn.example.test/tempo/1.jpg</img>
+      <link>https://nasional.tempo.co/read/2100001/banjir-bandang-sapu-permukiman-di-sijunjung-pencarian-korban-berlanjut</link>
+      <pubDate>Sun, 13 Dec 2026 07:50:00 +0700</pubDate>
+      <description><![CDATA[Tim SAR dan relawan menyisir aliran sungai untuk mencari warga yang terseret arus. Puluhan rumah rusak berat dan warga mengungsi.]]></description>
+    </item>
+    <item>
+      <title>DPRD Bahas Anggaran Mitigasi Bencana dalam Rapat Paripurna APBD</title>
+      <img>https://cdn.example.test/tempo/2.jpg</img>
+      <link>https://nasional.tempo.co/read/2100002/dprd-bahas-anggaran-mitigasi-bencana-dalam-rapat-paripurna-apbd</link>
+      <pubDate>Sun, 13 Dec 2026 07:05:00 +0700</pubDate>
+      <description><![CDATA[Fraksi-fraksi menyampaikan pandangan tentang besaran alokasi dan prioritas program.]]></description>
+    </item>
+    <item>
+      <title>Pemerintah Umumkan Jadwal Libur Akhir Tahun Pegawai Negeri</title>
+      <img>https://cdn.example.test/tempo/3.jpg</img>
+      <link>https://nasional.tempo.co/read/2100003/pemerintah-umumkan-jadwal-libur-akhir-tahun-pegawai-negeri</link>
+      <pubDate>Sun, 13 Dec 2026 06:25:00 +0700</pubDate>
+      <description><![CDATA[Jadwal cuti bersama ditetapkan dalam keputusan bersama tiga kementerian.]]></description>
+    </item>
+  </channel>
+</rss>

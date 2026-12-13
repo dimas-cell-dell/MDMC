@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed portal pemerintah daerah (Laravel RSS: media:content, author CDATA, entitas ganda &amp;nbsp; di dalam CDATA); isi ditulis ulang. -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title><![CDATA[Admin]]></title>
+    <link>https://bpbd.kulonprogokab.go.id</link>
+    <atom:link href="https://bpbd.kulonprogokab.go.id/rss.xml" rel="self" type="application/rss+xml" />
+    <description><![CDATA[Fixture sintetis untuk tes luring]]></description>
+    <language>id-ID</language>
+    <generator>Laravel RSS Feed v1.0</generator>
+    <ttl>10</ttl>
+    <item>
+      <title><![CDATA[Banjir Bandang Kecil Terjang Dusun di Girimulyo, Kulon Progo; Sawah Tertimbun Lumpur]]></title>
+      <link>https://bpbd.kulonprogokab.go.id/publikasi/detail/banjir-bandang-kecil-terjang-dusun-di-girimulyo</link>
+      <guid isPermaLink="true">https://bpbd.kulonprogokab.go.id/publikasi/detail/banjir-bandang-kecil-terjang-dusun-di-girimulyo</guid>
+      <description><![CDATA[Kulon Progo - &amp;nbsp;Aliran air dari perbukitan membawa material lumpur ke lahan pertanian dan jalan dusun. Warga bergotong royong membersihkan rumah yang kemasukan lumpur...]]></description>
+      <category><![CDATA[Berita]]></category>
+      <author><![CDATA[Admin]]></author>
+      <pubDate>Sun, 13 Dec 2026 03:20:00 +0700</pubDate>
+      <enclosure url="https://cdn.example.test/bpbd-kp/1.jpg" length="0" type="image/jpeg" />
+      <media:content url="https://cdn.example.test/bpbd-kp/1.jpg" medium="image" />
+    </item>
+    <item>
+      <title><![CDATA[Lomba Desa Tangguh Bencana Tingkat Provinsi Dimulai, 30 Desa Berebut Juara]]></title>
+      <link>https://bpbd.kulonprogokab.go.id/publikasi/detail/lomba-desa-tangguh-bencana-tingkat-provinsi-dimulai</link>
+      <guid isPermaLink="true">https://bpbd.kulonprogokab.go.id/publikasi/detail/lomba-desa-tangguh-bencana-tingkat-provinsi-dimulai</guid>
+      <description><![CDATA[Kulon Progo - &amp;nbsp;Tim penilai memeriksa dokumen rencana kontingensi dan kesiapan kelompok relawan desa...]]></description>
+      <category><![CDATA[Berita]]></category>
+      <author><![CDATA[Admin]]></author>
+      <pubDate>Sat, 12 Dec 2026 10:00:00 +0700</pubDate>
+      <enclosure url="https://cdn.example.test/bpbd-kp/2.jpg" length="0" type="image/jpeg" />
+      <media:content url="https://cdn.example.test/bpbd-kp/2.jpg" medium="image" />
+    </item>
+    <item>
+      <title><![CDATA[Pengumuman Seleksi Penerimaan Pegawai Kontrak Tahun Depan]]></title>
+      <link>https://bpbd.kulonprogokab.go.id/publikasi/detail/pengumuman-seleksi-penerimaan-pegawai-kontrak</link>
+      <guid isPermaLink="true">https://bpbd.kulonprogokab.go.id/publikasi/detail/pengumuman-seleksi-penerimaan-pegawai-kontrak</guid>
+      <description><![CDATA[Kulon Progo - &amp;nbsp;Pendaftaran dibuka melalui laman resmi sampai akhir bulan...]]></description>
+      <category><![CDATA[Pengumuman]]></category>
+      <author><![CDATA[Admin]]></author>
+      <pubDate>Fri, 11 Dec 2026 09:00:00 +0700</pubDate>
+      <enclosure url="https://cdn.example.test/bpbd-kp/3.jpg" length="0" type="image/jpeg" />
+      <media:content url="https://cdn.example.test/bpbd-kp/3.jpg" medium="image" />
+    </item>
+  </channel>
+</rss>

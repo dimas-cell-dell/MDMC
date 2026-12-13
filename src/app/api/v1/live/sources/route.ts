@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getReadyDb } from "@/db";
 import { aggregateLiveIncidents } from "@/lib/live/aggregator";
 import {
+  listUnavailableSources,
   mergeLiveSourceHealthEntries,
   summarizeSourceHealth,
-} from "@/lib/live/directoryHelpers";
+} from "@/lib/live/sourceCatalog";
 import {
   LIVE_BACKOFF_SCHEDULE_MS,
   LIVE_FORCE_COOLDOWN_MS,
@@ -12,6 +13,7 @@ import {
   getConditionalSourcesSnapshot,
   type LiveSourceStatusEntry,
 } from "@/lib/live/singleFlight";
+import { summarizeRegistry } from "@/lib/live/sourceRegistry";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       connectionStatus,
       summary,
       sources,
+      // N20-4: kandidat sumber yang diperiksa tetapi tidak tersedia (alasan nyata + tanggal verifikasi). Terpisah dari
+      // `sources`/`summary` dan tidak pernah diambil Mode Live.
+      unavailable: listUnavailableSources(),
+      registry: summarizeRegistry(),
       sourcesStatus,
       policies: {
         singleFlight: true,

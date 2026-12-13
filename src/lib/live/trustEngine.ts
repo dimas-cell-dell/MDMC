@@ -10,10 +10,12 @@ import {
   matchLexiconPhrases,
   normalizeLexiconText,
 } from "@/lib/live/newsFilterLexicon";
+import { UNVERIFIED_TIER3_ESTIMATION_LABEL } from "@/lib/live/newsScraper";
 import {
   CREDIBLE_MEDIA_WHITELIST_DOMAINS,
-  UNVERIFIED_TIER3_ESTIMATION_LABEL,
-} from "@/lib/live/newsScraper";
+  CREDIBLE_PUBLISHER_KEYS,
+  resolvePublisherKey,
+} from "@/lib/live/sourceRegistry";
 import type {
   CorroboratingSource,
   GeoPrecision,
@@ -27,15 +29,6 @@ import type {
 const CORROBORATION_WINDOW_MS = 24 * 60 * 60 * 1000;
 const SENSOR_NEWS_FUSION_WINDOW_MS = 48 * 60 * 60 * 1000;
 const FAST_TRACK_MIN_SCORE = 6;
-
-const CREDIBLE_WHITELIST_KEYS: ReadonlySet<string> = new Set([
-  "kompas",
-  "antara",
-  "detik",
-  "cnn",
-  "tempo",
-  "republika",
-]);
 
 /**
  * Indikator dampak keras (korban/infrastruktur vital/material destruktif/bencana besar)
@@ -154,7 +147,16 @@ const SEVERITY_RANK: Record<"waspada" | "siaga" | "awas", number> = {
   awas: 3,
 };
 
+/**
+ * Kunci penerbit kanonis untuk penghitungan konfirmasi multi-sumber (dua artikel dari penerbit yang sama tidak boleh
+ * terhitung dua sumber). Sejak N20-4 tabel alias hidup di registri sumber (`resolvePublisherKey`: alias PERSIS lebih
+ * dulu, lalu alias terpanjang lebih dulu, sehingga "Suara Muhammadiyah" tidak tertukar dengan "Suara.com"); nama yang
+ * tidak dikenal tetap jatuh ke teks bersih seperti perilaku lama.
+ */
 export function normalizePublisherKey(sourceName: string): string {
+  const known = resolvePublisherKey(sourceName);
+  if (known) return known;
+
   const cleaned = sourceName
     .toLowerCase()
     .replace(/\.(com|id|co\.id|net|org)\b/g, "")
@@ -163,32 +165,14 @@ export function normalizePublisherKey(sourceName: string): string {
     .replace(/\s+/g, " ")
     .trim();
 
-  if (cleaned.includes("antara")) return "antara";
-  if (cleaned.includes("cnn")) return "cnn";
-  if (cleaned.includes("kompas")) return "kompas";
-  if (cleaned.includes("detik")) return "detik";
-  if (cleaned.includes("tribun")) return "tribun";
-  if (cleaned.includes("tempo")) return "tempo";
-  if (cleaned.includes("republika")) return "republika";
-  if (cleaned.includes("krjogja") || cleaned.includes("kedaulatan rakyat")) {
-    return "krjogja";
-  }
-  if (cleaned.includes("harian jogja") || cleaned.includes("harianjogja")) {
-    return "harianjogja";
-  }
-  if (cleaned.includes("liputan6")) return "liputan6";
-  if (cleaned.includes("okezone")) return "okezone";
-  if (cleaned.includes("sindonews") || cleaned.includes("sindo")) return "sindonews";
-  if (cleaned.includes("kumparan")) return "kumparan";
-  if (cleaned.includes("suara")) return "suara";
-  if (cleaned.includes("metrotv") || cleaned.includes("metro tv")) return "metrotv";
-  if (cleaned.includes("tvone")) return "tvone";
-  return cleaned || sourceName.toLowerCase().trim() || "media";
+  return resolvePublisherKey(cleaned) ?? (cleaned || sourceName.toLowerCase().trim() || "media");
 }
 
 /**
- * Memeriksa apakah sumber berita termasuk Media Kredibel Whitelist N17-1
- * (Kompas, Antara, Detik, CNN Indonesia, Tempo, Republika) dan bukan domain/kanal terblokir.
+ * Memeriksa apakah sumber berita termasuk whitelist kredibel (Kompas, Antara, Detik, CNN Indonesia, Tempo, Republika
+ * sejak N17-1; ditambah siaran pers BPBD DIY/kabupaten dan kanal Persyarikatan sejak N20-4 — semuanya diturunkan dari
+ * registri sumber) dan bukan domain/kanal terblokir. Kredibel di sini berarti BOLEH Fast-Track Tier-2 maksimum, tidak
+ * pernah Tier-1.
  */
 export function isCredibleWhitelistMedia(
   sourceName: string,
@@ -197,7 +181,7 @@ export function isCredibleWhitelistMedia(
   if (isBlockedDomain(sourceUrl, sourceName)) return false;
 
   const pubKey = normalizePublisherKey(sourceName);
-  if (CREDIBLE_WHITELIST_KEYS.has(pubKey)) {
+  if (CREDIBLE_PUBLISHER_KEYS.has(pubKey)) {
     return true;
   }
 

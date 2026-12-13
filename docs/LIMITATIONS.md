@@ -52,3 +52,43 @@ Agar prototipe MDIS dapat naik kelas dari demo tervalidasi menjadi **Pilot Opera
 1. **Ekspor Struktur Resmi PCM & PRM DIY dari SICARA** *(Bulan 1)* — Menggantikan pohon sampel simulasi dengan daftar resmi 5 PDM, seluruh PCM, dan PRM se-DIY.
 2. **Impor Data Kapasitas Nyata 5 PDM DIY & Jaringan AUM** *(Bulan 1–2)* — Mengonversi status `unknown` pada PDM (terutama Gunungkidul & Kulon Progo) serta kapasitas 10 kompetensi relawan, ambulans, dapur umum, dan RS PKU/AUM menjadi data riil terverifikasi.
 3. **Penetapan SK Parameter Pimpinan & 1 Latihan Gabungan DIY** *(Bulan 2–3)* — Pengesahan resmi ambang curah hujan Siaga, rasio kecukupan Kelas C/B/A, dan tabel parameter 7 jenis bencana oleh Pimpinan MDMC PP & PWM DIY, dilanjutkan validasi lapangan melalui 1 latihan gabungan lintas PDM.
+
+---
+
+## 7. Sumber Data Mode Live: Cakupan, Tingkat Kepercayaan, dan Sumber yang Tidak Tersedia (N20-4)
+
+Seluruh sumber eksternal Mode Live didaftarkan di **satu registri** (`src/lib/live/sourceRegistry.ts`); halaman `/sumber-data`, whitelist media kredibel, dan adaptor feed membaca registri yang sama. Pemeriksaan ketersediaan dilakukan **satu kali pada 2026-12-13** dengan klien generik (`MDIS-MDMC/0.1 (DisasterNewsMonitor)`), tanpa API key, dengan menghormati `robots.txt`. Status situs dapat berubah kapan saja; sumber yang mati tampil sebagai *Offline/Backoff* di `/sumber-data`, dan aplikasi tetap berjalan dari cache terakhir.
+
+**Cakupan saat ini:** 10 adaptor khusus (BMKG ×3, BNPB, PVMBG/MAGMA, Darwin VAAC, USGS, GDACS, ReliefWeb, Open-Meteo) + 22 feed berita/siaran pers aktif (8 lama + 14 baru: Harian Jogja, Radar Jogja, Liputan6, Okezone, Sindonews, Tempo, Kumparan, BPBD DIY/Kulon Progo/Bantul/Gunungkidul, Muhammadiyah, MDMC, Lazismu) + 16 kandidat `tidak_tersedia`.
+
+**Tingkat kepercayaan (tidak ada yang naik ke Tier 1 dari berita):**
+- Tier 1 hanya untuk adaptor terstruktur resmi (BMKG, BNPB, PVMBG, Darwin VAAC, USGS, GDACS, ReliefWeb). Siaran pers BPBD dan kanal Persyarikatan adalah teks bebas dari situs, sehingga **paling tinggi Tier 2** (Fast-Track media kredibel dengan syarat yang sama: skor, tanpa kata negatif, bukti dampak keras) dan tidak pernah menggantikan data resmi BNPB/BMKG.
+- Media umum baru (Harian Jogja, Radar Jogja, Liputan6, Okezone, Sindonews, Kumparan) tetap **Tier 3 — Perlu Verifikasi** sampai terkonfirmasi ≥ 2 penerbit berbeda.
+- Hanya judul, cuplikan singkat (≤ 500 karakter), tautan, dan metadata yang diambil; isi artikel penuh tidak pernah dibaca atau disimpan; atribusi penerbit selalu ditampilkan.
+
+**Kandidat yang diperiksa dan TIDAK tersedia (tidak dipaksakan; perlindungan bot tidak dielakkan):**
+
+| Sumber | Hasil pemeriksaan 2026-12-13 | Dampak / pengganti |
+|---|---|---|
+| Tribun Jogja | HTTP 403 pada beranda dan seluruh jalur feed | Artikelnya masih dapat masuk lewat agregator Google News |
+| Kedaulatan Rakyat | `/feed` HTTP 404; `/rss` mengembalikan halaman HTML, bukan feed | — |
+| detik.com / detikJogja | Host `rss.detik.com` gagal koneksi; jalur feed konvensional HTTP 404 | Tetap berstatus media kredibel bila muncul lewat Google News |
+| Kompas.com (regional Jogja) | Jalur feed HTTP 404; tanpa tautan alternate RSS | Tetap berstatus media kredibel bila muncul lewat Google News |
+| Suara.com | `/rss.xml` HTTP 200 tetapi isinya bukan feed | — |
+| Merdeka.com | `/feed/` HTTP 404 | — |
+| Republika | HTTP 403 pada beranda dan `robots.txt` | Tetap berstatus media kredibel bila muncul lewat Google News |
+| BNPB (situs web: siaran pers) | HTTP 403 | Data kejadian resmi tetap lewat adaptor `bnpb_geoportal` (ArcGIS) |
+| BPBD Sleman | HTTP 403 pada beranda dan `robots.txt` | — |
+| BPBD Kota Yogyakarta | Beranda dan `robots.txt` HTTP 200, tetapi seluruh jalur feed konvensional menjawab HTTP 500 | — |
+| BPPTKG (aktivitas Merapi) | Gagal koneksi | Status gunung api tetap lewat adaptor `pvmbg_magma` |
+| BMKG (situs web: berita/siaran pers) | HTTP 403 pada beranda dan `robots.txt` | Peringatan dini/CAP tetap lewat `bmkg_nowcast` (indeks CAP nasional terverifikasi HTTP 200) |
+| Basarnas | Jalur feed HTTP 404; tanpa tautan alternate RSS | — |
+| KLHK SiPongi (karhutla/hotspot) | Gagal koneksi; tidak ada API tanpa kunci yang terverifikasi | — |
+| Suara Muhammadiyah | Jalur feed HTTP 404 | — |
+| PetaBencana.id | Tidak ada feed RSS/Atom valid (jalur feed menjawab HTTP 200 berisi halaman HTML); cakupan wilayah dan izin penggunaan API belum terverifikasi | Dapat ditinjau ulang bila izin dan cakupan terverifikasi |
+
+**Keterbatasan yang harus dipahami pengguna:**
+- **"Tidak ada berita baru" bukan "tidak ada bencana."** Feed BPBD kabupaten jarang diperbarui (saat diperiksa: Bantul terbaru 2026-10-19, Kulon Progo 2026-12-01, Gunungkidul 2026-12-02, BPBD DIY 2026-12-11), dan BPBD Sleman serta Kota Yogyakarta tidak tersedia. Pemantau mutu sumber (N20-5) memakai ambang "diam wajar" per sumber agar feed yang memang jarang terbit tidak memicu alarm palsu.
+- Situs kecil diambil dengan interval sopan (media 5 menit, BPBD/Persyarikatan 10 menit) dan satu permintaan per interval; batas konkurensi 8 feed bersamaan, timeout 6 detik, *backoff* 120→300→600 detik.
+- Sampel feed pada `data/fixtures/feeds/` adalah **fixture sintetis** yang meniru struktur feed nyata (isi ditulis ulang, tanpa nama orang nyata dan bukan tangkapan berhak cipta); keluaran sebenarnya dari situs dapat berbeda.
+- Kueri Google News yang dipersempit (N20-2) belum divalidasi ke jaringan nyata; Google News pernah membalas HTTP 429 sehingga adaptor menahan laju dan *backoff*.

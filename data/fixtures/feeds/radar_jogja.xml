@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE SINTETIS N20-4: meniru STRUKTUR feed publik (deskripsi HTML-escaped, pubDate GMT, enclosure, media:content, tag <loc>/<lastmod> nyasar); isi ditulis ulang. -->
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Radar Jogja</title>
+    <link>https://radarjogja.jawapos.com</link>
+    <description>Fixture sintetis untuk tes luring</description>
+    <item>
+      <title>Banjir Lahar Hujan Merapi Putus Jalur di Kali Boyong, Dua Jembatan Rusak</title>
+      <link>https://radarjogja.jawapos.com/sleman/2026/12/13/banjir-lahar-hujan-merapi-putus-jalur-di-kali-boyong/</link>
+      <pubDate>Sun, 13 Dec 2026 01:30:00 GMT</pubDate>
+      <loc>https://radarjogja.jawapos.com/sleman/2026/12/13/banjir-lahar-hujan-merapi-putus-jalur-di-kali-boyong/</loc>
+      <lastmod>2026-12-13</lastmod>
+      <description>&lt;p&gt;Aliran material vulkanik menghantam pilar jembatan penghubung dusun. Akses warga dialihkan dan BPBD Sleman memantau debit sungai. &lt;a href="https://radarjogja.jawapos.com/x"&gt;Baca juga&lt;/a&gt;&lt;/p&gt; Paragraf tambahan yang sengaja dibuat sangat panjang untuk menguji batas cuplikan: air keruh membawa pasir dan batu berukuran besar sepanjang aliran sungai sehingga petugas menutup akses penambangan, memasang rambu peringatan di tiga titik rawan, dan meminta warga tidak mendekati bantaran sungai selama hujan masih turun di kawasan puncak. Petugas juga mencatat debit sungai setiap satu jam, melaporkan perkembangan kepada pos pantau, dan menyiapkan jalur evakuasi alternatif bagi dusun yang terisolasi apabila aliran susulan kembali datang pada malam hari.</description>
+      <enclosure url="https://cdn.example.test/radar/fixture-1.jpg" length="0" type="image/jpeg" />
+      <media:content url="https://cdn.example.test/radar/fixture-1.jpg" medium="image" />
+    </item>
+    <item>
+      <title>Workshop Penyusunan Dokumen Kontingensi Erupsi Dihadiri Perwakilan Kelurahan</title>
+      <link>https://radarjogja.jawapos.com/sleman/2026/12/13/workshop-penyusunan-dokumen-kontingensi-erupsi/</link>
+      <pubDate>Sun, 13 Dec 2026 01:10:00 GMT</pubDate>
+      <description>&lt;p&gt;Peserta menyusun alur peringatan dan jalur evakuasi bersama fasilitator dari perguruan tinggi.&lt;/p&gt;</description>
+      <enclosure url="https://cdn.example.test/radar/fixture-2.jpg" length="0" type="image/jpeg" />
+      <media:content url="https://cdn.example.test/radar/fixture-2.jpg" medium="image" />
+    </item>
+    <item>
+      <title>Pameran Seni Rupa Pelajar Dibuka di Taman Budaya</title>
+      <link>https://radarjogja.jawapos.com/jogja/2026/12/13/pameran-seni-rupa-pelajar-dibuka/</link>
+      <pubDate>Sun, 13 Dec 2026 00:50:00 GMT</pubDate>
+      <description>&lt;p&gt;Karya lukis dan patung dari puluhan sekolah dipamerkan selama sepekan.&lt;/p&gt;</description>
+      <enclosure url="https://cdn.example.test/radar/fixture-3.jpg" length="0" type="image/jpeg" />
+      <media:content url="https://cdn.example.test/radar/fixture-3.jpg" medium="image" />
+    </item>
+  </channel>
+</rss>

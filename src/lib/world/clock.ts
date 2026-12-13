@@ -104,6 +104,7 @@ export async function resetWorld(db: MdisDb, seed = 2026): Promise<void> {
   await db.run(sql`DELETE FROM sim_exercise_decision`);
   await db.run(sql`DELETE FROM sim_meeting_item`);
   await db.run(sql`DELETE FROM sim_meeting`);
+  await db.run(sql`DELETE FROM sim_citizen_report`);
   await db
     .update(fictionalPersonnel)
     .set({ assignmentStatus: "siaga" });

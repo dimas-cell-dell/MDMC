@@ -33,6 +33,7 @@ export type LiveTimelineEventType =
   | "NEWS_FUSION"
   | "GROUND_CHECK_ASSIGNED"
   | "GROUND_CHECK_CONFIRMED"
+  | "CITIZEN_REPORT"
   | "QRD_DISPATCHED"
   | "RESOLVED";
 

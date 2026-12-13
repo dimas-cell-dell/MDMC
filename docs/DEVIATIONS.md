@@ -739,3 +739,15 @@ Dokumen ini mencatat seluruh penyesuaian teknis terhadap `MASTER-PROMPT.md` atau
 8. **Skrip contoh Simulasi** (`sample.ts`) fiktif, memakai jabatan, tanpa angka yang diketik (tenggat memakai kata relatif) agar selalu terbaca terhadap jam dunia.
 9. **Dikte** memakai Web Speech API peramban (`id-ID`); tombol hanya tampil bila tersedia; audio tidak direkam/disimpan; hasil pengenalan hanya ditambahkan ke kotak teks.
 10. **Tes:** 27 tes ekstraktor (`n23-meeting-extract`, termasuk 13 kalimat acuan benar/salah/ambigu/instruksi dan 12 kasus tenggat), 10 tes rute/layanan (`n23-meeting-routes`), 6 tes pengingat (`n23-meeting-reminders`), 3 tes E2E (`n23-rapat`).
+
+## N23-3 - Laporan Warga: Suara & Foto menjadi Tiket & Klaster (Master Run N19-N24)
+
+1. **Urutan TDD:** kode inti (`src/lib/citizen/*`, rute) ditulis sebelum tesnya sehingga tahap RED tidak ditunjukkan lebih dulu. Mitigasi: setelah tes hijau (19/19) dilakukan cek mutasi (`MIN_CLUSTER_DEVICES` 3 -> 2) yang membuat 2 tes gagal, lalu nilai dipulihkan.
+2. **EXIF tidak pernah disimpan, bahkan dengan persetujuan** (spesifikasi: dibuang kecuali persetujuan eksplisit). Alasan: tidak ada kebutuhan operasional untuk koordinat dari berkas foto (lokasi diisi terpisah), dan lebih sedikit data pribadi yang disimpan. Klien menggambar ulang foto ke kanvas dan server membersihkan JPEG sekali lagi.
+3. **Pemilih lokasi di peta diganti nama tempat + GPS opsional** (I-4 tanpa kunci peta; peta lokal interaktif untuk formulir publik dianggap berlebihan untuk kartu ini).
+4. **Ground check Simulasi berupa usulan, bukan penugasan:** `verification_assignments` hanya ada di basis data operasional; menulis ke sana dari Simulasi akan mencemari Live (I-7). Live membuat penugasan N17 nyata (`createVerificationAssignment`).
+5. **Aktor sintetis `sistem_laporan_warga`** ("Sistem Laporan Warga (otomatis)") untuk penugasan otomatis; tipe parameter peran `createVerificationAssignment` dilonggarkan menjadi `{ id: string; jabatan: string }`.
+6. **Himpunan turunan Simulasi** (5 laporan fiktif, 3 perangkat di satu klaster) dihitung deterministik dari jam dunia dan tidak masuk `world_events`; hanya tampil di `/laporan-warga` (bukan di `facts.ts`, Ringkasan Hari, atau SITREP). Sidik jejak tidak berubah (diuji).
+7. **Ekstensi retensi N21-3:** langkah baru menganonimkan `live_citizen_report` yang melewati `MDIS_RETENTION_FIELD_REPORT_DAYS`; katalog privasi memuat `contact_info`, `detail_text`, `device_hash` (ops) dan pengecualian `sim_citizen_report.contact_info` (fiktif).
+8. **Tipe linimasa baru `CITIZEN_REPORT`** pada `live_incident_timeline` ("Laporan Warga (Belum diverifikasi)"); tanpa uraian bebas warga pada linimasa/audit.
+9. **Sidik perangkat `device_hash`** = SHA-256 berawalan khusus dipotong 16 heks dari identifier acak localStorage; bukan identitas orang.

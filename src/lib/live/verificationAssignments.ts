@@ -359,7 +359,7 @@ export async function getVerificationAssignmentById(
 export async function createVerificationAssignment(
   db: MdisDb,
   input: CreateVerificationAssignmentInput,
-  role: RoleDefinition
+  role: { id: string; jabatan: string }
 ): Promise<VerificationAssignmentDto> {
   const nowIso = new Date().toISOString();
   const checklist =

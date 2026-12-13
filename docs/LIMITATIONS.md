@@ -211,3 +211,13 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Koordinasi Live hanya dicatat pada butir** (kolom "dikirim sebagai Koordinasi"); pengiriman nyata hanya lewat pengingat kotak keluar (DRY_RUN bawaan, butuh persetujuan penerima, label unit harus sama persis dengan registri kanal). Pada Simulasi pengiriman memakai mesin jalur Koordinasi dan mencatat baris koordinasi simulasi.
 - **Dikte** bergantung pada Web Speech API peramban (umumnya Chrome/Edge, sering memerlukan internet); tanpa dukungan tombol dikte tidak ditampilkan. Audio tidak pernah direkam atau dikirim oleh aplikasi ini.
 - **Tidak ada pemilihan peran jabatan nyata:** pada Simulasi peran demo; pada Live peran akun yang masuk. Pengesahan tetap "demo, bukan pengesahan resmi MDMC".
+
+## 18. Laporan Warga (N23-3)
+
+- **Tidak ada penjamin kebenaran laporan:** semua laporan `Belum diverifikasi`. Pengklasteran memakai kesamaan jenis bahaya, jarak (<= 1,5 km) dan waktu (<= 3 jam); laporan massal terkoordinasi dari banyak perangkat dapat memicu ground check palsu. Ambang >= 3 perangkat dan pembatas 5 laporan/jam adalah heuristik anti-spam, bukan jaminan. Identitas perangkat hanya identifier acak di localStorage (hilang bila data peramban dihapus); tidak ada CAPTCHA.
+- **Ground check Simulasi hanya usulan** karena penugasan N17 (`verification_assignments`) hanya ada di basis data operasional (Live); pada Simulasi klaster menampilkan usulan berlabel SIMULASI.
+- **Pemilih lokasi di peta tidak disediakan:** lokasi diisi lewat nama tempat dan/atau GPS perangkat opsional (dibulatkan ~10 m). Klaster tanpa koordinat hanya cocok pada nama tempat yang sama setelah normalisasi.
+- **Foto:** hanya JPEG hasil pengecilan di klien (<= 150 KB); metadata EXIF/GPS tidak pernah disimpan, bahkan dengan persetujuan (lebih ketat dari spesifikasi). Di server, JPEG dibersihkan sekali lagi; deteksi wajah/konten tidak dilakukan, sehingga peringatan "jangan memotret wajah orang" hanya imbauan. Foto Simulasi bukan foto nyata.
+- **Dikte** bergantung pada Web Speech API peramban (sering memerlukan internet); tanpa dukungan hanya ketik.
+- **Antrean luring** terbatas 20 laporan di localStorage; laporan ditolak server (4xx) dibuang dari antrean; kuota penyimpanan penuh dapat menggagalkan penyimpanan antrean.
+- **Retensi:** laporan Live lebih tua dari `MDIS_RETENTION_FIELD_REPORT_DAYS` dianonimkan (kontak, foto, uraian, sidik perangkat) lewat `npm run retention:run`; belum ada penjadwal otomatis.

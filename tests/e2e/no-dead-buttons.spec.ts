@@ -82,6 +82,8 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   { path: "/briefing", name: "Briefing Pagi Ketua MDMC", ready: "briefing-page" },
   // N23-2: Rapat Harian -> notulen, tindak lanjut, Koordinasi.
   { path: "/rapat", name: "Rapat Harian", ready: "rapat-page" },
+  // N23-3: Laporan Warga -> tiket, klaster, ground check.
+  { path: "/laporan-warga", name: "Laporan Warga", ready: "laporan-warga-page" },
 ];
 
 interface DomAuditResult {

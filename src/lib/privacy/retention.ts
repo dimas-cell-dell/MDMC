@@ -36,6 +36,8 @@ export interface RetentionReport {
   sessionsDeleted: number;
   loginAttemptsDeleted: number;
   liveFieldReportsTotal: number;
+  /** N23-3: laporan warga Live yang melewati masa simpan dianonimkan (kontak, foto, uraian, sidik perangkat dibersihkan). */
+  citizenReportsAnonymized: number;
   liveFieldReportsNote: string;
 }
 
@@ -137,6 +139,18 @@ export async function runRetention(dbs: RetentionDbs, options: RetentionOptions)
   const liveReports = await sim.execute(`SELECT COUNT(*) AS n FROM field_reports WHERE data_status = 'LIVE'`);
   const liveFieldReportsTotal = Number(liveReports.rows[0].n);
 
+  // 5b. Laporan warga Live (N23-3): anonimkan kontak, foto, uraian, dan sidik perangkat setelah masa simpan laporan lapangan.
+  const citizenWhere = `created_at < ? AND NOT (contact_info IS NULL AND photo_b64 IS NULL AND detail_text = '[dianonimkan]' AND device_hash = 'anon')`;
+  const citizenCutoff = cutoff(now, policy.fieldReportDays);
+  const citizenReportsAnonymized = dryRun
+    ? Number((await ops.execute({ sql: `SELECT COUNT(*) AS n FROM live_citizen_report WHERE ${citizenWhere}`, args: [citizenCutoff] })).rows[0].n)
+    : (
+        await ops.execute({
+          sql: `UPDATE live_citizen_report SET contact_info = NULL, photo_b64 = NULL, detail_text = '[dianonimkan]', device_hash = 'anon' WHERE ${citizenWhere}`,
+          args: [citizenCutoff],
+        })
+      ).rowsAffected;
+
   const report: RetentionReport = {
     dryRun,
     at: nowIso,
@@ -149,6 +163,7 @@ export async function runRetention(dbs: RetentionDbs, options: RetentionOptions)
     sessionsDeleted,
     loginAttemptsDeleted,
     liveFieldReportsTotal,
+    citizenReportsAnonymized,
     liveFieldReportsNote: LIVE_FIELD_REPORT_RETENTION_NOTE,
   };
 
@@ -169,6 +184,7 @@ export async function runRetention(dbs: RetentionDbs, options: RetentionOptions)
         sessionsDeleted,
         loginAttemptsDeleted,
         liveFieldReportsTotal,
+        citizenReportsAnonymized,
         assignmentDays: policy.assignmentDays,
         inactiveUserDays: policy.inactiveUserDays,
         consentWithdrawnDays: policy.consentWithdrawnDays,

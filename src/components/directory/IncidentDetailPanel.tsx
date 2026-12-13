@@ -86,6 +86,12 @@ function getTimelineEventMeta(eventType: string): {
         badgeClass: "border border-sky-300 bg-sky-50 text-sky-950",
         dotClass: "bg-sky-600",
       };
+    case "CITIZEN_REPORT":
+      return {
+        label: "Laporan Warga (Belum diverifikasi)",
+        badgeClass: "border border-amber-300 bg-amber-50 text-amber-950",
+        dotClass: "bg-amber-600",
+      };
     case "GROUND_CHECK_CONFIRMED":
       return {
         label: "Konfirmasi Lapangan TRC",

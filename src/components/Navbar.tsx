@@ -23,6 +23,7 @@ import {
   HeartHandshake,
   LogIn,
   LogOut,
+  Megaphone,
   Mountain,
   Newspaper,
   PlayCircle,
@@ -177,6 +178,12 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
         label: "Rapat Harian",
         description: "Notulen, tindak lanjut, & Koordinasi",
         icon: ClipboardList,
+      },
+      {
+        href: "/laporan-warga",
+        label: "Laporan Warga",
+        description: "Suara & foto menjadi tiket dan klaster",
+        icon: Megaphone,
       },
       {
         href: "/sitrep",

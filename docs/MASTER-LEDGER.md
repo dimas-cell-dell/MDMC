@@ -7,7 +7,7 @@
 
 ## Kartu Aktif
 
-**`N24-3`** - Track F (master §9), dokumentasi akhir: README (peta rute, variabel lingkungan, skrip), `USER_MANUAL`, `LIMITATIONS`, `DEVIATIONS` rapi per kartu, `NASKAH-PRESENTER`, audit tur/filter berita, ledger final, `PROGRESS.md` "MASTER RUN N19-N24 SELESAI"; `verify` hermetik exit 0. Commit: `docs(n24-3): dokumentasi akhir Master Run N19-N24 dan PROGRESS`. Kartu `DITUNDA`: tidak ada.
+**TIDAK ADA** - seluruh kartu selesai (lihat "Hasil Akhir" di bawah). Sebelumnya: **`N24-3`** - Track F (master §9), dokumentasi akhir: README (peta rute, variabel lingkungan, skrip), `USER_MANUAL`, `LIMITATIONS`, `DEVIATIONS` rapi per kartu, `NASKAH-PRESENTER`, audit tur/filter berita, ledger final, `PROGRESS.md` "MASTER RUN N19-N24 SELESAI"; `verify` hermetik exit 0. Commit: `docs(n24-3): dokumentasi akhir Master Run N19-N24 dan PROGRESS`. Kartu `DITUNDA`: tidak ada.
 
 ---
 
@@ -124,9 +124,18 @@ Status: `BELUM` · `SEDANG` · `SELESAI` · `DITUNDA`. Kolom *Unit*/*E2E* = tota
 | **Track F — Integrasi & Penutupan** | | | | | | |
 | `N24-1` Uji "Hari Penuh" & tinjauan `DITUNDA` | SELESAI | `test(n24-1)` (lihat `git log`) | 1572 (128 berkas; tidak ada kode produk berubah) | V2 hermetik 6/6 lulus pada percobaan pertama (`n24-hari-penuh` 6 tes serial, ~1,2 mnt termasuk Tur 20 Bab otomatis 20/20 `fallbacks === 0`); cek mutasi (pesan `INSTRUCTION_FORBIDDEN_MESSAGE` diubah) membuat langkah 7 gagal, lalu dipulihkan (`git diff` kosong). `check:static` 0 pelanggaran; tsc bersih | =B (baseline `95b4a7c1...e920` diperiksa di setiap langkah) | Satu alur 10 langkah lintas-track: berita golden set lolos gerbang -> peta Live (muatan peta ditiru); "Bukan Bencana Alam" -> umpan balik nyata; sesi nyata (tanpa sesi 401); laporan warga -> klaster 3 perangkat -> penugasan ground check; Briefing bersumber; rapat -> USULAN -> disahkan -> Briefing + SITREP L; Koordinasi masuk kotak keluar DRY_RUN + instruksi MDMC 422 pesan persis; AAR + arsip; rantai audit utuh; Simulasi + Tur 20/20. Tinjauan `DITUNDA`: tidak ada kartu berstatus `DITUNDA` di ledger. DEVIATIONS N24-1. |
 | `N24-2` Audit mutu (keamanan, a11y, performa, luring, privasi) | SELESAI | `chore(n24-2)` (lihat `git log`) | 1592 (130 berkas; +2 berkas/+20 tes: `n24-privacy-audit` 8, `n24-security-audit` 12) | V2 hermetik **28/28 lulus** (6,2 mnt): 5 baru `n24-audit-mutu` (header keamanan; axe 0 serius/kritis pada 28 rute desktop dan 10 rute ponsel 390 px; papan ketik 10 rute; luring Simulasi+Live) + `no-dead-buttons` 2 (**36 rute/641 tombol/260 tautan/71 href internal/0 mati**; reset 510 ms, fakta tur maks. 10 ms, QRD maks. 12 ms) + `radar-ux` + `n15` + `n19-player-responsif` + `tur-autoplay`. `check:static` 0 pelanggaran; `audit:privacy -- --history` 706 berkas, 0 temuan, 227.842 baris riwayat, 0 pola rahasia | =B | Keamanan: header (nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy, CSP sebagian) lewat `next.config.ts`; penjaga laju per-IP pada 3 rute tulis publik (429 `RATE_LIMITED`); semua rute tulis wajib sesi/peran atau terdaftar putih tertulis; proksi glyph peta dikeraskan (RED terbukti: traversal `..` tadinya mengembalikan byte/memicu fetch). Aksesibilitas: label form (41 bidang), kontras (emerald/amber/sky/slate, teks Awas hitam 5,25:1), globe PWM operabel papan ketik, Navbar `flex-wrap` (akar masalah luapan ≤ 430 px). Privasi: `scripts/audit-privacy.ts`. Beranda 33 kB / 591 kB (tidak tumbuh); `docs/PERF-MASTER.md`. Lihat `DEVIATIONS.md` N24-2 dan `LIMITATIONS.md` §21. |
-| `N24-3` Dokumentasi akhir, regresi penuh, laporan | BELUM | | | | | |
+| `N24-3` Dokumentasi akhir, regresi penuh, laporan | SELESAI | `docs(n24-3)` (lihat `git log`) | 1592 (130 berkas; tanpa tes unit baru) | **`npm.cmd run verify` exit 0 pada putaran ke-3 (hermetik; 16,9 mnt E2E): 130 berkas/1592 tes unit, 157 tes E2E lulus**, `check:static` 0 pelanggaran, build sukses; `no-dead-buttons` 36 rute/722 tombol/276 tautan/78 href internal/0 mati; reset 342 ms, fakta tur maks. 12,7 ms, QRD maks. 6,2 ms. Putaran 1-2 menemukan 3 tes sensitif beban/data (ECONNRESET soket keep-alive; klik tautan arsip hilang; kontras lencana gunung api aktif) - diperbaiki pada akar masalah, lihat `DEVIATIONS.md` N24-3 | =B (`95b4a7c1...e920`, 39 event) | Dokumen akhir: README, USER_MANUAL §2.15, NASKAH-PRESENTER, AUDIT-TUR §6, AUDIT-FILTER (rujukan §10.6 diperbaiki), DEVIATIONS (indeks + N24-3), LIMITATIONS §21-§22, PERF-MASTER, PROGRESS. Tur 20 Bab laju cepat desktop 75,2 dtk, ponsel 80,9 dtk, `fallbacks = 0`; 1x nyata 437,9 dtk (`N19-6`). |
 
 ---
+
+## Hasil Akhir Master Run N19-N24 (`N24-3`)
+
+- **Semua 31 kartu `SELESAI`; tidak ada kartu `DITUNDA`.** Titik periksa V3 tiap track lulus; V3 akhir (`verify` exit 0): 130 berkas/**1592** tes unit, **157** tes E2E, build sukses, sidik jejak `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` (39 event) tidak berubah sejak M-0.
+- **Tur 20 Bab:** 20/20, `fallbacks = 0`; 1x nyata 437,9 dtk (7 mnt 18 dtk); laju cepat 75,2 dtk desktop/80,9 dtk ponsel.
+- **Filter berita (golden set 288 butir):** presisi 82,9% -> 100%, recall 70,1% -> 100% (dalam-sampel; uji luar-sampel RSS nyata: presisi tinjauan >= 96,7%, lihat `AUDIT-FILTER-BERITA.md` §10).
+- **Sumber:** registri 48 = 32 tersedia (10 adaptor khusus + 22 umpan) + 16 `tidak_tersedia` beralasan.
+- **JS Beranda:** 585,4 kB -> 591 kB First Load (33 kB halaman), sesuai anggaran I-18; `docs/PERF-MASTER.md`.
+- **Utang yang dibawa:** `docs/LIMITATIONS.md` §22.
 
 ## Catatan Titik Periksa Track
 

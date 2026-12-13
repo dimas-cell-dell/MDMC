@@ -75,3 +75,11 @@ Juga ada judul ringkasan yang diketik ulang pada `Player.tsx` (`Ringkasan "Hari 
 - Kait lama dipertahankan: `tour-player-root`, `tour-player-grid`, `tour-chapter-indicator`, `tour-spotlight-box`, `tour-narrative-box`, `tour-world-clock`, `tour-fingerprint`, `tour-chapter-drawer`, `drawer-bab-N`, `drawer-summary-btn`, `tour-takeover-btn`, `tour-takeover-banner`, `tour-resume-btn`, `tour-blackout-overlay`, `tour-stage-iframe`, `tour-constellation-lit-count`, `tour-summary-panel`, `summary-*`, `presenter-*`.
 - Tur hanya aktif di Mode Simulasi dan tidak memanggil sumber Live (I-7).
 - Titik gesekan yang sudah diketahui untuk `N19-2`: E2E lama membuka `/tur/N` dan langsung mengharapkan `tour-chapter-indicator`. Poster baru mengubah itu menjadi tombol "Putar bab N". Rencana: E2E lama diberi satu klik/parameter `?play=1` (dicatat di `docs/DEVIATIONS.md`), asersinya tidak diubah.
+
+## 6. Hasil akhir Track A (`N19-6`, dikonfirmasi pada `N24-3`)
+
+- Tur 20 Bab otomatis: 20/20 bab, `fallbacks = 0`, 0 galat konsol/halaman, sidik jejak sama antarputaran dan sama dengan baseline `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920`.
+- Durasi 1x nyata 437,9 dtk (7 mnt 18 dtk), dalam rentang 7-10 mnt; laju cepat uji: 74,4 dtk desktop, 80,4 dtk ponsel. INP lab 32-120 ms (anggaran 200 ms).
+- Luring penuh: dua putaran dengan semua permintaan non-lokal diputus, 0 percobaan internet, 0 panggilan Live.
+- Aksesibilitas (axe WCAG A/AA): pembuka, Bab 12, dan Ringkasan (desktop + ponsel) 0 serius/kritis (`N19-6`); diperluas pada `N24-2` ke 28 rute desktop dan 10 rute ponsel termasuk Navbar yang kini membungkus baris pada <= 430 px.
+- Beranda tidak tumbuh melampaui anggaran (33 kB / 591 kB First Load); lihat `docs/PERF-MASTER.md`.

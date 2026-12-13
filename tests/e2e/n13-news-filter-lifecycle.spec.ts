@@ -625,7 +625,7 @@ test.describe("Fase N13 (N13-4) — Filter Berita Anti-False Positive, Siklus Hi
       data: { to: "22:00" },
     });
     const fpBefore = (
-      (await (await request.get("/api/v1/world/fingerprint")).json()) as {
+      (await (await request.get("/api/v1/world/fingerprint", { maxRetries: 3 })).json()) as {
         fingerprint: string;
       }
     ).fingerprint;
@@ -694,7 +694,7 @@ test.describe("Fase N13 (N13-4) — Filter Berita Anti-False Positive, Siklus Hi
 
     // Pastikan fingerprint simulasi TIDAK berubah sedikit pun (isolasi penuh Live vs Simulasi)
     const fpAfter = (
-      (await (await request.get("/api/v1/world/fingerprint")).json()) as {
+      (await (await request.get("/api/v1/world/fingerprint", { maxRetries: 3 })).json()) as {
         fingerprint: string;
       }
     ).fingerprint;

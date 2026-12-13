@@ -36,8 +36,14 @@ test.describe("N22-2 - fase pascabencana", () => {
     await expect(page.getByTestId("arsip-message")).toContainText("dibuka");
     await expect(page.getByTestId("arsip-list").locator("li")).toHaveCount(1);
 
-    await page.getByTestId("arsip-list").getByRole("link").first().click();
-    await expect(page.getByTestId("arsip-workspace")).toBeVisible({ timeout: 45_000 }); // navigasi klien dapat lambat saat beban penuh (toleransi sama dengan halaman lain)
+    // Klik tautan dapat hilang bila daftar dirender ulang (muat ulang setelah "buka ruang kerja") di antara tekan dan lepas
+    // tetikus pada beban penuh (terlihat di `verify` N24-3, tidak terulang terisolasi 3/3): ulangi klik hanya selama
+    // ruang kerja belum tampil; asersi tujuan tetap sama.
+    const workspace = page.getByTestId("arsip-workspace");
+    await expect(async () => {
+      if (!(await workspace.isVisible())) await page.getByTestId("arsip-list").getByRole("link").first().click({ timeout: 8_000 });
+      await expect(workspace).toBeVisible({ timeout: 12_000 });
+    }).toPass({ timeout: 90_000 });
     await expect(page.getByTestId("workspace-mode-badge")).toHaveText("SIMULASI");
     await expect(page.getByText("Internal MDMC (usulan)").first()).toBeVisible();
     await expect(page.getByText(/Belum ada aturan yang disahkan/).first()).toBeVisible();

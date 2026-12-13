@@ -1052,8 +1052,8 @@ export function HomeWorkspace() {
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold transition ${
                   active
                     ? opt.key === "LIVE"
-                      ? "bg-orange-500 text-white shadow-sm"
-                      : "bg-emerald-600 text-white shadow-sm"
+                      ? "bg-orange-500 text-slate-950 shadow-sm"
+                      : "bg-emerald-700 text-white shadow-sm"
                     : "text-slate-300 hover:bg-white/10 hover:text-white"
                 }`}
               >

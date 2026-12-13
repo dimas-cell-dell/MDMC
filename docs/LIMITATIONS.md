@@ -243,4 +243,14 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Pemindai privasi berbasis pola:** tidak menangkap nama orang nyata tanpa honorifik, nomor tanpa pola umum, atau data dalam gambar/PDF biner. Hasil 0 temuan berarti "tidak ada pola yang dikenali", bukan jaminan.
 - **Audit axe** hanya `serious`/`critical` pada 28 rute desktop dan 10 rute ponsel; `moderate`/`minor` belum diaudit. Target sentuh Navbar 28 px (< 44 px). Modul di dalam iframe tur diaudit lewat rute modulnya, bukan di dalam bingkai.
 - **Luring:** diuji dengan memutus permintaan non-lokal; Wi-Fi tanpa internet (`navigator.onLine = true`) dapat memicu kaskade tile peta radar pada tema non-`dark`.
-- **Teks lencana Awas hitam** (bukan putih) demi kontras 5,25:1; tampilan berbeda dari praktik umum peta peringatan.
+- **Teks lencana Awas hitam** (bukan putih) demi kontras 5,25:1; tampilan berbeda dari praktik umum peta peringatan.- **Audit axe bergantung data:** hanya keadaan dunia/rute yang dirender saat uji yang terukur (mis. lencana gunung api aktif baru tampak pada putaran penuh). Status/warna yang hanya muncul pada data tertentu dapat lolos sampai dijumpai; perbaikan pola (oranye/zamrud/langit + teks putih) sudah dilakukan pada komponen yang diketahui.
+
+## 22. Utang yang dibawa setelah Master Run N19-N24
+
+- **Fakta & PDF:** literal cadangan pada `getWorldOperationalFacts` (`?? 0`, rasio, `sitrepNumber ?? 1`, gempa) dan angka kebijakan di templat PDF belum seluruhnya turunan `facts.ts`.
+- **Notifikasi:** pengiriman nyata (Telegram/WhatsApp/Web Push) tidak pernah diuji; tidak ada penjadwal untuk `notify:run`; hidrologi belum tersambung ke notifikasi.
+- **Berita/sumber:** Google News HTTP 429 dan kueri sempit belum divalidasi ke jaringan nyata; peringatan dini resmi yang sudah lewat tanggalnya masih diterima sebagai `PEMANTAUAN_LANJUTAN`; pemantau sumber hanya berjalan selama polling Live; Briefing Live tidak memuat semua sumber; tidak ada adaptor LLM (hanya preset luring terverifikasi).
+- **Peta/UI:** kaskade tile peta radar saat Wi-Fi tanpa internet pada tema non-`dark`; target sentuh Navbar 28 px; axe `moderate`/`minor` belum diaudit; `FilterReviewPanel` belum dimuat malas.
+- **Data/peran:** `field_reports`/`command_posts` Live masih di simDb; `ROLE_DEFAULT_ORG_UNIT.medis_pku = pwm_diy`; tindak lanjut `N22-2`/`N23-2` belum masuk Ringkasan Hari/`facts.ts`; kiriman uji pengguna hanya dibatasi per-IP.
+- **Rapat/pemandu:** pengiriman Live pada rapat hanya mencatat; Cerita Modul tidak mencakup panel bergerbang `sessionReady`; Misi tidak mendeteksi interaksi dalam halaman.
+- **Tes:** klik tautan arsip pada beban penuh sesekali hilang (dikeraskan dengan ulang-klik; penyebab sisi produk belum terbukti).

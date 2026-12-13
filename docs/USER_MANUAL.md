@@ -123,6 +123,14 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mo
 - **Cerita Modul:** pilih modul lalu **Putar cerita** (60-90 detik pada kecepatan 1x; tersedia 2x, 4x, 16x). Cerita dimainkan oleh mesin yang sama dengan Tur 20 Bab pada layar modul asli (data simulasi), lengkap dengan **Jeda**, **Ambil Alih Layar**, dan tautan **Penuh**. Pada Mode Live cerita diblokir sampai Anda mengaktifkan Mode Simulasi.
 ---
 
+### 2.15 Audit Mutu: Keamanan, Privasi, Aksesibilitas, Luring (N24-2)
+
+- **Batas laju:** formulir publik (laporan warga, uji pengguna, Tanya Data) menolak lonjakan permintaan dari satu alamat dengan pesan `RATE_LIMITED` dan `Retry-After`; tunggu sebentar lalu ulangi. Batas hanya hidup selama server berjalan.
+- **Pemeriksaan privasi sebelum menyerahkan repo/laptop:** `npm.cmd run audit:privacy` (tambahkan `-- --history` untuk riwayat git) harus berakhir "LULUS - 0 temuan".
+- **Papan ketik:** semua rute baru dapat dijelajahi dengan `Tab` (penanda fokus terlihat), `Esc` menutup dialog; peta globe PWM dapat dipilih dengan `Enter`/`Spasi`.
+- **Ponsel sempit (<= 430 px):** bilah atas membungkus ke beberapa baris, bukan meluap ke samping.
+- **Luring:** dengan internet mati, Mode Simulasi berjalan penuh, Mode Live menampilkan data tersimpan terakhir dengan label LIVE tanpa galat, dan Tur 20 Bab berjalan 20/20.
+
 ## 3. Panduan Operasional Modul Utama
 
 1. **Tingkat Siaga BMKG (`/siaga`):**

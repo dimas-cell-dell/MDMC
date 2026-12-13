@@ -242,6 +242,8 @@ Aplikasi berjalan penuh **tanpa** berkas `.env`. Semua variabel berikut opsional
 | `MDIS_SESSION_SECRET` | Rahasia (≥ 32 karakter) penanda tangan cookie sesi login Mode Live (N21-2). **Wajib di produksi** (`next start`/Vercel): tanpa itu login menjawab `503 AUTH_NOT_CONFIGURED` dan tidak ada sesi yang sah. Pengembangan tanpa nilai ini memakai rahasia acak sementara per proses (sesi hilang saat server dimulai ulang). Buat dengan `npm.cmd run auth:gen-secret`; isi hanya lewat env. |
 | `MDIS_RETENTION_ASSIGNMENT_DAYS` / `MDIS_RETENTION_FIELD_REPORT_DAYS` / `MDIS_RETENTION_INACTIVE_USER_DAYS` / `MDIS_RETENTION_CONSENT_WITHDRAWN_DAYS` | Masa simpan data pribadi dalam hari (bilangan bulat 1–3650; bawaan 180 / 365 / 730 / 365; nilai tidak sah ⇒ bawaan + peringatan). Dipakai `npm.cmd run retention:run` dan ditampilkan di `/privasi` (N21-3). |
 | `MDIS_ALLOW_TEST_ACCOUNTS` | `1` = izinkan `auth:seed`/`db:seed` membuat akun uji fiktif saat `NODE_ENV=production` (hanya untuk demo lokal; jangan di server nyata). |
+| `MDIS_NEWS_MAX_AGE_HOURS` | Ambang usia berita datar (jam, bilangan positif) yang menggantikan ambang per bahaya (48/72/336 jam, horizon 2x). Kosong/tak valid = ambang per bahaya (N20-2). |
+| `MDIS_DIST_DIR` / `MDIS_E2E_PORT` | Hanya untuk verifikasi: folder keluaran build terpisah (mis. `.next-verify`) agar `.next` server pengguna tidak tertimpa, dan port server E2E (bawaan `3100`; verifikasi hermetik memakai `3101`). |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | Mengaktifkan ekstraksi usulan aturan berbasis LLM di `/aturan`; `GEMINI_API_KEY` juga dipakai mesin filter berita. Bila kosong/luring, otomatis memakai preset `"Mode Luring (Siap Pakai)"`. |
 
 ### Login Mode Live (N21-2)
@@ -297,6 +299,13 @@ otify:run / POST notifications/run membuat Koordinasi permintaan_data kepada pen
 eeds dengan live sehingga memakai registri; Mode Simulasi tetap memakai data seed (sidik jejak dunia tidak berubah).
 
 ---
+
+### Audit mutu: keamanan, privasi, aksesibilitas (N24-2)
+
+- **Header keamanan** semua respons (`next.config.ts` <- `src/lib/security/headers.ts`): `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, dan CSP sebagian (`frame-ancestors`, `object-src`, `base-uri`, `form-action`).
+- **Penjaga laju per-IP** (dalam memori) pada rute tulis publik `citizen-reports`, `usability`, `briefing/ask`: lewat batas -> HTTP 429 `RATE_LIMITED` + `Retry-After`. Semua rute tulis lain wajib sesi/peran (dijaga `tests/unit/n24-security-audit.test.ts`).
+- **Privasi:** `npm.cmd run audit:privacy` (tambahkan `-- --history` untuk riwayat git) harus 0 temuan; contoh negatif yang disengaja memakai penanda `privacy-scan:allow` + alasan.
+- **Aksesibilitas/luring:** `tests/e2e/n24-audit-mutu.spec.ts` (axe 0 serius/kritis di 28 rute desktop dan 10 rute 390 px, papan ketik, luring Simulasi+Live). Angka performa: `docs/PERF-MASTER.md`.
 
 ## Deploy ke Vercel
 
@@ -355,4 +364,5 @@ Sebelum mengubah kode, baca [`AGENTS.md`](AGENTS.md). Ringkasnya:
 - **[Naskah Presenter 20 Bab](docs/NASKAH-PRESENTER.md)**: naskah bicara bab demi bab dan daftar Q&A untuk Pimpinan MDMC PP.
 - **[Catatan Penyimpangan Teknis](docs/DEVIATIONS.md)**: log penyesuaian teknis implementasi lintas sesi.
 - **[Audit Perbandingan Disaster Radar vs. MDIS](docs/AUDIT-PERBANDINGAN-DISASTER-RADAR-VS-MDIS.pdf)**: dasar Fase N18.
+- **[Buku Besar Master Run N19-N24](docs/MASTER-LEDGER.md)**: status, hash commit, dan metrik tiap kartu; **[Anggaran & Pengukuran Performa](docs/PERF-MASTER.md)**; **[Audit Tur vs. GAMADA](docs/AUDIT-TUR-GAMADA-VS-MDIS.md)** dan **[Audit Filter Berita](docs/AUDIT-FILTER-BERITA.md)**.
 - **[Pelacak Estafet](PROGRESS.md)**: progres dan metrik verifikasi seluruh sesi & fase.

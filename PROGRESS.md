@@ -12,13 +12,13 @@
 
 | Parameter | Nilai |
 |---|---|
-| **Status Proyek** | `MASTER RUN N19–N24 BERJALAN — TRACK A (N19 TUR GAMADA), B (N20 BERITA AKURAT), C (N21 KESIAPAN PRODUKSI), D (N22 HIDROLOGI, PASCABENCANA, LATIHAN, UJI PENGGUNA) DAN E (N23 SATU DAERAH: BRIEFING, RAPAT, LAPORAN WARGA, PEMANDU MODUL) SELESAI & TERVERIFIKASI V3; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
-| **Sesi Terakhir Selesai** | `Titik periksa V3 Track E (N23-1…N23-4): npm.cmd run verify exit 0 pada putaran ketiga (13,1 mnt E2E; dua putaran awal gagal pada tes sensitif beban — n22-pascabencana #1 dan n23-bantuan #2 [Ctrl+K sebelum hidrasi] — diperbaiki pada akar masalah, lihat DEVIATIONS N23-4) · 128 berkas / 1572 tes unit · 146 tes E2E · briefing pagi + Tanya Data, rapat → notulen, laporan warga (suara/foto → tiket/klaster/ground check), Palet Perintah Ctrl+K + Misi Terpandu + 7 Cerita Modul (fallbacks 0) · Tur 20 Bab fallbacks 0 · sidik jejak identik · 0 tombol mati di 36 rute` |
-| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (saat ini N24-1, Track F: uji "Hari Penuh" lintas-track + peninjauan kartu ditunda — baca prompt_master_n19_n24_eksekusi_berkelanjutan.md §9). Fase Sesi 1–9 + R-UX + N12–N18 + N19 + N20 + N21 + N22 + N23 tetap lulus 100%.`** |
-| **Commit Terakhir** | `test(n23): titik periksa Track E — V3 penuh dan penguatan E2E sensitif beban` *(hash: lihat `git log`; kartu sebelumnya `8afd14d` = N23-4, `e9123d2` = N23-3, `9432e00` = N23-2, `abd5097` = N23-1; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
+| **Status Proyek** | `MASTER RUN N19–N24 SELESAI — seluruh 31 kartu (M-0, N19-1…N24-3) SELESAI & TERVERIFIKASI V3 (npm.cmd run verify exit 0); tidak ada kartu DITUNDA; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
+| **Sesi Terakhir Selesai** | `N24-3 — Dokumentasi akhir & regresi penuh: npm.cmd run verify exit 0 (hermetik, putaran ke-3; dua putaran awal menemukan 3 tes sensitif beban/data yang diperbaiki pada akar masalahnya, lihat DEVIATIONS N24-3) · 130 berkas / 1592 tes unit · 157 tes E2E · check:static 0 pelanggaran · build sukses · no-dead-buttons 36 rute / 722 tombol / 0 mati · Tur 20 Bab 20/20 fallbacks 0 (laju cepat 75,2 dtk desktop, 80,9 dtk ponsel; 1x nyata 437,9 dtk) · filter berita presisi 82,9%→100% & recall 70,1%→100% (golden set 288 butir) · registri 48 sumber = 32 tersedia + 16 tidak_tersedia · Beranda 33 kB / 591 kB First Load (anggaran I-18 terpenuhi)` |
+| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SELESAI. Tidak ada kartu berikutnya. Tinjau docs/MASTER-LEDGER.md (Hasil Akhir) dan docs/LIMITATIONS.md §22 (utang yang dibawa), lalu jalankan npm.cmd run dev untuk demo.`**
+| **Commit Terakhir** | `docs(n24-3): dokumentasi akhir Master Run N19-N24 dan PROGRESS` *(hash: lihat `git log -n 1`; kartu sebelumnya `6008d1f` = N24-2, `e14c976` = N24-1; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
 | **Sidik Jejak Dunia (`seed=2026`, `22:00`)** | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` *(39 event, identik secara byte pasca Track B / Fase N20 penuh, juga di dua putaran tur luring)* |
-| **Total Tes Unit Lulus** | `1572` *(128 berkas — termasuk `n23-*` untuk briefing, rapat, laporan warga, dan pemandu modul)* |
-| **Total Tes E2E Playwright Lulus** | `146` *(termasuk `n23-briefing`, `n23-rapat`, `n23-laporan-warga`, `n23-bantuan`; `no-dead-buttons.spec.ts` 36 rute / 708 tombol / 0 mati)* |
+| **Total Tes Unit Lulus** | `1592` *(130 berkas — termasuk `n24-privacy-audit` dan `n24-security-audit`)* |
+| **Total Tes E2E Playwright Lulus** | `157` *(termasuk `n24-hari-penuh` 6 tes dan `n24-audit-mutu` 5 tes; `no-dead-buttons.spec.ts` 36 rute / 722 tombol / 0 mati)* |
 
 ---
 

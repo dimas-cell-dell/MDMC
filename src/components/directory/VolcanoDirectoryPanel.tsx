@@ -571,7 +571,7 @@ export function VolcanoDirectoryPanel({
                           SELESAI_ARSIP (TERMINATED / NO VA EXP)
                         </span>
                       ) : (
-                        <span className="rounded border border-orange-400 bg-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                        <span className="rounded border border-orange-400 bg-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">
                           AKTIF_TERKONFIRMASI
                         </span>
                       )}

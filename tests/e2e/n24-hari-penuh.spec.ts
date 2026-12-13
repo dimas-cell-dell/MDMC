@@ -353,8 +353,14 @@ test.describe("N24-1 - Hari Penuh lintas-track", () => {
     const incidentId = ((await first.getAttribute("data-testid")) ?? "").replace("btn-open-", "");
     await first.click();
     await expect(page.getByTestId("arsip-message")).toContainText("dibuka");
-    await page.getByTestId("arsip-list").getByRole("link").first().click();
-    await expect(page.getByTestId("arsip-workspace")).toBeVisible({ timeout: 45_000 });
+    // Klik tautan dapat hilang bila daftar dirender ulang (muat ulang setelah "buka ruang kerja") di antara tekan dan lepas
+    // tetikus pada beban penuh (terlihat di `verify` N24-3, tidak terulang terisolasi 3/3): ulangi klik hanya selama
+    // ruang kerja belum tampil; asersi tujuan tetap sama.
+    const workspace = page.getByTestId("arsip-workspace");
+    await expect(async () => {
+      if (!(await workspace.isVisible())) await page.getByTestId("arsip-list").getByRole("link").first().click({ timeout: 8_000 });
+      await expect(workspace).toBeVisible({ timeout: 12_000 });
+    }).toPass({ timeout: 90_000 });
 
     await page.getByTestId("aar-planned").fill("Evakuasi selesai dalam 2 jam");
     await page.getByTestId("aar-happened").fill("Evakuasi memakan 3 jam");

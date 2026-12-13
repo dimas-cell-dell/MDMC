@@ -180,6 +180,17 @@ Gunakan bila waktu tersisa setelah Tur 20 Bab; semuanya berjalan di Mode Simulas
 4. **Pemantauan Dini (Mode Live):** hujan dan debit sungai adalah keluaran model, bukan pos pengamatan; sumber yang tidak dapat dibuktikan (pos duga air BBWS, BPPTKG) ditampilkan jujur sebagai *Data tidak tersedia*.
 
 ---
+## Demonstrasi Tambahan: Satu Daerah, Berita Akurat, & Kesiapan Produksi (Fase N20-N24)
+
+> Angka pada bagian ini dibacakan dari layar (bersumber `facts.ts`/ringkasan modul), bukan dihafal; naskah ini sengaja tidak memuat angka tetap.
+
+- **Briefing Pagi (`/briefing`):** buka Briefing, tunjukkan butir bersumber dan bahwa setiap butir menyebut sumbernya. "Tanya Data" hanya menjawab dari data yang tampil; bila tidak ada datanya, ia berkata tidak tahu. Tidak ada AI karangan.
+- **Rapat Harian (`/rapat`):** tempel/ucapkan catatan rapat -> notulen -> butir tindak lanjut lahir `USULAN`. Sahkan satu butir dengan peran berwenang (spanduk "Pengesahan demo, bukan pengesahan resmi MDMC"), lalu tunjukkan ia muncul di Briefing dan SITREP bagian L. Tegaskan: Koordinasi saja, tidak ada Instruksi atas nama Lembaga.
+- **Laporan Warga (`/laporan-warga`):** laporan suara/foto menjadi tiket; beberapa perangkat pada lokasi yang sama membentuk klaster; klaster menjadi penugasan *ground check* ke unit MDMC (bukan ke PCM/PRM langsung). Identitas warga fiktif dan berlabel SIMULASI.
+- **Berita & Sumber (`/sumber-data`, `/kejadian`):** saringan berlapis (bencana alam saja, usia berita, deduplikasi lintas media); tombol "Bukan Bencana Alam" mengirim umpan balik, kandidat kamus lahir `USULAN` dan baru aktif setelah klik pengesahan manusia. Sumber yang tidak tersedia ditampilkan jujur beserta alasannya.
+- **Bantuan (`/bantuan`):** `Ctrl+K` membuka Palet Perintah, Misi Terpandu memberi jalur latihan, dan Cerita Modul menyorot modul tanpa mengubah keadaan dunia.
+- **Kesiapan produksi:** login nyata untuk aksi tulis Mode Live, log audit berantai (dapat diverifikasi), notifikasi relawan hanya DRY_RUN kecuali diaktifkan, serta audit keamanan/privasi/aksesibilitas/luring (`docs/PERF-MASTER.md`, `docs/LIMITATIONS.md` §21).
+
 ## Tabel Pertanyaan Kritis Pimpinan MDMC PP & Jawabannya
 
 | Pertanyaan Pimpinan | Jawaban Singkat & Tegas |

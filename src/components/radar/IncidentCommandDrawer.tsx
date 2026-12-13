@@ -986,8 +986,8 @@ export function IncidentCommandDrawer({
                         incident.sourceType === "BNPB" ||
                         incident.sourceType === "PVMBG" ||
                         incident.sourceType === "VAAC"
-                      ? "bg-sky-500 text-white"
-                      : "bg-emerald-500 text-white"
+                      ? "bg-sky-700 text-white"
+                      : "bg-emerald-700 text-white"
                 }`}
               >
                 {incident.sourceType}

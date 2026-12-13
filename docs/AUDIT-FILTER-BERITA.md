@@ -300,5 +300,5 @@ Upaya pertama bagian M — menjadikan "untuk/kepada/bagi" penanda anak kalimat p
 | 2 | Sumber bertambah nyata; sisanya `tidak_tersedia` jujur | **Terpenuhi** | Registri 48 entri: 10 adaptor khusus, 22 umpan (14 baru, diverifikasi 2026-12-13), 16 `tidak_tersedia` beralasan; `n20-source-registry`, `n20-feed-adapter`, `n20-news-sources-pipeline`, E2E `n20-sumber` |
 | 3 | Tombol "Bukan bencana alam" bekerja; kandidat kamus aktif hanya setelah pengesahan manusia | **Terpenuhi** | `n20-news-feedback`, `n20-news-feedback-store`, E2E `n20-umpan-balik`; kandidat lahir `USULAN`, `DISAHKAN` hanya oleh klik `admin_pusat`/`pimpinan_pwm` |
 | 4 | `/sumber-data` menampilkan kesehatan dan mutu tiap sumber + peringatan otomatis | **Terpenuhi** | `n20-source-monitor`, `n20-news-source-stats`, `n20-source-monitor-store`, E2E `n20-pemantau` |
-| 5 | Simulasi, sidik jejak, Tur 20 Bab tidak berubah; semua tes lolos lewat `verify` | **Terpenuhi** — lihat §10.6 | `npm.cmd run verify` exit 0 |
+| 5 | Simulasi, sidik jejak, Tur 20 Bab tidak berubah; semua tes lolos lewat `verify` | **Terpenuhi** — lihat §10.1-§10.5 | `npm.cmd run verify` exit 0 |
 

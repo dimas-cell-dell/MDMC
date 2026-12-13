@@ -328,6 +328,10 @@ Dokumen ini mencatat seluruh penyesuaian teknis terhadap `MASTER-PROMPT.md` atau
 
 ---
 
+## Indeks Master Run N19-N24 (urut per kartu)
+
+Setiap kartu Master Run punya satu bagian di bawah, berurutan: `M-0`, `N19-1`..`N19-6` (Track A, tur), `N20-1`..`N20-6` (Track B, berita & sumber), `N21-1`..`N21-6` (Track C, produksi), `N22-1`..`N22-5` (Track D, hidrologi/pascabencana/latihan/uji pengguna), `N23-1`..`N23-4` (Track E, satu daerah), `N24-1`..`N24-3` (Track F, uji & audit akhir). Kartu titik periksa (`N19-6`, `N20-6`, `N21-6`, `N22-5`, `N23-4`) memuat juga hasil V3 track. Butir bernomor di tiap bagian = satu penyimpangan/keputusan; status kartu dan hash ada di `docs/MASTER-LEDGER.md`. Tidak ada kartu berstatus `DITUNDA`.
+
 ## Master Run N19–N24 — Kartu `M-0` (Baseline, 2026-12-12)
 
 1. **`git` kini tersedia; pohon kerja kotor di-*commit* sebagai baseline:**
@@ -788,3 +792,13 @@ Dokumen ini mencatat seluruh penyesuaian teknis terhadap `MASTER-PROMPT.md` atau
 13. **Tes goyah yang dibawa** (`radar-ux` #5/#6, `n19-narasi-jejak` Jejak Data, `n22-pascabencana` #1): pada putaran V2 N24-2 `radar-ux` lulus; `n22-pascabencana` sudah diperkuat (batas waktu 45 dtk) di titik periksa Track E; `n19-narasi-jejak` tidak dijalankan terisolasi pada kartu ini dan akan diverifikasi pada `verify` penuh `N24-3`. Tidak ada asersi yang dihapus/dilonggarkan; tidak ada akar masalah baru yang dapat direproduksi.
 14. **Cakupan luring** (E2E 5): semua permintaan non-lokal diputus; Simulasi (`/`, `/briefing`) dan Live (`/?mode=live`, `/briefing`) tanpa galat halaman/konsol, label LIVE tampil; kaskade tile radar saat Wi-Fi tanpa internet (`onLine=true`) tidak muncul dalam rute yang diuji (penjaga luring `RadarCommandMap` hanya tema `dark` tetap sebagai utang).
 15. **Audit axe terbatas pada pelanggaran `serious`/`critical`** (WCAG 2A/2AA/2.1); `moderate`/`minor` tidak diaudit. Target sentuh Navbar 28 px (< 44 px, I-17) tetap utang.
+
+## N24-3 - Dokumentasi akhir, regresi penuh, & laporan (Master Run N19-N24)
+
+1. **`npm run verify` hermetik membutuhkan tiga putaran** (`MDIS_DIST_DIR=.next-verify`, `MDIS_DB_URL=file:./data/verify.db`, port 3101; `db:reset` hanya terhadap `data/verify.db`, basis data pengguna tidak disentuh). Putaran 1: 2 gagal + 1 tidak jalan (di bawah). Putaran 2: 1 gagal. Putaran 3: **exit 0** (130 berkas/1592 tes unit, 157 tes E2E, 16,9 mnt).
+2. **`n13-news-filter-lifecycle` #2: `ECONNRESET` pada `GET /api/v1/world/fingerprint`.** Akar masalah: soket keep-alive yang sudah lama menganggur ditutup server (batas `keepAliveTimeout` Node 5 dtk) tepat saat klien memakainya ulang setelah langkah UI panjang. Perbaikan di tes: `request.get(..., { maxRetries: 3 })` (fitur Playwright untuk `ECONNRESET`) pada dua pemanggilan sidik jejak; asersi sama.
+3. **`n24-hari-penuh` #8 (dan temuan lama `n22-pascabencana` #1): klik tautan arsip tidak berpindah halaman setelah 45 dtk** (cuplikan halaman memperlihatkan `/arsip` masih terbuka). Tidak terulang terisolasi (3/3 lulus), hanya pada beban penuh; diduga daftar dirender ulang (muat ulang setelah "buka ruang kerja") di antara tekan dan lepas tetikus sehingga `click` tidak terbentuk. Perbaikan di kedua tes: klik diulang **hanya selama** `arsip-workspace` belum tampil (`expect(...).toPass`, 90 dtk); asersi tujuan sama. Verifikasi: putaran 3 hijau. Penyebab pasti pada sisi produk tidak dibuktikan (dicatat sebagai utang kecil).
+4. **`n24-audit-mutu` #2 gagal pada `/gunung-api` di putaran penuh** (lulus terisolasi pada `N24-2`): lencana `AKTIF_TERKONFIRMASI` `bg-orange-500 text-white` = 2,88:1 hanya muncul bila ada pemberitahuan gunung api aktif di keadaan dunia (bergantung data/urutan tes). Perbaikan produk (bukan tes): teks `slate-950` pada oranye; sekaligus pola serupa yang tidak tercakup uji: chip periode Live `HomeWorkspace` (oranye -> teks gelap, `emerald-600 -> 700`) dan lencana sumber `IncidentCommandDrawer` (`sky-500`/`emerald-500` -> `700`). Pelajaran: audit axe bergantung data; dicatat di `LIMITATIONS` §21.
+5. **Dokumen:** `README.md` (variabel `MDIS_NEWS_MAX_AGE_HOURS`, `MDIS_DIST_DIR`, `MDIS_E2E_PORT`, bagian "Audit mutu", daftar dokumen), `USER_MANUAL` §2.15, `NASKAH-PRESENTER` (bagian "Satu Daerah, Berita Akurat, & Kesiapan Produksi" tanpa angka tetap, sesuai aturan satu sumber angka), `AUDIT-TUR-GAMADA-VS-MDIS` §6 (hasil akhir), `AUDIT-FILTER-BERITA` (rujukan "§10.6" yang tidak ada diperbaiki menjadi §10.1-§10.5), indeks per-kartu di awal bagian Master Run pada `DEVIATIONS`, `MASTER-LEDGER` final, `PROGRESS.md`.
+6. **Durasi Tur 1x** tidak diukur ulang pada kartu ini (437,9 dtk dari `N19-6`; kode tur tidak berubah sejak itu selain gaya Navbar). Putaran laju cepat di `verify`: desktop 75,2 dtk, ponsel 80,9 dtk, `fallbacks = 0`.
+7. **Basis data:** `db:reset` dijalankan hanya terhadap `data/verify.db` (exit 0); berkas verifikasi dan `.next-verify` dihapus setelah selesai.

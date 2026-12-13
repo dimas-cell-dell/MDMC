@@ -94,6 +94,12 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
         description: "Poskor/Posyan, relawan, & DOCX/PDF",
         icon: Building2,
       },
+      {
+        href: "/privasi",
+        label: "Privasi Data",
+        description: "Data pribadi Mode Live, retensi, & hak subjek",
+        icon: ShieldCheck,
+      },
     ],
   },
   {

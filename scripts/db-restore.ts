@@ -1,6 +1,7 @@
 import path from "node:path";
 import { createOpsDb, ensureOpsSchema, labelDbUrl } from "../src/db";
 import { findLatestBackupFile, readOpsBackupFile, restoreOpsBackup } from "../src/db/opsBackup";
+import { appendChainedAuditRow, verifyAuditChain } from "../src/lib/audit/auditChainStore";
 
 /**
  * N21-1 — memulihkan opsDb dari berkas cadangan `db:backup`.
@@ -45,6 +46,25 @@ async function main(): Promise<void> {
       console.log(`[db:restore]   ${table}: ${rows} baris`);
     }
     console.log(`[db:restore] Total ${summary.totalRows} baris.`);
+
+    // N21-3: periksa rantai audit hasil pemulihan (berkas cadangan yang diubah tangan akan terdeteksi di sini).
+    const chain = await verifyAuditChain(client);
+    if (chain.intact) {
+      console.log(`[db:restore] Rantai audit utuh (${chain.chainedRows} baris berantai, headHash ${chain.headHash ?? "-"}).`);
+    } else {
+      console.error(
+        `[db:restore] PERINGATAN: rantai audit hasil pemulihan RUSAK — baris id=${chain.firstBroken?.id ?? "?"}, alasan=${chain.firstBroken?.reason ?? "?"}. Berkas cadangan mungkin diubah.`
+      );
+      process.exitCode = 3;
+    }
+    await appendChainedAuditRow(client, {
+      at: new Date().toISOString(),
+      actorRole: "sistem_cli",
+      action: "ops.backup_restored",
+      entityType: "backup",
+      entityId: path.basename(filePath),
+      detail: { totalRows: summary.totalRows, replace: args.includes("--replace"), chainIntactAfterRestore: chain.intact },
+    });
   } finally {
     client.close();
   }

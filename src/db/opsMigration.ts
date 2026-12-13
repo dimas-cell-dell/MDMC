@@ -11,6 +11,8 @@
  *  - terverifikasi: laporan memuat jumlah baris lama/tersalin/sudah ada dan `verified` per tabel.
  */
 import type { Client, InStatement } from "@libsql/client";
+import { canonicalJson } from "../lib/audit/auditChain";
+import { appendChainedAuditRow } from "../lib/audit/auditChainStore";
 import { LEGACY_LIVE_TABLE_NAMES } from "./opsSchema";
 
 export interface LegacyTableReport {
@@ -94,6 +96,32 @@ function auditKey(parts: readonly unknown[]): string {
   return JSON.stringify(parts.map((part) => (part === null || part === undefined ? null : String(part))));
 }
 
+/** Detail dalam bentuk kanonik (kunci terurut) agar kunci dedupe sama untuk teks lama dan baris berantai. */
+function canonicalDetailText(text: unknown): string {
+  const raw = text === null || text === undefined ? "" : String(text);
+  try {
+    return canonicalJson(JSON.parse(raw) as unknown);
+  } catch {
+    return raw;
+  }
+}
+
+/** Detail lama → objek untuk penulis berantai (teks yang bukan objek JSON dibungkus, tidak dibuang). */
+function legacyDetailObject(text: unknown): Record<string, unknown> {
+  const raw = text === null || text === undefined ? "" : String(text);
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
+    return { legacyValue: parsed };
+  } catch {
+    return { legacyRaw: raw };
+  }
+}
+
+/**
+ * Baris audit Live lama masuk lewat PENULIS BERANTAI (N21-3) — bukan `INSERT` langsung — sehingga rantai hash di
+ * `audit_logs_ops` tidak terputus walau migrasi dijalankan setelah penulisan baru dimulai.
+ */
 async function migrateLiveAudit(simClient: Client, opsClient: Client): Promise<LegacyAuditReport> {
   const legacy = await simClient.execute("SELECT * FROM audit_logs WHERE mode = 'live' ORDER BY id");
   if (legacy.rows.length === 0) return { legacyRows: 0, copied: 0, alreadyPresent: 0 };
@@ -103,29 +131,40 @@ async function migrateLiveAudit(simClient: Client, opsClient: Client): Promise<L
   );
   const seen = new Set(
     existing.rows.map((row) =>
-      auditKey([row.occurred_at, row.actor_role, row.action, row.entity_type, row.entity_id, row.detail_json])
+      auditKey([
+        row.occurred_at,
+        row.actor_role,
+        row.action,
+        row.entity_type,
+        row.entity_id,
+        canonicalDetailText(row.detail_json),
+      ])
     )
   );
 
-  const statements: InStatement[] = [];
+  let copied = 0;
   for (const row of legacy.rows) {
-    const key = auditKey([row.world_time, row.actor_role, row.action, row.entity_type, row.entity_id, row.detail_json]);
+    const key = auditKey([
+      row.world_time,
+      row.actor_role,
+      row.action,
+      row.entity_type,
+      row.entity_id,
+      canonicalDetailText(row.detail_json),
+    ]);
     if (seen.has(key)) continue;
     seen.add(key);
-    statements.push({
-      sql: `INSERT INTO audit_logs_ops (occurred_at, actor_role, action, entity_type, entity_id, detail_json, mode)
-            VALUES (?, ?, ?, ?, ?, ?, 'live')`,
-      args: [
-        String(row.world_time),
-        String(row.actor_role),
-        String(row.action),
-        String(row.entity_type),
-        String(row.entity_id),
-        String(row.detail_json),
-      ],
+    await appendChainedAuditRow(opsClient, {
+      at: String(row.world_time),
+      actorRole: String(row.actor_role),
+      action: String(row.action),
+      entityType: String(row.entity_type),
+      entityId: String(row.entity_id),
+      detail: legacyDetailObject(row.detail_json),
+      mode: "live",
     });
+    copied += 1;
   }
-  const copied = await runChunks(opsClient, statements);
   return { legacyRows: legacy.rows.length, copied, alreadyPresent: legacy.rows.length - copied };
 }
 

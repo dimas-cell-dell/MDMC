@@ -41,6 +41,17 @@ export interface GroundCheckAssignmentClientDto {
   fieldReportUrl: string;
   whatsappMessage: string;
   radioScript: string;
+  /** N21-3: `true` bila server menyamarkan nama/kontak/catatan petugas karena penampil tidak berwenang. */
+  personalDataRedacted?: boolean;
+}
+
+/** Nama unit + (nama petugas) untuk teks status; nama petugas dihilangkan bila disamarkan server (N21-3). */
+export function describeGroundCheckAssignee(
+  assignment: Pick<GroundCheckAssignmentClientDto, "assignedUnit" | "assigneeName" | "personalDataRedacted">
+): string {
+  return assignment.personalDataRedacted
+    ? assignment.assignedUnit
+    : `${assignment.assignedUnit} (${assignment.assigneeName})`;
 }
 
 export const DEFAULT_GROUND_CHECK_CHECKLIST = [
@@ -585,7 +596,8 @@ export function resolveFieldFormPrefillFromAssignment(
     kapanewon,
     kalurahan,
     hazardType,
-    reporterName: assignment.assigneeName || "Relawan TRC Fiktif MDMC",
+    // N21-3: bila nama petugas disamarkan server, jangan menyalin label samaran — pelapor mengisi namanya sendiri.
+    reporterName: assignment.personalDataRedacted ? "" : assignment.assigneeName || "Relawan TRC Fiktif MDMC",
     reporterUnit: assignment.assignedUnit || "TRC MDMC Wilayah",
     summaryPlaceholder: `Laporkan hasil konfirmasi lapangan untuk "${assignment.incidentTitle}" di ${assignment.regionName}...`,
   };

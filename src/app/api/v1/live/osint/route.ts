@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getReadyOpsDb } from "@/db";
 import { liveCache, osintSignals } from "@/db/schema";
+import { recordLiveAction } from "@/lib/audit/liveAudit";
 import { requireLiveSession } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import { createOsintSignal, listOsintIncidents } from "@/lib/live/osintSource";
@@ -87,6 +88,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     actorRole: live.role.id,
   });
 
+  // N21-3: hanya id sinyal + metadata kategorikal; judul/ringkasan/URL/lokasi teks tidak disalin ke audit.
+  await recordLiveAction(db, {
+    actorRole: live.role.id,
+    actorUserId: live.user.id,
+    action: "osint.signal_created",
+    entityType: "osint_signal",
+    entityId: incident.id,
+    detail: {
+      platform: parsed.data.platform,
+      hazardType: parsed.data.hazardType ?? null,
+      osintStatus: parsed.data.osintStatus ?? "BELUM_DIVERIFIKASI",
+    },
+  });
+
   clearLiveAggregatorCache();
 
   return NextResponse.json(
@@ -118,6 +133,15 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
   await db
     .delete(liveCache)
     .where(inArray(liveCache.key, [`live_verify:${id}`, `live_lifecycle:${id}`]));
+
+  await recordLiveAction(db, {
+    actorRole: live.role.id,
+    actorUserId: live.user.id,
+    action: "osint.signal_deleted",
+    entityType: "osint_signal",
+    entityId: id,
+    detail: {},
+  });
 
   clearLiveAggregatorCache();
 

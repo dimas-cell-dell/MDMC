@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Feature, Polygon } from "geojson";
 import { getReadyDb, getReadyOpsDb } from "@/db";
+import { recordFieldReportSubmitted } from "@/lib/audit/liveAudit";
 import { requireRoleForMode } from "@/lib/auth/guard";
 import {
   getFieldReportsSnapshot,
@@ -78,7 +79,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // N21-2: laporan bermode Live (atau yang menautkan tiket konfirmasi Live) memerlukan sesi login nyata; laporan
   // Simulasi tetap memakai peran demo.
   const linksLiveAssignment = typeof body.assignmentId === "string" && body.assignmentId.trim().length > 0;
-  const guard = await requireRoleForMode(request, { isLive: body.mode === "live" || linksLiveAssignment });
+  const isLiveSubmission = body.mode === "live" || linksLiveAssignment;
+  const guard = await requireRoleForMode(request, { isLive: isLiveSubmission });
   if (!guard.ok) return guard.response;
   const role = guard.role;
 
@@ -106,6 +108,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json(
       { ok: false, code: result.code, error: result.error },
       { status: result.httpStatus }
+    );
+  }
+
+  // N21-3: laporan Live yang baru (bukan kiriman ulang idempoten) masuk rantai audit tanpa nama pelapor.
+  if (isLiveSubmission && !result.deduplicated) {
+    const { db: auditDb } = await getReadyOpsDb();
+    await recordFieldReportSubmitted(
+      auditDb,
+      { actorRole: role.id, actorUserId: guard.actorUserId },
+      result.report,
+      linksLiveAssignment
     );
   }
 

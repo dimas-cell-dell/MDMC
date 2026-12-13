@@ -681,8 +681,29 @@ export const loginAttempts = sqliteTable("login_attempts", {
   count: integer("count").notNull().default(0),
 });
 
+/**
+ * N21-3 — rekam persetujuan eksplisit penerima notifikasi (hanya di `opsDb`). `subjectRef` = id pseudonim
+ * (mis. `usr_…`); tidak pernah nomor telepon/email. Lihat `src/lib/privacy/consent.ts`.
+ */
+export const consentRecords = sqliteTable(
+  "consent_records",
+  {
+    id: text("id").primaryKey(),
+    subjectRef: text("subject_ref").notNull(),
+    purpose: text("purpose").notNull(),
+    channel: text("channel").notNull(),
+    policyVersion: text("policy_version").notNull(),
+    grantedAt: text("granted_at").notNull(),
+    grantedVia: text("granted_via").notNull(),
+    withdrawnAt: text("withdrawn_at"),
+  },
+  // Keunikan (subject_ref, purpose, channel) ditegakkan oleh DDL `opsSchema.ts` (UNIQUE).
+  (table) => [index("idx_consent_records_subject").on(table.subjectRef)]
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
+export type ConsentRecordRow = typeof consentRecords.$inferSelect;
 export type WorldStateRow = typeof worldState.$inferSelect;
 export type WorldEventRow = typeof worldEvents.$inferSelect;
 export type AuditLogRow = typeof auditLogs.$inferSelect;

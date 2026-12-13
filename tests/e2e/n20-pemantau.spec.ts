@@ -99,14 +99,14 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
     });
     await client.execute("DELETE FROM source_item_log WHERE item_key LIKE 'e2e\\_%' ESCAPE '\\'");
     await client.execute("DELETE FROM news_feedback WHERE id LIKE 'e2e\\_fb\\_%' ESCAPE '\\'");
-    await client.execute({
-      sql: "DELETE FROM audit_logs_ops WHERE id > ? AND action LIKE 'source_health.%' AND entity_id = ?",
-      args: [auditStartId, PAUSED_ID],
-    });
+    // N21-3: baris `audit_logs_ops` TIDAK dihapus — log audit berantai hash (append-only); menghapusnya memutus rantai.
+    // Isolasi antar-tes memakai penanda `auditStartId` yang diambil ulang pada setiap `seed`.
   }
 
   async function seed(client: Client, nowMs: number): Promise<void> {
     await cleanup(client);
+    const max = await client.execute("SELECT COALESCE(MAX(id), 0) AS m FROM audit_logs_ops");
+    auditStartId = Number(max.rows[0]?.m ?? 0);
     const stateSql = `INSERT INTO source_health_state
       (source_id, first_tracked_ms, last_status, last_status_ms, last_success_ms, retry_marker_ms, consecutive_failures,
        first_failure_ms, newest_item_ms, paused, paused_at_ms, paused_reason, resumed_at_ms, resumed_by_role,

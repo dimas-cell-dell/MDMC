@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyOpsDb } from "@/db";
+import { recordLiveAction } from "@/lib/audit/liveAudit";
 import { requireLiveSession } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
@@ -92,6 +93,17 @@ export async function PATCH(
     lifecycleStatus: nextStatus,
     role,
     note: parsed.data.note,
+  });
+
+  // N21-3: setiap perubahan status siklus hidup (termasuk penolakan "bukan bencana") masuk rantai audit; isi catatan
+  // bebas TIDAK disalin (hanya bendera `hasNote`).
+  await recordLiveAction(db, {
+    actorRole: role.id,
+    actorUserId: live.user.id,
+    action: "live.lifecycle_override_set",
+    entityType: "live_incident",
+    entityId: record.incidentId,
+    detail: { lifecycleStatus: record.lifecycleStatus, hasNote: Boolean(parsed.data.note?.trim()) },
   });
 
   clearLiveAggregatorCache();

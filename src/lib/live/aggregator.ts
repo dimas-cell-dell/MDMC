@@ -137,7 +137,8 @@ const VALID_HAZARDS: ReadonlySet<string> = new Set([
   "karhutla",
 ]);
 
-function mapLiveVolunteerReportToIncident(row: FieldReportRow): IncidentRecord {
+/** Diekspor untuk pengujian (N21-3): memetakan laporan relawan Live menjadi insiden tanpa membocorkan nama pelapor. */
+export function mapLiveVolunteerReportToIncident(row: FieldReportRow): IncidentRecord {
   const geo = geocodeIndonesiaText(
     `${row.kalurahan} ${row.kapanewon} ${row.kabupaten} ${row.summary}`
   );
@@ -162,7 +163,8 @@ function mapLiveVolunteerReportToIncident(row: FieldReportRow): IncidentRecord {
         vulnerable: { lansia: 0, balita: 0, ibuHamil: 0, disabilitas: 0 },
       };
   const title = `Laporan Relawan: ${row.kalurahan}, ${row.kabupaten}`;
-  const sourceName = `${row.reporterUnit} (${row.reporterName})`;
+  // N21-3 (minimisasi): umpan Live bersifat publik — sumber hanya UNIT pelapor, tanpa nama perorangan.
+  const sourceName = row.reporterUnit;
 
   return {
     id: `live_vol_${row.id}`,

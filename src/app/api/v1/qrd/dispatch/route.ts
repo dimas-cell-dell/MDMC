@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getReadyDb, getReadyOpsDb } from "@/db";
+import { recordLiveAction } from "@/lib/audit/liveAudit";
 import { requireRoleForMode } from "@/lib/auth/guard";
 import type { HazardType } from "@/lib/engines/impact";
 import {
@@ -84,8 +85,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const suratNote = firstSurat
       ? `${firstSurat} · ${result.issuedSuratTugas.length} relawan`
       : `${result.issuedSuratTugas.length} draf Surat Tugas`;
+    const { db: opsDb } = await getReadyOpsDb(); // linimasa arsip Live hidup di opsDb (N21-1)
+    // N21-3: persetujuan pengerahan Live masuk rantai audit (di luar try/catch linimasa agar kegagalan audit tidak
+    // tersembunyi). Hanya id/hitungan; tidak ada nama relawan atau nomor Surat Tugas bebas.
+    await recordLiveAction(opsDb, {
+      actorRole: guard.role.id,
+      actorUserId: guard.actorUserId,
+      action: "qrd.dispatch_approved",
+      entityType: "qrd_dispatch",
+      entityId: result.dispatch.id,
+      detail: { incidentId: liveIncidentId, suratTugasCount: result.issuedSuratTugas.length },
+    });
     try {
-      const { db: opsDb } = await getReadyOpsDb(); // linimasa arsip Live hidup di opsDb (N21-1)
       await appendIncidentTimelineEvent(opsDb, {
         incidentId: liveIncidentId,
         eventType: "QRD_DISPATCHED",

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyOpsDb } from "@/db";
-import { requireLiveSession } from "@/lib/auth/guard";
+import { recordLiveAction } from "@/lib/audit/liveAudit";
+import { requireLiveSession, resolveLiveActionRole } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
   canAssignGroundCheck,
@@ -10,6 +11,7 @@ import {
   getVerificationAssignmentById,
   updateVerificationAssignment,
 } from "@/lib/live/verificationAssignments";
+import { canViewPersonalData, redactVerificationAssignment } from "@/lib/privacy/access";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +34,7 @@ const UpdateAssignmentSchema = z.object({
 });
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
   const { id } = await context.params;
@@ -45,13 +47,15 @@ export async function GET(
   }
 
   const { db } = await getReadyOpsDb();
-  const assignment = await getVerificationAssignmentById(db, cleanId);
-  if (!assignment) {
+  const found = await getVerificationAssignmentById(db, cleanId);
+  if (!found) {
     return NextResponse.json(
       { ok: false, error: "Tiket penugasan konfirmasi tidak ditemukan." },
       { status: 404 }
     );
   }
+  // N21-3: nama/kontak/catatan petugas hanya untuk peran berwenang dengan sesi login nyata.
+  const assignment = redactVerificationAssignment(found, canViewPersonalData(await resolveLiveActionRole(request)));
 
   return NextResponse.json(
     {
@@ -117,19 +121,21 @@ export async function PATCH(
   }
 
   const { db } = await getReadyOpsDb();
-  const updated = await updateVerificationAssignment(
+  const result = await updateVerificationAssignment(
     db,
     cleanId,
     parsed.data,
     role
   );
 
-  if (!updated) {
+  if (!result) {
     return NextResponse.json(
       { ok: false, error: "Tiket penugasan konfirmasi tidak ditemukan." },
       { status: 404 }
     );
   }
+  // N21-3: relawan boleh memperbarui hasil konfirmasi, tetapi respons tidak membuka data pribadi bila tak berwenang.
+  const updated = redactVerificationAssignment(result, canViewPersonalData(role));
 
   clearLiveAggregatorCache();
 
@@ -182,6 +188,16 @@ export async function DELETE(
       { status: 404 }
     );
   }
+
+  // N21-3: penghapusan tiket (yang memuat data pribadi petugas) wajib terjejak; hanya id tiket yang dicatat.
+  await recordLiveAction(db, {
+    actorRole: role.id,
+    actorUserId: live.user.id,
+    action: "verification_assignment.deleted",
+    entityType: "verification_assignment",
+    entityId: cleanId,
+    detail: {},
+  });
 
   clearLiveAggregatorCache();
 

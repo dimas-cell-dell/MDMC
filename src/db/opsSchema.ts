@@ -216,11 +216,32 @@ export const AUTH_TABLE_STATEMENTS: readonly string[] = [
   )`,
 ];
 
+/**
+ * N21-3 — rekam persetujuan (consent) eksplisit untuk notifikasi (dikonsumsi `N21-4`). `subject_ref` = id pseudonim
+ * (mis. `usr_…`), BUKAN nomor telepon/email. Satu baris per (subjek, tujuan, kanal); penarikan mengisi `withdrawn_at`
+ * dan pemberian ulang mengosongkannya kembali (riwayat lengkap ada di rantai audit `consent.granted/withdrawn`).
+ */
+export const PRIVACY_TABLE_STATEMENTS: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS consent_records (
+    id TEXT PRIMARY KEY,
+    subject_ref TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    policy_version TEXT NOT NULL,
+    granted_at TEXT NOT NULL,
+    granted_via TEXT NOT NULL,
+    withdrawn_at TEXT,
+    UNIQUE (subject_ref, purpose, channel)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_consent_records_subject ON consent_records (subject_ref)`,
+];
+
 /** Seluruh DDL `opsDb` (urutan = urutan pembuatan). */
 export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...LIVE_TABLE_STATEMENTS,
   ...AUDIT_OPS_STATEMENTS,
   ...AUTH_TABLE_STATEMENTS,
+  ...PRIVACY_TABLE_STATEMENTS,
 ];
 
 /** Nama tabel dari daftar pernyataan `CREATE TABLE IF NOT EXISTS <nama> (`, urutan kemunculan. */

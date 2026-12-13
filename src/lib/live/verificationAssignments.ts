@@ -430,7 +430,8 @@ export async function createVerificationAssignment(
       incidentId: row.incidentId,
       eventType: "GROUND_CHECK_ASSIGNED",
       sourceName: `${role.jabatan} → ${row.assignedUnit}`,
-      summary: `Penugasan Ground Check kepada ${row.assigneeName} (${row.assignedUnit}), target ${row.deadlineMinutes} menit.`,
+      // N21-3 (minimisasi): linimasa kejadian bersifat publik — hanya nama UNIT, tidak pernah nama petugas.
+      summary: `Penugasan Ground Check kepada ${row.assignedUnit}, target ${row.deadlineMinutes} menit.`,
       occurredAt: nowIso,
       dedupeKey: `assignment:${id}:created`,
     });
@@ -528,7 +529,8 @@ export async function updateVerificationAssignment(
       await appendIncidentTimelineEvent(db, {
         incidentId: existing.incidentId,
         eventType: "GROUND_CHECK_CONFIRMED",
-        sourceName: `${nextRow.assignedUnit} (${nextRow.assigneeName})`,
+        // N21-3 (minimisasi): hanya nama unit; nama petugas tidak disalin ke linimasa publik.
+        sourceName: nextRow.assignedUnit,
         summary:
           nextRow.resultSummary ||
           (nextRow.status === "CONFIRMED_DISASTER"

@@ -17,7 +17,8 @@ export const ROLE_COOKIE = "mdis_role";
 export const SESSION_COOKIE = AUTH_CONFIG.sessionCookieName;
 
 export type GuardResult =
-  | { ok: true; role: RoleDefinition }
+  /** `actorUserId` hanya ada pada jalur Live (sesi login nyata) — id akun pseudonim untuk log audit. */
+  | { ok: true; role: RoleDefinition; actorUserId?: string }
   | { ok: false; response: NextResponse };
 
 /**
@@ -236,7 +237,7 @@ export async function requireRoleForMode(
 ): Promise<GuardResult> {
   if (options.isLive) {
     const live = await requireLiveSession(request, options.permission ? { permission: options.permission } : {});
-    return live.ok ? { ok: true, role: live.role } : live;
+    return live.ok ? { ok: true, role: live.role, actorUserId: live.user.id } : live;
   }
   return options.permission ? requirePermission(request, options.permission) : requireAnyDemoRole(request);
 }

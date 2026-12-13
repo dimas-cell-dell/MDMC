@@ -1,6 +1,7 @@
 import path from "node:path";
 import { createOpsDb, ensureOpsSchema, labelDbUrl } from "../src/db";
 import { writeOpsBackupFile } from "../src/db/opsBackup";
+import { appendChainedAuditRow } from "../src/lib/audit/auditChainStore";
 
 /**
  * N21-1 — cadangan opsDb ke berkas JSON bertanda waktu UTC (`data/backup/ops-backup-YYYYMMDD-HHMMSS.json`,
@@ -30,6 +31,16 @@ async function main(): Promise<void> {
       console.log(`[db:backup]   ${table}: ${rows} baris`);
     }
     console.log(`[db:backup] Total ${written.totalRows} baris.`);
+    // N21-3: cadangan memuat data pribadi (nama/kontak penugasan) ⇒ pengeluaran data dicatat di rantai audit
+    // (nama berkas saja — tanpa jalur direktori — dan tanpa isi data).
+    await appendChainedAuditRow(client, {
+      at: new Date().toISOString(),
+      actorRole: "sistem_cli",
+      action: "ops.backup_created",
+      entityType: "backup",
+      entityId: path.basename(written.filePath),
+      detail: { totalRows: written.totalRows, tables: Object.keys(written.tables).length },
+    });
   } finally {
     client.close();
   }

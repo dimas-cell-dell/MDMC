@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getReadyDb, getReadyOpsDb } from "@/db";
 import { fieldReports } from "@/db/schema";
+import { recordFieldReportSubmitted, recordLiveAction } from "@/lib/audit/liveAudit";
 import {
   requireLiveSession,
   requireRoleForMode,
@@ -41,7 +42,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // N21-2: laporan bermode Live (atau yang menautkan tiket konfirmasi Live) memerlukan sesi login nyata; laporan
   // Simulasi tetap memakai peran demo.
   const linksLiveAssignment = typeof body.assignmentId === "string" && body.assignmentId.trim().length > 0;
-  const guard = await requireRoleForMode(request, { isLive: body.mode === "live" || linksLiveAssignment });
+  const isLiveSubmission = body.mode === "live" || linksLiveAssignment;
+  const guard = await requireRoleForMode(request, { isLive: isLiveSubmission });
   if (!guard.ok) return guard.response;
   const role = guard.role;
 
@@ -68,6 +70,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json(
       { ok: false, code: result.code, error: result.error },
       { status: result.httpStatus }
+    );
+  }
+
+  // N21-3: laporan Live yang baru (bukan kiriman ulang idempoten) masuk rantai audit tanpa nama pelapor.
+  if (isLiveSubmission && !result.deduplicated) {
+    const { db: auditDb } = await getReadyOpsDb();
+    await recordFieldReportSubmitted(
+      auditDb,
+      { actorRole: role.id, actorUserId: guard.actorUserId },
+      result.report,
+      linksLiveAssignment
     );
   }
 
@@ -162,6 +175,7 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  let liveActor: { roleId: string; userId: string } | null = null;
   if (existing[0].dataStatus === "LIVE") {
     const live = await requireLiveSession(request);
     if (!live.ok) return live.response;
@@ -176,9 +190,23 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
         { status: 403 }
       );
     }
+    liveActor = { roleId: live.role.id, userId: live.user.id };
   }
 
   await db.delete(fieldReports).where(eq(fieldReports.id, id));
+
+  // N21-3: penghapusan laporan Live (memuat nama pelapor) tercatat di rantai audit; hanya id laporan.
+  if (liveActor) {
+    const { db: auditDb } = await getReadyOpsDb();
+    await recordLiveAction(auditDb, {
+      actorRole: liveActor.roleId,
+      actorUserId: liveActor.userId,
+      action: "field_report.deleted",
+      entityType: "field_report",
+      entityId: id,
+      detail: {},
+    });
+  }
   clearLiveAggregatorCache();
 
   return NextResponse.json(

@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getReadyLiveDbs } from "@/db";
+import { resolveLiveActionRole } from "@/lib/auth/guard";
 import { aggregateLiveIncidents } from "@/lib/live/aggregator";
 import {
   getLiveIncidentWithTimeline,
   upsertLiveIncidentsAndTimeline,
 } from "@/lib/live/livePersistence";
 import { listVerificationAssignments } from "@/lib/live/verificationAssignments";
+import { canViewPersonalData, redactVerificationAssignment } from "@/lib/privacy/access";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
   const { id } = await context.params;
@@ -47,9 +49,13 @@ export async function GET(
     );
   }
 
-  const assignments = await listVerificationAssignments(db, {
-    incidentId: cleanId,
-  });
+  // N21-3: nama/kontak/catatan petugas hanya untuk peran berwenang dengan sesi login nyata; selain itu tersamar.
+  const canView = canViewPersonalData(await resolveLiveActionRole(request));
+  const assignments = (
+    await listVerificationAssignments(db, {
+      incidentId: cleanId,
+    })
+  ).map((assignment) => redactVerificationAssignment(assignment, canView));
 
   return NextResponse.json(
     {

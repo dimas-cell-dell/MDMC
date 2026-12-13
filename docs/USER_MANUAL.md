@@ -60,6 +60,13 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mo
 - **Peran demo ≠ akses Live:** memilih peran lain di sakelar tidak memberi akses tulis ke data Live; peran yang berlaku adalah peran **akun yang masuk** dan dicatat di audit log Live.
 - **Admin (`admin_pusat`):** membuat/menonaktifkan akun dan menyetel ulang kata sandi lewat `api/v1/auth/users` atau perintah `npm.cmd run auth:create-user` (lihat README). Tidak ada antarmuka manajemen akun pada fase ini.
 
+### 2.4 Privasi, Audit, & Permintaan Data Pribadi (N21-3)
+- **Siapa melihat nama/kontak petugas:** hanya unit MDMC dan Pimpinan PWM/PDM yang **sudah login**. Pengunjung anonim, peran demo, PCM/PRM, relawan, Lazismu, dan AUM melihat `(nama disembunyikan)` dan kartu Ground Check menampilkan catatan pelindungan data pribadi. Linimasa kejadian publik hanya menyebut **unit**, bukan nama petugas.
+- **Halaman `/privasi`** (menu **Tata Kelola → Privasi Data**): daftar data pribadi yang diproses, tujuan, masa simpan, siapa yang melihat, hak subjek data, dan keterbatasan. Berstatus **draf**, belum ditinjau penasihat hukum.
+- **Permintaan akses/hapus data (hanya Admin Pusat):** `POST /api/v1/privacy/export` dengan `{"kind":"relawan","name":"…"}` (atau `"kontak"`, atau `{"kind":"pengguna","userId":"usr_…"}`) mengembalikan data subjek. `POST /api/v1/privacy/erase` menganonimkan: pertama gunakan `"dryRun":true` untuk melihat cakupan, lalu `"confirm":true` untuk menjalankan. Akun `admin_pusat` aktif terakhir tidak dapat dihapus. Dua orang bernama sama sama-sama tercakup — baca hitungan dry-run dulu.
+- **Memeriksa log audit:** `npm.cmd run audit:verify` (atau `GET /api/v1/audit/verify` sebagai Admin Pusat). `LULUS` berarti rantai hash utuh; bila gagal, baris pertama yang rusak dilaporkan. Catat `headHash` di luar aplikasi dan berikan sebagai `-- --expect-head=<hash>` pada pemeriksaan berikutnya agar penghapusan baris terakhir pun terdeteksi.
+- **Retensi:** jadwalkan `npm.cmd run retention:run` (harian). Coba `-- --dry-run` dulu. Masa simpan diatur lewat variabel `MDIS_RETENTION_*` (lihat README).
+
 ---
 
 ## 3. Panduan Operasional Modul Utama

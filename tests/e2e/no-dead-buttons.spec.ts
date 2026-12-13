@@ -66,6 +66,8 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   { path: "/sumber-data", name: "Dashboard Kesehatan Sumber Data" },
   // N21-2: halaman masuk Mode Live (formulir, tombol tampilkan kata sandi, tombol Masuk).
   { path: "/masuk", name: "Masuk — Mode Live", ready: "login-form" },
+  // N21-3: kebijakan privasi & klasifikasi data pribadi Mode Live.
+  { path: "/privasi", name: "Privasi & Pelindungan Data Pribadi", ready: "privasi-page" },
 ];
 
 interface DomAuditResult {

@@ -23,6 +23,7 @@ import {
   GROUND_CHECK_CHECKLIST_ITEMS,
   GROUND_CHECK_CHECKLIST_LABELS,
   GROUND_CHECK_DEADLINE_OPTIONS,
+  describeGroundCheckAssignee,
   formatGroundCheckCountdown,
   recommendVerificationUnitClient,
   resolveGroundCheckUiState,
@@ -444,6 +445,11 @@ export function GroundCheckCard({
                   Petugas: <strong>{assignment.assigneeName}</strong>
                   {assignment.assigneeContact ? ` · ${assignment.assigneeContact}` : ""}
                 </div>
+                {assignment.personalDataRedacted && (
+                  <div data-testid="gc-personal-data-note" className="text-[10px] text-slate-600">
+                    Nama &amp; kontak petugas hanya tampil untuk peran berwenang yang sudah masuk (pelindungan data pribadi).
+                  </div>
+                )}
                 <div className="font-mono text-[10px] text-slate-500">
                   Tiket: {assignment.id}
                 </div>
@@ -614,7 +620,7 @@ export function GroundCheckCard({
             <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 pt-1 border-t border-slate-100">
               <span>
                 {assignment
-                  ? `Dikonfirmasi oleh ${assignment.assignedUnit} (${assignment.assigneeName})`
+                  ? `Dikonfirmasi oleh ${describeGroundCheckAssignee(assignment)}`
                   : "Fusi otomatis BMKG Nowcast CAP × Media Kredibel Whitelist"}
               </span>
               {!assignment && (
@@ -657,7 +663,7 @@ export function GroundCheckCard({
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-[10px] text-slate-500">
             <span>
               {assignment
-                ? `Petugas: ${assignment.assignedUnit} (${assignment.assigneeName})`
+                ? `Petugas: ${describeGroundCheckAssignee(assignment)}`
                 : "Pantauan relawan MDMC"}
             </span>
             {assignment && (

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyOpsDb } from "@/db";
-import { requireLiveSession } from "@/lib/auth/guard";
+import { requireLiveSession, resolveLiveActionRole } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
   DEFAULT_VERIFICATION_CHECKLIST,
@@ -9,6 +9,7 @@ import {
   createVerificationAssignment,
   listVerificationAssignments,
 } from "@/lib/live/verificationAssignments";
+import { canViewPersonalData, redactVerificationAssignment } from "@/lib/privacy/access";
 
 export const dynamic = "force-dynamic";
 
@@ -30,10 +31,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const incidentId = request.nextUrl.searchParams.get("incidentId");
   const id = request.nextUrl.searchParams.get("id");
 
-  const assignments = await listVerificationAssignments(db, {
-    incidentId: incidentId?.trim() || undefined,
-    id: id?.trim() || undefined,
-  });
+  // N21-3: nama/kontak/catatan petugas hanya untuk peran berwenang dengan sesi login nyata (peran demo/anonim ⇒ tersamar).
+  const canView = canViewPersonalData(await resolveLiveActionRole(request));
+  const assignments = (
+    await listVerificationAssignments(db, {
+      incidentId: incidentId?.trim() || undefined,
+      id: id?.trim() || undefined,
+    })
+  ).map((assignment) => redactVerificationAssignment(assignment, canView));
 
   return NextResponse.json(
     {
@@ -85,7 +90,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const { db } = await getReadyOpsDb();
-  const assignment = await createVerificationAssignment(
+  const created = await createVerificationAssignment(
     db,
     {
       incidentId: parsed.data.incidentId,
@@ -101,6 +106,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     },
     role
   );
+  // Peran yang boleh menugaskan selalu berwenang; penyamaran tetap diterapkan lewat fungsi yang sama agar seragam.
+  const assignment = redactVerificationAssignment(created, canViewPersonalData(role));
 
   clearLiveAggregatorCache();
 

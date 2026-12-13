@@ -121,5 +121,21 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Rahasia penanda tangan sesi (`MDIS_SESSION_SECRET`) wajib diatur di produksi.** Tanpa itu login menjawab `503 AUTH_NOT_CONFIGURED`. Di luar produksi, rahasia acak sementara dipakai per proses sehingga seluruh sesi hilang saat server dimulai ulang. Memutar rahasia membatalkan semua sesi aktif.
 - **Cakupan penegakan:** hanya rute tulis **Mode Live** yang menuntut sesi. Rute tata kelola/simulasi tetap memakai peran demo (ia hanya menulis data simulasi). Sinyal OSINT dapat dicatat oleh peran login mana pun dan statusnya ditentukan klien — tidak diperketat pada fase ini.
 - **Belum ada antarmuka manajemen akun** (hanya API `api/v1/auth/users` dan perintah `auth:create-user`); tidak ada pemulihan kata sandi mandiri (admin menyetel ulang), tidak ada otentikasi dua faktor, dan tidak ada penautan ke daftar anggota Persyarikatan. Akun uji fiktif (`*@mdmc.test`) hanya untuk demo lokal.
-- **Audit login masih ditulis ke log audit Live biasa;** rantai hash antiubah (tamper-evident) baru hadir pada kartu N21-3.
+- **Audit login ditulis ke log audit Live berantai hash** (lihat bagian 9); batasan rantai itu dijelaskan di sana.
 - **Penilaian dampak privasi (DPIA) dan kajian hukum pelindungan data pribadi belum dilakukan** — butuh peninjau hukum/privasi, bukan hanya pengujian perangkat lunak.
+
+---
+
+## 9. Audit berantai & pelindungan data pribadi (N21-3)
+
+- **Rantai hash bersifat tamper-*evident*, bukan tamper-*proof*.** Hash memakai SHA-256 polos (tanpa kunci). Penyerang yang menulis langsung ke berkas SQLite dan menghitung ulang seluruh rantai dapat memalsukan log; pemeriksaan hanya mendeteksi perubahan yang tidak disertai penghitungan ulang.
+- **Pemotongan ekor rantai hanya terdeteksi bila `headHash` dicatat di luar aplikasi** (opsi `--expect-head`). Tanpa jangkar eksternal, menghapus baris-baris terakhir tidak terlihat.
+- **Baris audit lama tanpa hash** (sebelum N21-3) tidak disegel ulang; dilaporkan sebagai `legacyUnchainedRows`.
+- **Cakupan audit:** seluruh rute tulis Mode Live. Tata kelola Simulasi (pengesahan aturan, koordinasi, instruksi) memakai log audit simulasi, bukan rantai ini.
+- **Kegagalan audit membuat permintaan gagal setelah aksi dijalankan** (fail-closed-after-action); aksi tidak dibatalkan otomatis.
+- **Retensi dijalankan manual/terjadwal** (`npm.cmd run retention:run`); tidak ada penjadwal bawaan. Laporan lapangan `LIVE` tidak punya cap waktu asli, sehingga retensinya hanya informatif dan penghapusan dilakukan manual (permintaan hapus subjek).
+- **Pencocokan subjek data berdasarkan nama/kontak persis**; dua orang bernama sama sama-sama tercakup. Selalu jalankan `dryRun` dahulu.
+- **Cadangan (`db:backup`) berisi data pribadi** (nama pengguna, penugasan). Simpan dan hapus seperlunya; ia tidak ikut dianonimkan oleh retensi.
+- **Linimasa lama dapat masih memuat nama petugas** (baris dibuat sebelum N21-3) sampai retensi/penghapusan subjek dijalankan; baris baru hanya menyebut unit.
+- **Pengaburan lokasi** (`coarsenPoint`) disiapkan, tetapi belum dipakai karena belum ada lokasi relawan yang disimpan.
+- **Halaman `/privasi` berstatus draf**; tidak mengutip pasal. Uji penetrasi independen, DPIA, dan tinjauan hukum belum dilakukan.

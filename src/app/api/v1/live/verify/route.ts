@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyLiveDbs } from "@/db";
+import { recordLiveAction } from "@/lib/audit/liveAudit";
 import { requireLiveSession } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
@@ -73,6 +74,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     sourceType: parsed.data.sourceType,
     role,
     note: parsed.data.note,
+  });
+
+  // N21-3: konfirmasi koordinator tercatat di rantai audit; catatan bebas tidak disalin (hanya bendera `hasNote`).
+  await recordLiveAction(dbs.ops, {
+    actorRole: role.id,
+    actorUserId: live.user.id,
+    action: "live.verification_confirmed",
+    entityType: "live_incident",
+    entityId: record.incidentId,
+    detail: { sourceType: parsed.data.sourceType, hasNote: Boolean(parsed.data.note?.trim()) },
   });
 
   clearLiveAggregatorCache();

@@ -3,6 +3,7 @@ import { CITIZEN_OPS_STATEMENTS } from "../lib/citizen/ddl";
 import { MEETING_OPS_STATEMENTS } from "../lib/meeting/ddl";
 import { USABILITY_OPS_STATEMENTS } from "../lib/usability/ddl";
 import { IMPACT_OPS_STATEMENTS } from "../lib/live/impact/impactDdl";
+import { ACTION_OPS_STATEMENTS } from "../lib/live/actions/actionDdl";
 
 /**
  * N21-1 — Skema `opsDb`: basis data PERSISTEN untuk data operasional Mode Live dan tata kelola.
@@ -341,6 +342,7 @@ export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...CITIZEN_OPS_STATEMENTS,
   ...USABILITY_OPS_STATEMENTS,
   ...IMPACT_OPS_STATEMENTS,
+  ...ACTION_OPS_STATEMENTS,
 ];
 
 /** Nama tabel dari daftar pernyataan `CREATE TABLE IF NOT EXISTS <nama> (`, urutan kemunculan. */

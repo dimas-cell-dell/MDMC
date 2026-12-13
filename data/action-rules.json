@@ -1,0 +1,198 @@
+{
+  "versi": "2026-12-14",
+  "status": "USULAN",
+  "catatan": "Seluruh ambang bersifat USULAN (ambang demo) sampai ditinjau praktisi MDMC lewat docs/PANDUAN-TINJAUAN-AMBANG.md. Ini aturan deterministik (bukan LLM). Kartu hanya menghasilkan Koordinasi/tugas internal, tidak pernah Instruksi.",
+  "prioritas": {
+    "SEGERA": { "jamTenggat": 2 },
+    "HARI_INI": { "jamTenggatMaks": 12 },
+    "PANTAU": { "jamTenggatMaks": 48 }
+  },
+  "aturan": {
+    "A0": {
+      "aspek": "VERIFIKASI",
+      "prioritas": "SEGERA",
+      "jamTenggat": 2,
+      "jamTinjau": 6,
+      "keputusan": "koordinasi",
+      "ambang": {},
+      "alasan": "Keputusan berisiko tinggi tidak boleh bertumpu pada angka turunan/model tanpa konfirmasi sumber.",
+      "sumber": "Prompt N25 §3.9.4 (kartu 'konfirmasi angka' mendahului)"
+    },
+    "A1": {
+      "aspek": "VERIFIKASI",
+      "prioritas": "SEGERA",
+      "jamTenggat": 2,
+      "jamTinjau": 6,
+      "keputusan": "koordinasi",
+      "ambang": { "kelengkapanDiBawah": 0.4 },
+      "alasan": "Angka hanya dari media/Tier 3, kelengkapan data rendah, atau ada konflik antar-sumber: verifikasi dahulu.",
+      "sumber": "Prompt N25 §3.9.2 A1; alur verifikasi N20/N21"
+    },
+    "A2": {
+      "aspek": "DAMPAK",
+      "prioritas": "HARI_INI",
+      "jamTenggat": 12,
+      "jamTenggatMendesak": 2,
+      "jamTinjau": 12,
+      "keputusan": "asesmen",
+      "ambang": { "kkMin": 50, "jiwaMin": 200, "kkMendesak": 250, "jiwaMendesak": 1000, "mengungsiLebihDari": 0 },
+      "alasan": "Skala dampak cukup besar untuk menyiapkan kaji cepat (Asesmen I-X) dalam 3-12 jam.",
+      "sumber": "Prompt N25 §3.9.2 A2; Asesmen Cepat I-X (korpus aturan MDMC)"
+    },
+    "A2S": {
+      "aspek": "DAMPAK",
+      "prioritas": "PANTAU",
+      "jamTenggat": 24,
+      "jamTinjau": 24,
+      "keputusan": "asesmen",
+      "ambang": { "lebihDari": 0 },
+      "alasan": "Dampak skala kecil: kaji cepat ringan oleh MDMC Daerah dan pantau risiko susulan.",
+      "sumber": "Prompt N25 §3.9.2 (usulan MDMC, perlu tinjauan praktisi)"
+    },
+    "A3": {
+      "aspek": "KEBUTUHAN",
+      "prioritas": "HARI_INI",
+      "jamTenggat": 6,
+      "jamTinjau": 6,
+      "keputusan": "kebutuhan",
+      "ambang": { "mengungsiJiwaLebihDari": 0, "basisMinimum": "DILAPORKAN" },
+      "alasan": "Pengungsi dilaporkan: hitung kebutuhan dasar berdasarkan standar kemanusiaan.",
+      "sumber": "Sphere Handbook 2018 (air, hunian, jamban: BERSUMBER); standar lain ASUMSI"
+    },
+    "A4": {
+      "aspek": "KEBUTUHAN",
+      "prioritas": "HARI_INI",
+      "jamTenggat": 12,
+      "jamTinjau": 12,
+      "keputusan": "kebutuhan",
+      "ambang": { "mengungsiJiwaLebihDari": 0 },
+      "alasan": "Kelompok rentan di pengungsian perlu perhatian khusus; proporsi memakai asumsi berlabel.",
+      "sumber": "Proporsi kelompok rentan: konstanta SIMULASI src/lib/engines/impact.ts (ASUMSI, rentang +/-50%)",
+      "proporsiRentan": { "balita": 0.08, "lansia": 0.12, "ibuHamil": 0.02, "disabilitas": 0.03 },
+      "rentangAsumsi": 0.5
+    },
+    "A5": {
+      "aspek": "DAMPAK",
+      "prioritas": "SEGERA",
+      "jamTenggat": 2,
+      "jamTinjau": 3,
+      "keputusan": "lapor_naik",
+      "ambang": { "korbanLebihDari": 0 },
+      "alasan": "Korban jiwa/hilang/luka: eskalasi internal; pencarian dan pertolongan adalah kewenangan otoritas (bukan MDMC).",
+      "sumber": "Prompt N25 §3.9.2 A5"
+    },
+    "A6": {
+      "aspek": "KOORDINASI",
+      "prioritas": "HARI_INI",
+      "jamTenggat": 6,
+      "jamTinjau": 6,
+      "keputusan": "koordinasi",
+      "ambang": {},
+      "alasan": "Akses terputus: koordinasikan rute logistik alternatif; jangan menjanjikan kapasitas berstatus unknown.",
+      "sumber": "Prompt N25 §3.9.2 A6"
+    },
+    "A7": {
+      "aspek": "PERINGATAN",
+      "prioritas": "SEGERA",
+      "jamTenggat": 2,
+      "jamTinjau": 3,
+      "keputusan": "siaga",
+      "ambang": {},
+      "alasan": "Ada peringatan dini BMKG/hidrologi untuk wilayah yang sama atau hilirnya.",
+      "sumber": "Prompt N25 §3.9.2 A7; N22-1 (peringatan dini hidrologi, model bukan pengamatan)"
+    },
+    "A8": {
+      "aspek": "PEMULIHAN",
+      "prioritas": "PANTAU",
+      "jamTenggat": 24,
+      "jamTinjau": 24,
+      "keputusan": "asesmen",
+      "ambang": {},
+      "alasan": "Fase surut/pulih: transisi ke pemulihan (kaji kerusakan, sanitasi, risiko kesehatan lingkungan).",
+      "sumber": "Prompt N25 §3.9.2 A8"
+    },
+    "A9": {
+      "aspek": "SUMBER_DAYA",
+      "prioritas": "HARI_INI",
+      "jamTenggat": 6,
+      "jamTinjau": 6,
+      "keputusan": "pengerahan",
+      "ambang": { "orangPerTenda": 5 },
+      "alasan": "Bandingkan kebutuhan dengan registri sumber daya; kapasitas unknown tidak dihitung tersedia.",
+      "sumber": "Registri N21-5; orang per tenda = ASUMSI yang sama dengan mesin kebutuhan Simulasi"
+    },
+    "A10": {
+      "aspek": "KOORDINASI",
+      "prioritas": "HARI_INI",
+      "jamTenggat": 6,
+      "jamTinjau": 6,
+      "keputusan": "kelas_respons",
+      "ambang": {
+        "kelasB": { "jiwaMin": 500, "mengungsiJiwaMin": 200, "korbanMin": 1 },
+        "kelasA": { "jiwaMin": 5000, "mengungsiJiwaMin": 2000, "korbanMin": 10 }
+      },
+      "alasan": "Usulan Kelas Respons internal dari skala dampak. Kapasitas unknown tidak pernah menurunkan kelas.",
+      "sumber": "Prompt N25 §3.9.2 A10 (ambang USULAN, perlu tinjauan praktisi)"
+    },
+    "A11": {
+      "aspek": "DATA_KURANG",
+      "prioritas": "HARI_INI",
+      "jamTenggat": 6,
+      "jamTinjau": 6,
+      "keputusan": "koordinasi",
+      "ambang": {},
+      "alasan": "Belum ada angka dampak: langkah untuk mendapatkannya, bukan angka nol.",
+      "sumber": "Prompt N25 §3.9.2 A11"
+    },
+    "A12": {
+      "aspek": "VERIFIKASI",
+      "prioritas": "PANTAU",
+      "jamTenggat": 48,
+      "jamTinjau": 48,
+      "keputusan": "koordinasi",
+      "ambang": {},
+      "alasan": "Kejadian ditolak manusia sebagai bukan bencana alam: seluruh kartu ditutup.",
+      "sumber": "Prompt N25 §3.9.2 A12; N20-3"
+    },
+    "R1": {
+      "aspek": "SUMBER_DAYA",
+      "prioritas": "HARI_INI",
+      "jamTenggat": 12,
+      "jamTinjau": 12,
+      "keputusan": "pengerahan",
+      "ambang": {},
+      "alasan": "Data unit sudah kedaluwarsa (status unknown): perbarui sebelum dipakai merencanakan.",
+      "sumber": "Registri N21-5 (kedaluwarsa = unknown, tidak dihitung)"
+    },
+    "W1": {
+      "aspek": "LAPORAN_WARGA",
+      "prioritas": "SEGERA",
+      "jamTenggat": 2,
+      "jamTinjau": 3,
+      "keputusan": "asesmen",
+      "ambang": { "klasterMin": 2 },
+      "alasan": "Beberapa laporan warga mengelompok di satu wilayah: prioritaskan ground check.",
+      "sumber": "N23-3 (klaster laporan warga)"
+    },
+    "M1": {
+      "aspek": "RAPAT",
+      "prioritas": "HARI_INI",
+      "jamTenggat": 12,
+      "jamTinjau": 12,
+      "keputusan": "koordinasi",
+      "ambang": {},
+      "alasan": "Tindak lanjut hasil rapat melewati tenggat.",
+      "sumber": "N23-2 (notulen rapat)"
+    },
+    "P1": {
+      "aspek": "PEMULIHAN",
+      "prioritas": "PANTAU",
+      "jamTenggat": 48,
+      "jamTinjau": 48,
+      "keputusan": "asesmen",
+      "ambang": {},
+      "alasan": "Evaluasi pascabencana (AAR) atau rencana rehabilitasi-rekonstruksi melewati tenggat.",
+      "sumber": "N22-2 (pasca bencana)"
+    }
+  }
+}

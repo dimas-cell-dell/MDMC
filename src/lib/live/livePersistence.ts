@@ -3,6 +3,7 @@ import { asc, desc, eq, inArray } from "drizzle-orm";
 import type { MdisDb } from "@/db";
 import {
   liveImpactCorrection,
+  actionCardState,
   liveImpactSnapshot,
   liveIncidents,
   liveIncidentTimeline,
@@ -551,6 +552,8 @@ export async function deleteLiveIncidentsByIds(
   // N25-7: riwayat dampak dan koreksi ikut retensi insiden.
   await db.delete(liveImpactSnapshot).where(inArray(liveImpactSnapshot.incidentId, [...ids]));
   await db.delete(liveImpactCorrection).where(inArray(liveImpactCorrection.incidentId, [...ids]));
+  // N25-8: status kartu tindakan ikut retensi insiden.
+  await db.delete(actionCardState).where(inArray(actionCardState.incidentId, [...ids]));
   await db
     .delete(liveIncidents)
     .where(inArray(liveIncidents.id, [...ids]));

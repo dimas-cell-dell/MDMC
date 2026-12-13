@@ -1,0 +1,124 @@
+{
+  "catatan": "Fixture sintetis berbentuk enam kejadian prompt N25 §1 (contoh BENTUK, bukan kebenaran operasional). Tanpa nama orang, tanpa nomor kontak. Angka dikarang untuk uji aturan; basis TURUNAN pada Tangerang adalah contoh turunan berlabel.",
+  "kejadian": [
+    {
+      "id": "gold_jaksel",
+      "hazard": "banjir",
+      "title": "Banjir Jakarta Selatan, 32 RT Terendam, Kini Surut Tersisa 28 RT",
+      "provinceName": "DKI Jakarta",
+      "kabupatenNames": ["Kota Jakarta Selatan"],
+      "trustTier": "TIER_3_PERLU_VERIFIKASI",
+      "mediaOnly": true,
+      "completeness": 0.5,
+      "fields": {
+        "rtTerdampak": { "min": 28, "basis": "DILAPORKAN", "phase": "SURUT" },
+        "tinggiAirCm": { "min": 108, "basis": "DILAPORKAN", "phase": "PUNCAK" },
+        "jiwaTerdampak": { "min": 140, "basis": "DILAPORKAN", "phase": "TAK_DIKETAHUI" }
+      },
+      "harapan": {
+        "harus": ["A1", "A8", "A2S", "A10"],
+        "tidak": ["A0", "A3", "A4", "A9", "A11", "A5"],
+        "kartuPertama": "A1"
+      }
+    },
+    {
+      "id": "gold_tangerang",
+      "hazard": "banjir",
+      "title": "Banjir Cipayeun Tangerang, Sekitar 100 KK Dievakuasi",
+      "provinceName": "Banten",
+      "kabupatenNames": ["Kabupaten Tangerang"],
+      "trustTier": "TIER_2_TERKONFIRMASI",
+      "mediaOnly": false,
+      "completeness": 0.5,
+      "fields": {
+        "tinggiAirCm": { "min": 70, "max": 120, "basis": "DILAPORKAN", "phase": "PUNCAK" },
+        "mengungsiKk": { "min": 100, "max": 100, "basis": "DILAPORKAN", "phase": "PUNCAK" },
+        "mengungsiJiwa": { "min": 300, "max": 450, "basis": "TURUNAN", "phase": "PUNCAK" }
+      },
+      "harapan": {
+        "harus": ["A0", "A2", "A3", "A4", "A10"],
+        "tidak": ["A1", "A11"],
+        "kartuPertama": "A0"
+      }
+    },
+    {
+      "id": "gold_trenggalek",
+      "hazard": "longsor",
+      "title": "Tanah Bergerak di Trenggalek, 8 Rumah Terdampak",
+      "provinceName": "Jawa Timur",
+      "kabupatenNames": ["Kabupaten Trenggalek"],
+      "trustTier": "TIER_3_PERLU_VERIFIKASI",
+      "mediaOnly": true,
+      "completeness": 0.6,
+      "fields": {
+        "rumahRusak": { "min": 8, "basis": "DILAPORKAN" },
+        "kkTerdampak": { "min": 11, "basis": "DILAPORKAN" },
+        "jiwaTerdampak": { "min": 17, "basis": "DILAPORKAN" }
+      },
+      "harapan": {
+        "harus": ["A1", "A2S", "A10"],
+        "tidak": ["A2", "A3", "A4", "A0"],
+        "kartuPertama": "A1"
+      }
+    },
+    {
+      "id": "gold_padangpariaman",
+      "hazard": "banjir",
+      "title": "Laporan Penanganan BNPB: Padang Pariaman, 118 KK Terdampak",
+      "provinceName": "Sumatera Barat",
+      "kabupatenNames": ["Kabupaten Padang Pariaman"],
+      "trustTier": "TIER_1_OTORITAS",
+      "mediaOnly": false,
+      "completeness": 0.8,
+      "fields": {
+        "kkTerdampak": { "min": 118, "basis": "RESMI" },
+        "jiwaTerdampak": { "min": 472, "basis": "RESMI" },
+        "mengungsiKk": { "min": 2, "basis": "RESMI" },
+        "mengungsiJiwa": { "min": 8, "basis": "RESMI" }
+      },
+      "harapan": {
+        "harus": ["A2", "A3", "A4", "A10"],
+        "tidak": ["A0", "A1", "A11"],
+        "kartuPertama": "A2"
+      }
+    },
+    {
+      "id": "gold_bima",
+      "hazard": "banjir",
+      "title": "Banjir Madapangga Bima, 116 KK, 422 Jiwa, 49 Rumah",
+      "provinceName": "Nusa Tenggara Barat",
+      "kabupatenNames": ["Kabupaten Bima"],
+      "trustTier": "TIER_3_PERLU_VERIFIKASI",
+      "mediaOnly": true,
+      "completeness": 0.7,
+      "fields": {
+        "kkTerdampak": { "min": 116, "basis": "DILAPORKAN" },
+        "jiwaTerdampak": { "min": 422, "basis": "DILAPORKAN" },
+        "rumahTerdampak": { "min": 49, "basis": "DILAPORKAN" }
+      },
+      "harapan": {
+        "harus": ["A1", "A2", "A10"],
+        "tidak": ["A3", "A4", "A0"],
+        "kartuPertama": "A1"
+      }
+    },
+    {
+      "id": "gold_dompu",
+      "hazard": "banjir",
+      "title": "Banjir Tiga Desa di Dompu, 23 KK Terdampak",
+      "provinceName": "Nusa Tenggara Barat",
+      "kabupatenNames": ["Kabupaten Dompu"],
+      "trustTier": "TIER_3_PERLU_VERIFIKASI",
+      "mediaOnly": true,
+      "completeness": 0.3,
+      "fields": {
+        "kkTerdampak": { "min": 23, "basis": "DILAPORKAN" }
+      },
+      "harapan": {
+        "harus": ["A1", "A2S"],
+        "tidak": ["A2", "A3", "A4", "A0"],
+        "kartuPertama": "A1"
+      }
+    }
+  ]
+}

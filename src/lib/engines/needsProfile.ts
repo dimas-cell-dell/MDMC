@@ -3,6 +3,11 @@ import type { MdisDb } from "@/db";
 import { aumAssets, orgUnits } from "@/db/schema";
 import type { LiveCapacityOverlay } from "@/lib/resources/overlay";
 import {
+  SPHERE_PERSONS_PER_LATRINE,
+  SPHERE_SHELTER_SQM_PER_PERSON,
+  SPHERE_WATER_LITERS_PER_PERSON_PER_DAY,
+} from "@/lib/engines/sphereStandards";
+import {
   buildRange,
   getGempaDisplacedRateByMmi,
   getHazardRates,
@@ -1140,10 +1145,10 @@ export function computeNeedsProfile(
     hazardType === "kekeringan" || hazardType === "karhutla"
       ? affectedPeople
       : displacedPeople;
-  const waterLitersPerDay = waterTargetPeople * 15; // BERSUMBER Sphere 2018
-  const shelterSqm = round1(displacedPeople * 3.5); // BERSUMBER Sphere 2018
+  const waterLitersPerDay = waterTargetPeople * SPHERE_WATER_LITERS_PER_PERSON_PER_DAY; // BERSUMBER Sphere 2018
+  const shelterSqm = round1(displacedPeople * SPHERE_SHELTER_SQM_PER_PERSON); // BERSUMBER Sphere 2018
   const shelterTents = displacedPeople > 0 ? Math.ceil(displacedPeople / 5) : 0;
-  const latrinesNeeded = displacedPeople > 0 ? Math.ceil(displacedPeople / 20) : 0; // BERSUMBER Sphere 2018
+  const latrinesNeeded = displacedPeople > 0 ? Math.ceil(displacedPeople / SPHERE_PERSONS_PER_LATRINE) : 0; // BERSUMBER Sphere 2018
 
   const cap = input.capacitySummary?.totals ?? null;
 

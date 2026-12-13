@@ -825,6 +825,23 @@ export const liveImpactCorrection = sqliteTable(
   (table) => [index("idx_live_impact_correction_incident").on(table.incidentId, table.createdAt)]
 );
 
+export const actionCardState = sqliteTable(
+  "action_card_state",
+  {
+    cardId: text("card_id").primaryKey(),
+    incidentId: text("incident_id").notNull(),
+    state: text("state").notNull(),
+    reason: text("reason"),
+    byRole: text("by_role").notNull(),
+    byUserId: text("by_user_id"),
+    outboxStatus: text("outbox_status"),
+    assignmentId: text("assignment_id"),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("idx_action_card_state_incident").on(table.incidentId)]
+);
+
+export type ActionCardStateRow = typeof actionCardState.$inferSelect;
 export type LiveImpactSnapshotRow = typeof liveImpactSnapshot.$inferSelect;
 export type LiveImpactCorrectionRow = typeof liveImpactCorrection.$inferSelect;
 export type LiveIncidentTimelineRow = typeof liveIncidentTimeline.$inferSelect;

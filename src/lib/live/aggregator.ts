@@ -15,6 +15,9 @@ import {
   type DarwinVaacAdvisoryRecord,
 } from "@/lib/live/darwinVaacSource";
 import { fetchHumanitarianIncidents } from "@/lib/live/humanitarianSource";
+import type { StructuredImpactItem } from "@/lib/live/impact/impactAssessment";
+import { applyStoredCorrections, attachVerifiedStructuredImpact } from "@/lib/live/impact/impactIncident";
+import { loadImpactCorrections, persistImpactSnapshots } from "@/lib/live/impact/impactStore";
 import {
   isWithinLivePeriodWindow,
   loadArchivedLiveIncidentsByPeriod,
@@ -802,8 +805,21 @@ export async function aggregateLiveIncidents(
           typeof ticket.confirmedDisplaced === "number" && ticket.confirmedDisplaced >= 0
             ? ticket.confirmedDisplaced
             : inc.displaced;
+        const groundItems: StructuredImpactItem[] = [];
+        if (typeof ticket.confirmedAffected === "number" && ticket.confirmedAffected > 0) {
+          groundItems.push({ field: "jiwaTerdampak", min: ticket.confirmedAffected, max: ticket.confirmedAffected });
+        }
+        if (typeof ticket.confirmedDisplaced === "number" && ticket.confirmedDisplaced > 0) {
+          groundItems.push({ field: "mengungsiJiwa", min: ticket.confirmedDisplaced, max: ticket.confirmedDisplaced });
+        }
+        const withGroundCheck = attachVerifiedStructuredImpact(
+          inc,
+          groundItems,
+          { sourceId: `groundcheck:${inc.id}`, sourceName: "Ground check relawan MDMC" },
+          now
+        );
         return {
-          ...inc,
+          ...withGroundCheck,
           hazard: nextHazard,
           affected: nextAffected,
           affectedLow: Math.round(nextAffected * 0.85),
@@ -842,6 +858,17 @@ export async function aggregateLiveIncidents(
       return inc;
     });
 
+  // 3b. N25-7: koreksi koordinator tersimpan (setujui/koreksi/tolak) diterapkan di atas penilaian dampak; gagal baca = fail-open.
+  try {
+    const liveIds = classified.filter((inc) => inc.impactAssessment).map((inc) => inc.id);
+    const storedCorrections = await loadImpactCorrections(dbs.ops, liveIds);
+    if (storedCorrections.size > 0) {
+      classified = classified.map((inc) => applyStoredCorrections(inc, storedCorrections.get(inc.id), now));
+    }
+  } catch {
+    // Tanpa koreksi bila tabel belum tersedia; angka sumber tetap tampil.
+  }
+
   // 4. Persistensi deterministik ke live_incidents & live_incident_timeline (100% terisolasi dari world_events)
   try {
     await upsertLiveIncidentsAndTimeline(dbs.ops, classified, {
@@ -849,6 +876,12 @@ export async function aggregateLiveIncidents(
     });
   } catch {
     // Non-blocking bila SQLite sementara sibuk
+  }
+  // 4a. N25-7: riwayat dampak puncak-sekarang (hanya bila berubah bermakna); tidak menyentuh simDb/world_events.
+  try {
+    await persistImpactSnapshots(dbs.ops, classified, { nowIso: new Date(now).toISOString() });
+  } catch {
+    // Riwayat dampak adalah tambahan; kegagalan tulis tidak boleh mengganggu siklus Live.
   }
 
   // 4b. Dukungan filter periode (LIVE | 6H | 24H | 7D | 30D): gabungkan arsip historis live_incidents bila period !== "LIVE"

@@ -150,6 +150,52 @@ export interface ImpactValue {
   assumption?: string;
   /** N25-6: data apa yang paling menurunkan ketidakpastian nilai turunan ini. */
   uncertaintyDrivers?: string[];
+  /** N25-7: persetujuan/koreksi koordinator MDMC. Tetap Internal MDMC (usulan); tidak pernah `RESMI`. */
+  verification?: ImpactVerification;
+}
+
+export type ImpactCorrectionAction = "setujui" | "koreksi" | "tolak";
+
+/** Nilai sumber sebelum koreksi; disimpan sebagai pembanding (tidak pernah dihapus). */
+export interface ImpactCorrectionOriginal {
+  min: number;
+  max: number;
+  basis: ImpactBasis;
+  phase: ImpactPhase;
+  sourceName: string;
+}
+
+export interface ImpactVerification {
+  status: "DISETUJUI" | "DIKOREKSI";
+  /** Id peran (bukan nama orang). Teks alasan tidak disertakan pada penilaian publik. */
+  byRole: string;
+  at: string;
+  original: ImpactCorrectionOriginal | null;
+}
+
+/** Satu koreksi manusia pada satu bidang (tersimpan di `live_impact_correction`). */
+export interface ImpactCorrection {
+  id: string;
+  incidentId: string;
+  field: ImpactField;
+  action: ImpactCorrectionAction;
+  min: number | null;
+  max: number | null;
+  reason: string;
+  actorRole: string;
+  at: string;
+  original: ImpactCorrectionOriginal | null;
+}
+
+/** Tampilan publik koreksi (tanpa teks alasan dan id pengguna). */
+export interface ImpactCorrectionView {
+  field: ImpactField;
+  action: ImpactCorrectionAction;
+  min: number | null;
+  max: number | null;
+  actorRole: string;
+  at: string;
+  original: ImpactCorrectionOriginal | null;
 }
 
 export interface ImpactSnapshot {
@@ -189,4 +235,6 @@ export interface ImpactAssessment {
   uncalibrated: boolean;
   /** N25-6: data yang paling menurunkan ketidakpastian ("minta data RT ke BPBD"); kosong/tidak ada bila tak relevan. */
   uncertaintyDrivers?: string[];
+  /** N25-7: koreksi manusia yang berlaku pada penilaian ini (tanpa teks alasan). */
+  corrections?: ImpactCorrectionView[];
 }

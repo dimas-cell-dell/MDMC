@@ -74,6 +74,18 @@ function getTimelineEventMeta(eventType: string): {
         badgeClass: "border border-blue-300 bg-blue-50 text-blue-950",
         dotClass: "bg-blue-600",
       };
+    case "IMPACT_SNAPSHOT":
+      return {
+        label: "Penilaian Dampak (Internal MDMC usulan)",
+        badgeClass: "border border-teal-300 bg-teal-50 text-teal-950",
+        dotClass: "bg-teal-600",
+      };
+    case "IMPACT_CORRECTION":
+      return {
+        label: "Koreksi Dampak Koordinator (Internal MDMC usulan)",
+        badgeClass: "border border-violet-300 bg-violet-50 text-violet-950",
+        dotClass: "bg-violet-600",
+      };
     case "NEWS_FUSION":
       return {
         label: "Fusi Berita Kredibel",

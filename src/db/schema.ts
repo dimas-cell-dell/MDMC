@@ -790,6 +790,43 @@ export type LazismuReportRow = typeof lazismuReports.$inferSelect;
 export type OsintSignalRow = typeof osintSignals.$inferSelect;
 export type VerificationAssignmentRow = typeof verificationAssignments.$inferSelect;
 export type LiveIncidentRow = typeof liveIncidents.$inferSelect;
+/** N25-7 - riwayat dampak (puncak-sekarang) dan koreksi manusia; opsDb saja. */
+export const liveImpactSnapshot = sqliteTable(
+  "live_impact_snapshot",
+  {
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id").notNull(),
+    asOf: text("as_of").notNull(),
+    phase: text("phase").notNull(),
+    contentHash: text("content_hash").notNull(),
+    headlineBasis: text("headline_basis").notNull(),
+    sourcesJson: text("sources_json").notNull(),
+    snapshotJson: text("snapshot_json").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("idx_live_impact_snapshot_incident").on(table.incidentId, table.asOf)]
+);
+
+export const liveImpactCorrection = sqliteTable(
+  "live_impact_correction",
+  {
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id").notNull(),
+    field: text("field").notNull(),
+    action: text("action").notNull(),
+    minValue: real("min_value"),
+    maxValue: real("max_value"),
+    reason: text("reason").notNull(),
+    actorRole: text("actor_role").notNull(),
+    actorUserId: text("actor_user_id"),
+    originalJson: text("original_json"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("idx_live_impact_correction_incident").on(table.incidentId, table.createdAt)]
+);
+
+export type LiveImpactSnapshotRow = typeof liveImpactSnapshot.$inferSelect;
+export type LiveImpactCorrectionRow = typeof liveImpactCorrection.$inferSelect;
 export type LiveIncidentTimelineRow = typeof liveIncidentTimeline.$inferSelect;
 export type NewsFeedbackRow = typeof newsFeedback.$inferSelect;
 export type NewsDictionaryCandidateRow = typeof newsDictionaryCandidates.$inferSelect;

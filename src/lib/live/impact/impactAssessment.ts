@@ -7,6 +7,13 @@
  * Tidak ada angka karangan: tanpa angka dasar, headline = `TIDAK_ADA` dan `affected = 0` dengan label "Belum ada angka dampak".
  */
 import type { ExposureLookup } from "@/lib/live/exposure/exposureTypes";
+import {
+  CORRECTION_LABEL,
+  annotateVerification,
+  applyCorrectionsToCandidates,
+  correctionViews,
+  dropRejectedDerived,
+} from "@/lib/live/impact/impactCorrection";
 import { deriveImpact, type DerivationRatios } from "@/lib/live/impact/impactDerivation";
 import { extractImpact } from "@/lib/live/impact/impactExtractor";
 import { BASE_CONFIDENCE, fuseImpact } from "@/lib/live/impact/impactFusion";
@@ -16,6 +23,7 @@ import {
   type ImpactAssessment,
   type ImpactBasis,
   type ImpactCandidate,
+  type ImpactCorrection,
   type ImpactField,
   type ImpactPhase,
   type ImpactSourceTier,
@@ -56,6 +64,8 @@ export interface BuildImpactOptions {
   ratios?: DerivationRatios;
   /** N25-6: data paparan wilayah untuk turunan (disuntikkan pemanggil sisi-server). */
   exposure?: ExposureLookup;
+  /** N25-7: koreksi manusia tersimpan untuk insiden ini (diterapkan di atas kandidat mentah). */
+  corrections?: readonly ImpactCorrection[];
   isAggregateScope?: (scope: string) => boolean;
 }
 
@@ -125,12 +135,15 @@ function headlineOf(fields: Partial<Record<ImpactField, ImpactValue>>, completen
   if (people && people.basis !== "MODEL" && people.basis !== "TIDAK_ADA") {
     const exact = people.min === people.max && (people.qualifier === "pasti" || people.qualifier === "perkiraan" || people.qualifier === undefined);
     const basis: ImpactBasis = people.basis;
+    const verified = people.verification
+      ? `Dilaporkan: ${formatRange(people)} jiwa terdampak - ${people.verification.status === "DIKOREKSI" ? "dikoreksi" : "disetujui"} koordinator MDMC (${CORRECTION_LABEL}; bukan Status Resmi)`
+      : null;
     const label =
       basis === "RESMI"
         ? `Angka resmi: ${formatRange(people)} jiwa terdampak`
         : basis === "TURUNAN"
           ? `Turunan (bukan laporan): ${formatRange(people)} jiwa terdampak - ${people.assumption ?? "asumsi model"}`
-          : `Dilaporkan: ${formatRange(people)} jiwa terdampak (belum terverifikasi MDMC)`;
+          : (verified ?? `Dilaporkan: ${formatRange(people)} jiwa terdampak (belum terverifikasi MDMC)`);
     return {
       affectedLow: people.min,
       affectedHigh: people.max,
@@ -178,7 +191,10 @@ function completenessOf(fields: Partial<Record<ImpactField, ImpactValue>>, hazar
 
 function assemble(candidates: ImpactCandidate[], options: BuildImpactOptions): ImpactAssessment {
   const freshWindowHours = options.freshWindowHours ?? DEFAULT_FRESH_WINDOW_HOURS;
-  const fusion = fuseImpact(candidates, {
+  const corrections = options.corrections ?? [];
+  // Kandidat mentah disimpan apa adanya; koreksi selalu diterapkan ulang di atasnya (idempoten, nilai sumber tidak hilang).
+  const effective = corrections.length > 0 ? applyCorrectionsToCandidates(candidates, corrections) : candidates;
+  const fusion = fuseImpact(effective, {
     nowMs: options.nowMs,
     freshWindowHours,
     isAggregateScope: options.isAggregateScope,
@@ -191,7 +207,9 @@ function assemble(candidates: ImpactCandidate[], options: BuildImpactOptions): I
     ratios: options.ratios,
     exposure: options.exposure,
   });
+  if (corrections.length > 0) dropRejectedDerived(derivation.derived, corrections);
   const fields = { ...derivation.derived, ...fusion.fields };
+  if (corrections.length > 0) annotateVerification(fields, corrections);
   const completeness = completenessOf(fields, options.hazard);
   return {
     incidentId: options.incidentId,
@@ -206,6 +224,7 @@ function assemble(candidates: ImpactCandidate[], options: BuildImpactOptions): I
     computedAt: new Date(options.nowMs).toISOString(),
     uncalibrated: derivation.uncalibrated,
     ...(derivation.uncertaintyDrivers.length > 0 ? { uncertaintyDrivers: derivation.uncertaintyDrivers } : {}),
+    ...(corrections.length > 0 ? { corrections: correctionViews(corrections) } : {}),
   };
 }
 

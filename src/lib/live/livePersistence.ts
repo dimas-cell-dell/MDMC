@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import type { MdisDb } from "@/db";
 import {
+  liveImpactCorrection,
+  liveImpactSnapshot,
   liveIncidents,
   liveIncidentTimeline,
   type LiveIncidentRow,
@@ -35,7 +37,9 @@ export type LiveTimelineEventType =
   | "GROUND_CHECK_CONFIRMED"
   | "CITIZEN_REPORT"
   | "QRD_DISPATCHED"
-  | "RESOLVED";
+  | "RESOLVED"
+  | "IMPACT_SNAPSHOT"
+  | "IMPACT_CORRECTION";
 
 export interface AppendTimelineEventInput {
   incidentId: string;
@@ -544,6 +548,9 @@ export async function deleteLiveIncidentsByIds(
   await db
     .delete(liveIncidentTimeline)
     .where(inArray(liveIncidentTimeline.incidentId, [...ids]));
+  // N25-7: riwayat dampak dan koreksi ikut retensi insiden.
+  await db.delete(liveImpactSnapshot).where(inArray(liveImpactSnapshot.incidentId, [...ids]));
+  await db.delete(liveImpactCorrection).where(inArray(liveImpactCorrection.incidentId, [...ids]));
   await db
     .delete(liveIncidents)
     .where(inArray(liveIncidents.id, [...ids]));

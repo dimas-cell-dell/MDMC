@@ -20,7 +20,7 @@ import {
   type ImpactSourceInput,
   type StructuredImpactItem,
 } from "@/lib/live/impact/impactAssessment";
-import type { ImpactAssessment, ImpactSourceTier } from "@/lib/live/impact/impactTypes";
+import type { ImpactAssessment, ImpactCorrection, ImpactSourceTier } from "@/lib/live/impact/impactTypes";
 import type { IncidentRecord } from "@/lib/types/incident";
 
 const PROVINCES_LOWER: ReadonlySet<string> = new Set(INDONESIA_38_PROVINCES.map((name) => name.toLowerCase()));
@@ -140,6 +140,36 @@ export function attachStructuredImpact(
     structured,
   };
   return applyImpactAssessment(incident, buildImpactAssessment([source], impactOptions(incident, nowMs)));
+}
+
+/**
+ * Menerapkan koreksi koordinator tersimpan (N25-7) pada insiden yang sudah memiliki penilaian. Insiden tanpa penilaian
+ * (mis. gempa berbasis model fisik) tidak diubah: kolom lama dampaknya bukan berasal dari `ImpactAssessment`.
+ */
+export function applyStoredCorrections(
+  incident: IncidentRecord,
+  corrections: readonly ImpactCorrection[] | undefined,
+  nowMs: number
+): IncidentRecord {
+  if (!corrections || corrections.length === 0 || !incident.impactAssessment) return incident;
+  const assessment = mergeImpactAssessments([incident.impactAssessment], { ...impactOptions(incident, nowMs), corrections });
+  return applyImpactAssessment(incident, assessment);
+}
+
+/** Menambahkan angka terstruktur tingkat TERVERIFIKASI (mis. hasil ground check relawan) ke penilaian yang ada. */
+export function attachVerifiedStructuredImpact(
+  incident: IncidentRecord,
+  structured: StructuredImpactItem[],
+  source: { sourceId: string; sourceName: string },
+  nowMs: number
+): IncidentRecord {
+  if (structured.length === 0) return incident;
+  const options = impactOptions(incident, nowMs);
+  const built = buildImpactAssessment(
+    [{ ...source, tier: "TERVERIFIKASI", publishedAt: new Date(nowMs).toISOString(), structured }],
+    options
+  );
+  return applyImpactAssessment(incident, mergeImpactAssessments([incident.impactAssessment, built], options));
 }
 
 /** Waktu acuan penggabungan ulang: `computedAt` terbaru anggota (deterministik), bukan jam sistem. */

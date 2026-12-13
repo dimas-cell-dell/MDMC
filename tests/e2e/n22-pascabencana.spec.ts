@@ -37,7 +37,7 @@ test.describe("N22-2 - fase pascabencana", () => {
     await expect(page.getByTestId("arsip-list").locator("li")).toHaveCount(1);
 
     await page.getByTestId("arsip-list").getByRole("link").first().click();
-    await expect(page.getByTestId("arsip-workspace")).toBeVisible();
+    await expect(page.getByTestId("arsip-workspace")).toBeVisible({ timeout: 45_000 }); // navigasi klien dapat lambat saat beban penuh (toleransi sama dengan halaman lain)
     await expect(page.getByTestId("workspace-mode-badge")).toHaveText("SIMULASI");
     await expect(page.getByText("Internal MDMC (usulan)").first()).toBeVisible();
     await expect(page.getByText(/Belum ada aturan yang disahkan/).first()).toBeVisible();

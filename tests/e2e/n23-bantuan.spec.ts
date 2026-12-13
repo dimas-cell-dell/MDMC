@@ -15,6 +15,13 @@ async function fingerprint(request: import("@playwright/test").APIRequestContext
   return ((await (await request.get("/api/v1/world/fingerprint")).json()) as { fingerprint: string }).fingerprint;
 }
 
+/** Menunggu React selesai hidrasi (tombol pemicu memiliki props React): tekan tombol sebelum hidrasi hilang tanpa jejak. */
+async function hydrated(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const el = document.querySelector('[data-testid="palette-open-btn"]');
+    return !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
+  }, undefined, { timeout: 45_000 });
+}
 async function simulation(page: Page): Promise<void> {
   await page.addInitScript(() => window.localStorage.setItem("mdis_app_mode_v2", "simulation"));
 }
@@ -36,6 +43,7 @@ test.describe("N23-4 - Pemandu Modul", () => {
     await simulation(page);
     await page.goto("/rapat?role=operator_diy", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("rapat-page")).toBeVisible({ timeout: 45_000 });
+    await hydrated(page);
 
     // Esc menutup dan fokus kembali ke pemicu semula.
     await page.getByTestId("palette-open-btn").focus();
@@ -80,6 +88,7 @@ test.describe("N23-4 - Pemandu Modul", () => {
     await simulation(page);
     await page.goto("/rapat?role=relawan_sleman", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("rapat-page")).toBeVisible({ timeout: 45_000 });
+    await hydrated(page);
     await page.keyboard.press("Control+K");
     await page.getByTestId("palette-input").fill("sahkan aturan");
     await expect(page.getByTestId("palette-option-aksi-sahkan-aturan")).toHaveCount(0);
@@ -89,6 +98,7 @@ test.describe("N23-4 - Pemandu Modul", () => {
 
     await page.goto("/rapat?role=pimpinan_pwm", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("rapat-page")).toBeVisible({ timeout: 45_000 });
+    await hydrated(page);
     await page.keyboard.press("Control+K");
     await page.getByTestId("palette-input").fill("sahkan aturan");
     await expect(page.getByTestId("palette-option-aksi-sahkan-aturan")).toBeVisible();

@@ -12,13 +12,13 @@
 
 | Parameter | Nilai |
 |---|---|
-| **Status Proyek** | `MASTER RUN N19–N24 BERJALAN — TRACK A (N19 TUR GAMADA), B (N20 BERITA AKURAT), C (N21 KESIAPAN PRODUKSI) DAN D (N22 HIDROLOGI, PASCABENCANA, LATIHAN, UJI PENGGUNA) SELESAI & TERVERIFIKASI V3; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
-| **Sesi Terakhir Selesai** | `Kartu N22-5 (titik periksa V3 Track D): npm.cmd run verify exit 0 (putaran kedua 14,4 mnt; putaran pertama gagal 2 tes E2E sensitif beban — n19-narasi-jejak Jejak Data & n22-pascabencana #1 — lulus saat diulang, lihat DEVIATIONS N22-5) · 120 berkas / 1467 tes unit · 131 tes E2E · pemantauan dini hidrologi + pascabencana (AAR, rehab-rekon, arsip) + Mode Latihan + uji pengguna SUS · Tur 20 Bab fallbacks 0 · sidik jejak identik · 0 tombol mati di 32 rute` |
-| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (saat ini N23-1, Track E: Meja Ketua MDMC /briefing — baca prompt_master_n19_n24_eksekusi_berkelanjutan.md §8.5 baris 163–197). Fase Sesi 1–9 + R-UX + N12–N18 + N19 + N20 + N21 + N22 tetap lulus 100%.`** |
-| **Commit Terakhir** | `feat(n22-5): regresi penuh fase N22 dan penutupan N19-N22` *(hash: lihat `git log`; kartu sebelumnya `139641a` = N22-4; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
+| **Status Proyek** | `MASTER RUN N19–N24 BERJALAN — TRACK A (N19 TUR GAMADA), B (N20 BERITA AKURAT), C (N21 KESIAPAN PRODUKSI), D (N22 HIDROLOGI, PASCABENCANA, LATIHAN, UJI PENGGUNA) DAN E (N23 SATU DAERAH: BRIEFING, RAPAT, LAPORAN WARGA, PEMANDU MODUL) SELESAI & TERVERIFIKASI V3; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
+| **Sesi Terakhir Selesai** | `Titik periksa V3 Track E (N23-1…N23-4): npm.cmd run verify exit 0 pada putaran ketiga (13,1 mnt E2E; dua putaran awal gagal pada tes sensitif beban — n22-pascabencana #1 dan n23-bantuan #2 [Ctrl+K sebelum hidrasi] — diperbaiki pada akar masalah, lihat DEVIATIONS N23-4) · 128 berkas / 1572 tes unit · 146 tes E2E · briefing pagi + Tanya Data, rapat → notulen, laporan warga (suara/foto → tiket/klaster/ground check), Palet Perintah Ctrl+K + Misi Terpandu + 7 Cerita Modul (fallbacks 0) · Tur 20 Bab fallbacks 0 · sidik jejak identik · 0 tombol mati di 36 rute` |
+| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (saat ini N24-1, Track F: uji "Hari Penuh" lintas-track + peninjauan kartu ditunda — baca prompt_master_n19_n24_eksekusi_berkelanjutan.md §9). Fase Sesi 1–9 + R-UX + N12–N18 + N19 + N20 + N21 + N22 + N23 tetap lulus 100%.`** |
+| **Commit Terakhir** | `test(n23): titik periksa Track E — V3 penuh dan penguatan E2E sensitif beban` *(hash: lihat `git log`; kartu sebelumnya `8afd14d` = N23-4, `e9123d2` = N23-3, `9432e00` = N23-2, `abd5097` = N23-1; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
 | **Sidik Jejak Dunia (`seed=2026`, `22:00`)** | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` *(39 event, identik secara byte pasca Track B / Fase N20 penuh, juga di dua putaran tur luring)* |
-| **Total Tes Unit Lulus** | `1467` *(120 berkas — termasuk `n22-*` untuk hidrologi, pascabencana, mesin dan rute latihan, serta uji pengguna SUS)* |
-| **Total Tes E2E Playwright Lulus** | `131` *(termasuk `n22-pemantauan-dini`, `n22-pascabencana`, `n22-latihan`, `n22-uji-pengguna`; `no-dead-buttons.spec.ts` 32 rute / 632 tombol / 0 mati)* |
+| **Total Tes Unit Lulus** | `1572` *(128 berkas — termasuk `n23-*` untuk briefing, rapat, laporan warga, dan pemandu modul)* |
+| **Total Tes E2E Playwright Lulus** | `146` *(termasuk `n23-briefing`, `n23-rapat`, `n23-laporan-warga`, `n23-bantuan`; `no-dead-buttons.spec.ts` 36 rute / 708 tombol / 0 mati)* |
 
 ---
 
@@ -301,7 +301,7 @@
 - [x] **`N21-5`** Registri sumber daya mandiri, kedaluwarsa menjadi `unknown`, `/sumber-daya` — commit `4fc3b42`
 - [x] **`N21-6`** Regresi penuh Track C (titik periksa V3) — commit `feat(n21-6)` (lihat `git log`)
 - [x] **`N22-1`…`N22-5`** Track D — hidrologi, pascabencana, latihan, uji pengguna (L4) — `1cb7120`, `f70f443`, `0933d62`, `139641a`, `feat(n22-5)`
-- [ ] **`N23-1`** Briefing pagi Ketua MDMC & Tanya Data · [ ] **`N23-2`** Rapat → Notulen · [ ] **`N23-3`** Laporan Warga · [ ] **`N23-4`** Palet perintah & misi terpandu
+- [x] **`N23-1`…`N23-4`** Track E — briefing pagi & Tanya Data, rapat → notulen, laporan warga, palet perintah & misi terpandu & cerita modul — `abd5097`, `9432e00`, `e9123d2`, `8afd14d` (titik periksa V3 lulus)
 - [ ] **`N24-1`** Uji "Hari Penuh" · [ ] **`N24-2`** Audit mutu · [ ] **`N24-3`** Dokumentasi akhir & regresi penuh
 
 ## Fase N19 — Tur 20 Bab Gaya GAMADA, Satu Daerah (`N19-1` s.d. `N19-6`, Track A Master Run)

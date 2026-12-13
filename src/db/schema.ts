@@ -795,3 +795,26 @@ export type NewsFeedbackRow = typeof newsFeedback.$inferSelect;
 export type NewsDictionaryCandidateRow = typeof newsDictionaryCandidates.$inferSelect;
 export type SourceHealthStateRow = typeof sourceHealthState.$inferSelect;
 export type SourceItemLogRow = typeof sourceItemLog.$inferSelect;
+
+/** N22-1 — pembacaan hidrologi & cuaca Mode Live (opsDb). `level` NULL = tidak tersedia, bukan 0. */
+export const hydroObservations = sqliteTable(
+  "hydro_observations",
+  {
+    id: text("id").primaryKey(),
+    stationId: text("station_id").notNull(),
+    river: text("river").notNull(),
+    metric: text("metric").notNull(),
+    level: real("level"),
+    unit: text("unit").notNull(),
+    thresholdSiaga: real("threshold_siaga"),
+    thresholdAwas: real("threshold_awas"),
+    observedAt: text("observed_at").notNull(),
+    sourceName: text("source_name").notNull(),
+    dataOrigin: text("data_origin").notNull(),
+    fetchedAt: text("fetched_at").notNull(),
+  },
+  // Keunikan (station_id, metric, observed_at) ditegakkan oleh DDL `opsSchema.ts` (UNIQUE).
+  (table) => [index("idx_hydro_observations_station").on(table.stationId, table.metric, table.observedAt)]
+);
+
+export type HydroObservationRow = typeof hydroObservations.$inferSelect;

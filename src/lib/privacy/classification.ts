@@ -195,6 +195,7 @@ const REASON_ORG_UNIT = "Nama unit organisasi/lembaga (jabatan/lembaga), bukan n
 const REASON_FACILITY = "Nama posko/aset/fasilitas (lokasi atau barang), bukan nama perorangan.";
 const REASON_REGION = "Nama wilayah administratif (kabupaten/kalurahan), bukan nama perorangan.";
 const REASON_ITEM = "Nama barang/jenis bantuan dan nama posko (SIMULASI), bukan nama perorangan.";
+const REASON_PUBLIC_SOURCE = "Nama penyedia data publik (model cuaca/hidrologi), bukan nama perorangan.";
 const REASON_FICTIVE = "Data fiktif Mode Simulasi (data/fiktif/nama.csv), bukan orang nyata; nomor ditandai SIMULASI.";
 
 /** Kolom bernama mirip identitas yang sebenarnya bukan data pribadi (nama wilayah/unit/aset/stasiun; data fiktif). */
@@ -227,4 +228,6 @@ export const NON_PERSONAL_NAME_COLUMNS: readonly NonPersonalNameColumn[] = [
     reason: "Bendera boolean wajib ganti kata sandi; tidak memuat kata sandi maupun hash.",
   },
   { store: "ops", table: "verification_assignments", column: "region_name", reason: REASON_REGION },
+  { store: "ops", table: "hydro_observations", column: "river", reason: "Nama sungai/DAS, bukan nama perorangan." },
+  { store: "ops", table: "hydro_observations", column: "source_name", reason: REASON_PUBLIC_SOURCE },
 ];

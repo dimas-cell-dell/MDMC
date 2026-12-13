@@ -298,6 +298,29 @@ export const RESOURCE_TABLE_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_resource_registry_unit ON resource_registry (unit_id)`,
 ];
 
+/**
+ * N22-1 — pembacaan hidrologi & cuaca Mode Live (`hydro_observations`). Hanya data publik sumber luar; `level` NULL
+ * berarti tidak tersedia (bukan 0); ambang hanya bila bersumber. Kunci unik (stasiun, metrik, waktu) membuat
+ * penyimpanan ulang pembacaan yang sama idempoten. Bukan data pribadi dan bukan data Simulasi.
+ */
+export const HYDRO_TABLE_STATEMENTS: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS hydro_observations (
+    id TEXT PRIMARY KEY,
+    station_id TEXT NOT NULL,
+    river TEXT NOT NULL,
+    metric TEXT NOT NULL,
+    level REAL,
+    unit TEXT NOT NULL,
+    threshold_siaga REAL,
+    threshold_awas REAL,
+    observed_at TEXT NOT NULL,
+    source_name TEXT NOT NULL,
+    data_origin TEXT NOT NULL,
+    fetched_at TEXT NOT NULL,
+    UNIQUE (station_id, metric, observed_at)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_hydro_observations_station ON hydro_observations (station_id, metric, observed_at)`,
+];
 /** Seluruh DDL `opsDb` (urutan = urutan pembuatan). */
 export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...LIVE_TABLE_STATEMENTS,
@@ -306,6 +329,7 @@ export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...PRIVACY_TABLE_STATEMENTS,
   ...NOTIFICATION_TABLE_STATEMENTS,
   ...RESOURCE_TABLE_STATEMENTS,
+  ...HYDRO_TABLE_STATEMENTS,
 ];
 
 /** Nama tabel dari daftar pernyataan `CREATE TABLE IF NOT EXISTS <nama> (`, urutan kemunculan. */

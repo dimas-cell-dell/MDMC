@@ -161,3 +161,12 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Mode Live memakai registri hanya bila dipanggil dengan `live`** (panel perintah insiden Live). Halaman `/qrd` dan `/kebutuhan` mandiri tetap memakai data seed Simulasi dan belum sadar-Live.
 - **Pengingat bergantung pada penjadwalan `notify:run`** (tidak ada penjadwal bawaan) dan pada penerima yang telah menyetujui notifikasi; unit yang tidak punya penerima tidak mendapat pengingat.
 - **Nilai tidak diverifikasi silang**: registri berisi pernyataan unit; "keyakinan" adalah isian pengisi, bukan hasil verifikasi.
+
+## 12. Pemantauan dini hidrologi & cuaca (N22-1)
+
+- **Sumber yang `tidak_tersedia` (probe 2026-12-13):** pos duga air / tinggi muka air BBWS Serayu-Opak (hanya halaman HTML dan PDF tabel harian di `sda.pu.go.id`; domain lain tidak ter-resolve), pos curah hujan PUPR, API BPPTKG (domain tidak ter-resolve), dan prakiraan BMKG per kelurahan (endpoint publik terbukti tetapi kode adm4 per DAS tidak diverifikasi). Tidak dikarang dan tidak di-scrape; bila feed resmi ditemukan kelak, tambahkan adaptor + fixture.
+- **Angka adalah keluaran model, bukan pengamatan:** hujan = analisis model numerik Open-Meteo pada titik acuan hulu DAS (koordinat perkiraan, bukan lokasi pos); debit = model global GloFAS pada sel grid ±5 km. Model dapat meleset terutama pada sungai kecil lereng Merapi (Gendol, Boyong tidak dipantau debitnya). **Tidak ada ambang resmi** (`threshold*` = `null`); usulan internal memakai ambang hujan internal MDMC (20/40/80 mm/jam) dan hanya petunjuk dini.
+- **Tren** memakai tiga pembacaan terakhir dan toleransi tetap (1 mm untuk hujan 3 jam, 0,2 m³/s untuk debit); toleransi belum dikalibrasi terhadap kejadian nyata.
+- **Peringatan resmi** hanya dari BMKG CAP nowcast (disaring untuk DIY dengan pencocokan nama wilayah); peringatan non-BMKG (BPBD, PVMBG) tidak masuk kolom ini.
+- **Tidak ada pemantauan latar belakang:** data diambil saat panel/rute dibuka (interval minimum 10 menit per sumber); tidak ada peringatan otomatis yang dikirim dari data ini (belum terhubung ke kotak keluar notifikasi).
+- **Validasi:** diuji dengan fixture respons nyata dan fetch tiruan; ketepatan model terhadap kejadian banjir/lahar nyata belum dievaluasi.

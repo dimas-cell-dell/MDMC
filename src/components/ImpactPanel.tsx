@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -208,6 +209,11 @@ function buildScenarioIncidentsFromImpact(data: ImpactApiPayload): IncidentRecor
 
   return list;
 }
+
+// N22-1: panel Pemantauan Dini dimuat malas (chunk terpisah) agar JS awal /dampak tidak membesar.
+const EarlyWarningPanel = dynamic(() => import("@/components/hydro/EarlyWarningPanel").then((m) => m.EarlyWarningPanel), {
+  ssr: false,
+});
 
 export function ImpactPanel() {
   const { isTourStage, isTourHandoff } = useMdis();
@@ -510,6 +516,12 @@ export function ImpactPanel() {
 
     return (
       <div data-testid="impact-incident-detail" className="space-y-6">
+        {/* N22-1: Pemantauan Dini hidrologi & cuaca hanya untuk insiden Mode Live */}
+        {activeIncident.mode === "live" ? (
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <EarlyWarningPanel />
+          </section>
+        ) : null}
         {/* Header Detail Insiden Terpilih */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">

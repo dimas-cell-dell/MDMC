@@ -79,6 +79,11 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mo
 - **Memperbarui (perlu login):** pilih unit yang boleh Anda ubah (unit sendiri atau unit di bawah Pimpinan Anda), jenis sumber daya, jumlah, status, dan tingkat keyakinan, lalu **Simpan**. Relawan hanya dapat membaca; akun unit lain ditolak (403).
 - **Konfirmasi masih benar:** satu ketukan per entri atau per unit menyegarkan cap waktu tanpa mengubah angka.
 - **Kedaluwarsa:** entri yang tidak diperbarui lebih dari 72 jam (dapat diubah lewat `MDIS_RESOURCE_STALE_HOURS`) tampil **unknown (data basi)**; ia tidak dihitung tersedia dan tidak menurunkan Kelas Respons **Internal MDMC (usulan)**. Pengingat Koordinasi dikirim lewat notifikasi bila entri hampir basi.
+### 2.7 Pemantauan Dini (hujan & debit sungai, Mode Live) (N22-1)
+- **Membuka:** di Peta Radar Mode Live, tekan **Pemantauan Dini (hujan & debit DAS)** pada panel kiri atas (Esc menutup). Di `/dampak`, panel yang sama tampil di atas detail insiden Live.
+- **Membaca kartu DAS:** tiap kartu (Kali Gendol, Boyong, Code, Opak, Oyo) menampilkan hujan kumulatif 1/3/6 jam, debit sungai model (bila ada), waktu pembacaan, dan **tren** (naik/stabil/turun; butuh minimal 3 pembacaan). Lencana **Internal MDMC (usulan)** adalah usulan dari ambang internal MDMC, bukan status resmi.
+- **Status Resmi:** kotak terpisah berisi peringatan dini cuaca BMKG untuk DIY. Jika kosong, berarti tidak ada peringatan aktif pada pembaruan terakhir.
+- **Keterbatasan:** angka adalah keluaran model global, bukan pos hujan atau pos duga air, dan tidak punya ambang resmi. Teks **Data tidak tersedia** berarti sumber tidak terjangkau dan belum ada pembacaan tersimpan — bukan berarti nilainya nol. Daftar sumber dan alasan sumber yang tidak tersedia ada di bagian "Sumber data".
 ---
 
 ## 3. Panduan Operasional Modul Utama

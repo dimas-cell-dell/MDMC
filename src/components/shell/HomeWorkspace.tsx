@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import type { FeatureCollection, LineString } from "geojson";
 import {
   AlertTriangle,
@@ -43,6 +44,11 @@ import {
 } from "@/components/radar/IncidentCommandDrawer";
 import { OsintQuickModal } from "@/components/radar/OsintQuickModal";
 import { NewsFilterAuditModal } from "@/components/radar/NewsFilterAuditModal";
+
+// N22-1: panel Pemantauan Dini dimuat malas (chunk terpisah) agar JS awal Beranda tidak membesar.
+const EarlyWarningDialog = dynamic(() => import("@/components/hydro/EarlyWarningDialog").then((m) => m.EarlyWarningDialog), {
+  ssr: false,
+});
 import type {
   HazardType,
   IncidentRecord,
@@ -110,6 +116,7 @@ export function HomeWorkspace() {
 
   // Filter aktif (cakupan wilayah DIY vs Nasional + Periode + Trust Tier + sumber/jenis bencana + siklus hidup N13)
   const [livePeriodFilter, setLivePeriodFilter] = useState<LivePeriodFilter>("LIVE");
+  const [earlyWarningOpen, setEarlyWarningOpen] = useState(false);
 
   // Silent Polling 60 Detik Mode Live (terisolasi penuh; MATI TOTAL di Mode Simulasi & /tur)
   const livePolling = useLiveIncidentPolling({
@@ -661,6 +668,16 @@ export function HomeWorkspace() {
     <div data-testid="live-source-filter-panel" className="space-y-2">
       {/* N21-1: spanduk jujur bila riwayat Live tidak dijamin persisten (tidak tampil bila persisten). */}
       <StorageBanner testId="live-storage-banner" compact />
+
+      {/* N22-1: Pemantauan Dini hidrologi & cuaca (hujan model + debit sungai model) */}
+      <button
+        type="button"
+        data-testid="btn-open-early-warning"
+        onClick={() => setEarlyWarningOpen(true)}
+        className="inline-flex w-full items-center justify-center gap-1.5 rounded border border-sky-300 bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-900 hover:bg-sky-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+      >
+        Pemantauan Dini (hujan & debit DAS)
+      </button>
 
       {/* Filter Trust Tier 3 Lapis Kepercayaan */}
       <div data-testid="live-trust-tier-filter" className="space-y-1">
@@ -1581,6 +1598,7 @@ export function HomeWorkspace() {
       {/* Modal Tambah Sinyal OSINT / Medsos & Modal Audit Log Saringan (Hanya Mode Live) */}
       {isLive && (
         <>
+          {earlyWarningOpen && <EarlyWarningDialog onClose={() => setEarlyWarningOpen(false)} />}
           <OsintQuickModal
             open={osintModalOpen}
             onClose={() => setOsintModalOpen(false)}

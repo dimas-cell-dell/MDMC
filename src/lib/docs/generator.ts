@@ -38,12 +38,17 @@ import { RINGKASAN_KEYS, formatRingkasan, ringkasanMeta } from "@/lib/tour/ringk
 
 export const DOC_WATERMARK = "DRAF · SIMULASI" as const;
 
+/** N22-2: penanda draf dokumen pascabencana Mode Live (tanpa sidik jejak dunia simulasi). */
+export const DOC_WATERMARK_LIVE = "DRAF · LIVE" as const;
+export type DocWatermark = typeof DOC_WATERMARK | typeof DOC_WATERMARK_LIVE;
+
 export type DocKind =
   | "sk_poskor"
   | "surat_tugas"
   | "rencana_operasi"
   | "sitrep"
-  | "ringkasan_hari";
+  | "ringkasan_hari"
+  | "pascabencana";
 export type DocFormat = "docx" | "pdf";
 
 export interface DraftDocumentSection {
@@ -61,7 +66,7 @@ export interface DraftDocumentModel {
   documentTitle: string;
   documentNumber: string;
   subtitle: string;
-  watermark: typeof DOC_WATERMARK;
+  watermark: DocWatermark;
   internalLabel: "Internal MDMC (usulan)";
   worldTime: string;
   hhmm: string;

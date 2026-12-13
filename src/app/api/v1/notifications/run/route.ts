@@ -25,9 +25,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     now: new Date(),
     config,
     resourceReminders: { staleHours: resolveStaleHours().staleHours, unitNames },
+    aarReminders: true,
   });
   return NextResponse.json(
-    { ok: true, mode: config.mode, escalation: result.escalation, reminders: result.reminders, dispatch: result.dispatch },
+    { ok: true, mode: config.mode, escalation: result.escalation, reminders: result.reminders, aarReminders: result.aarReminders, dispatch: result.dispatch },
     { status: 200, headers: { "cache-control": "no-store" } }
   );
 }

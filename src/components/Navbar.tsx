@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  Archive,
   BellRing,
   Layers,
   BookOpen,
@@ -125,6 +126,12 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
         label: "Sumber Daya Unit",
         description: "Registri kapasitas Live & kedaluwarsa",
         icon: Layers,
+      },
+      {
+        href: "/arsip",
+        label: "Arsip Pascabencana",
+        description: "AAR, tindak lanjut & rehabilitasi-rekonstruksi",
+        icon: Archive,
       },
       {
         href: "/asesmen",

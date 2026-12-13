@@ -204,21 +204,65 @@ export async function scanResourceReminders(db: MdisDb, config: NotifyConfig, no
   return { ...total, units };
 }
 
+export interface AarReminderReport extends TriggerReport {
+  actions: number;
+}
+
+/**
+ * N22-2 - pengingat tindak lanjut AAR yang melewati tenggat (Mode Live saja, lewat kotak keluar dan hanya dengan
+ * persetujuan). Penerima = unit pada `ownerUnit` tindakan; PCM/PRM tetap diblokir oleh `enqueueNotification`.
+ * Satu pengingat per tindakan per penerima per kanal per hari kalender UTC.
+ */
+export async function scanAarReminders(db: MdisDb, config: NotifyConfig, now: Date): Promise<AarReminderReport> {
+  const today = now.toISOString().slice(0, 10);
+  const day = Math.floor(now.getTime() / DAY_MS);
+  const rows = await clientOfDb(db).execute("SELECT incident_id, incident_title, actions_json FROM live_aar ORDER BY incident_id LIMIT 500");
+  let total = emptyReport();
+  let actionsCount = 0;
+  for (const row of rows.rows) {
+    let actions: Array<{ id?: unknown; text?: unknown; ownerUnit?: unknown; dueDate?: unknown; done?: unknown }> = [];
+    try {
+      const parsed = JSON.parse(String(row.actions_json ?? "[]")) as unknown;
+      if (Array.isArray(parsed)) actions = parsed;
+    } catch {
+      continue;
+    }
+    for (const action of actions) {
+      if (action.done === true || typeof action.dueDate !== "string" || action.dueDate >= today) continue;
+      if (typeof action.ownerUnit !== "string" || !action.ownerUnit.trim() || typeof action.id !== "string" || typeof action.text !== "string") continue;
+      actionsCount += 1;
+      const endpoints = await listEndpointsForUnit(db, action.ownerUnit);
+      const part = await fanOut(db, config, now, endpoints, (endpoint) => ({
+        recipientId: endpoint.recipientId,
+        channel: endpoint.channel,
+        templateId: "pengingat_tindak_lanjut_aar",
+        params: { incidentTitle: String(row.incident_title), actionText: action.text as string, dueDate: action.dueDate as string },
+        idempotencyKey: `aarrem:${String(row.incident_id)}:${action.id as string}:${day}:${endpoint.recipientId}:${endpoint.channel}`,
+      }));
+      total = addReports(total, part);
+    }
+  }
+  return { ...total, actions: actionsCount };
+}
+
 export interface NotificationCycleResult {
   escalation: EscalationReport;
   /** Hanya bila `resourceReminders` diberikan. */
   reminders: ReminderReport | null;
+  /** Hanya bila `aarReminders: true` (N22-2). */
+  aarReminders: AarReminderReport | null;
   dispatch: DispatchReport;
 }
 
 export async function runNotificationCycle(
   db: MdisDb,
-  options: { now: Date; config: NotifyConfig; adapters?: AdapterSet; resourceReminders?: ReminderOptions }
+  options: { now: Date; config: NotifyConfig; adapters?: AdapterSet; resourceReminders?: ReminderOptions; aarReminders?: boolean }
 ): Promise<NotificationCycleResult> {
   const escalation = await scanRedEscalations(db, options.config, options.now);
   const reminders = options.resourceReminders
     ? await scanResourceReminders(db, options.config, options.now, options.resourceReminders)
     : null;
+  const aarReminders = options.aarReminders ? await scanAarReminders(db, options.config, options.now) : null;
   const dispatch = await dispatchOutbox(db, { now: options.now, config: options.config, adapters: options.adapters });
-  return { escalation, reminders, dispatch };
+  return { escalation, reminders, aarReminders, dispatch };
 }

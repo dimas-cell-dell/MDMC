@@ -84,6 +84,13 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mo
 - **Membaca kartu DAS:** tiap kartu (Kali Gendol, Boyong, Code, Opak, Oyo) menampilkan hujan kumulatif 1/3/6 jam, debit sungai model (bila ada), waktu pembacaan, dan **tren** (naik/stabil/turun; butuh minimal 3 pembacaan). Lencana **Internal MDMC (usulan)** adalah usulan dari ambang internal MDMC, bukan status resmi.
 - **Status Resmi:** kotak terpisah berisi peringatan dini cuaca BMKG untuk DIY. Jika kosong, berarti tidak ada peringatan aktif pada pembaruan terakhir.
 - **Keterbatasan:** angka adalah keluaran model global, bukan pos hujan atau pos duga air, dan tidak punya ambang resmi. Teks **Data tidak tersedia** berarti sumber tidak terjangkau dan belum ada pembacaan tersimpan — bukan berarti nilainya nol. Daftar sumber dan alasan sumber yang tidak tersedia ada di bagian "Sumber data".
+### 2.8 Arsip Pascabencana (AAR & Rehabilitasi-Rekonstruksi) (N22-2)
+- **Membuka:** menu **Lapangan -> Arsip Pascabencana** (`/arsip`). Pada **Mode Simulasi** semua insiden simulasi dapat ditutup; pada **Mode Live** hanya insiden yang sudah ditandai Selesai/Arsip oleh koordinator (jika belum, sistem menolak dengan pesan 409).
+- **Menutup insiden:** tekan **Tutup insiden dan buka ruang kerja**, lalu buka ruang kerjanya. Isi 4 pertanyaan AAR, tambahkan **tindakan perbaikan** (uraian, penanggung jawab **berupa jabatan** seperti "Koordinator Logistik", tenggat), lalu **Simpan AAR**. Nama orang ditolak.
+- **Rehabilitasi-rekonstruksi:** tambahkan butir per kategori dengan status rencana/berjalan/selesai. Kosongkan perkiraan biaya bila belum diketahui - ditampilkan "Belum diperkirakan", bukan 0. Biaya pada Mode Simulasi berlabel SIMULASI. Jangan isi nomor rekening pada rujukan Lazismu.
+- **Arsip dan pencarian:** daftar ruang kerja dapat dicari dan disaring (teks, jenis bahaya, rentang tanggal). Panel kuning menampilkan **tindak lanjut lewat tenggat**. Arsip SITREP (Simulasi) mendaftar SITREP tersimpan dan tautan unduh yang terbaru.
+- **Ekspor:** **Unduh DOCX/PDF** menghasilkan draf berwatermark (`DRAF · SIMULASI` atau `DRAF · LIVE`). Isi adalah catatan **Internal MDMC (usulan)**; belum ada aturan yang disahkan sehingga panel dasar aturan menyatakan keputusan bersifat demo.
+- **Hak akses:** menulis butuh peran MDMC atau Pimpinan (Live: login nyata); relawan hanya membaca (403).
 ---
 
 ## 3. Panduan Operasional Modul Utama

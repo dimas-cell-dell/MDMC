@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { MdisDb } from "@/db";
 import {
   assessments,
@@ -97,6 +97,9 @@ export async function resetWorld(db: MdisDb, seed = 2026): Promise<void> {
   await db.delete(lazismuDonations);
   await db.delete(lazismuDistributions);
   await db.delete(lazismuReports);
+  // N22-2: ruang kerja pascabencana Mode Simulasi ikut direset bersama dunia (bukan world_events).
+  await db.run(sql`DELETE FROM sim_aar`);
+  await db.run(sql`DELETE FROM sim_recovery`);
   await db
     .update(fictionalPersonnel)
     .set({ assignmentStatus: "siaga" });

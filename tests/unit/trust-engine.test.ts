@@ -395,6 +395,8 @@ describe("N12-2 Trust Tier Engine & Agregator Multi-Sumber 3-Tier", () => {
     const { db: opsDb } = await getReadyOpsDb();
     const res = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
+      // Jam tetap sesuai tanggal fixture (7 Des 2026) agar tes tidak kedaluwarsa oleh jam nyata (jendela segar berita banjir 144 jam).
+      nowMs: () => Date.parse("2026-12-07T12:00:00Z"),
       forceRefresh: true,
     });
 
@@ -415,6 +417,8 @@ describe("N12-2 Trust Tier Engine & Agregator Multi-Sumber 3-Tier", () => {
     // Filter ?tier=TIER_1_OTORITAS bekerja
     const tier1Only = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
+      // Jam tetap sesuai tanggal fixture (7 Des 2026) agar tes tidak kedaluwarsa oleh jam nyata (jendela segar berita banjir 144 jam).
+      nowMs: () => Date.parse("2026-12-07T12:00:00Z"),
       tierFilter: "TIER_1_OTORITAS",
     });
     expect(tier1Only.incidents.length).toBeGreaterThanOrEqual(3);

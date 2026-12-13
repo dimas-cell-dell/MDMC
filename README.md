@@ -175,6 +175,7 @@ Jalankan dengan `npm.cmd run <skrip>`.
 | `/privasi` | Privasi & pelindungan data pribadi Mode Live: katalog data pribadi, tujuan, masa simpan (dari env), siapa yang melihat, hak subjek data, keterbatasan. **Draf — belum ditinjau penasihat hukum** (N21-3) |
 | `/notifikasi` | Notifikasi relawan (N21-4): banner mode `DRY_RUN`/`LIVE`, daftar kanal terkonfigurasi, formulir persetujuan + pendaftaran kanal (Web Push/Telegram/WhatsApp), kanal aktif akun, kotak keluar (semua penerima bagi MDMC; milik sendiri bagi peran lain), tombol "Jalankan siklus" untuk operator/admin |
 | `/sumber-daya` | Registri sumber daya Mode Live (N21-5): daftar unit + jumlah/status/keyakinan, badge "diperbarui X jam lalu" dan "unknown (data basi)", formulir pembaruan untuk unit pemilik/Pimpinan induk, tombol "Konfirmasi masih benar"; relawan hanya membaca; anonim hanya melihat |
+| `/arsip` | Arsip pascabencana (N22-2): ruang kerja per insiden (AAR, tindak lanjut berpenanggung jawab jabatan, rehabilitasi-rekonstruksi), pencarian/filter, tindak lanjut lewat tenggat, arsip SITREP (Simulasi), ekspor DOCX/PDF berwatermark; `/arsip/[incidentId]` = ruang kerja satu insiden |
 | `/siaga` | Tingkat Siaga MDMC (4 RGB BMKG) terpisah dari Status Resmi + Panel `"Mengapa?"` |
 | `/aturan` | Pustaka Aturan (`USULAN` → `DISAHKAN`), `verifyCitation`, cek `KONFLIK` SK264, & ekstraksi luring |
 | `/jalur` | Dua Jalur Komunikasi (Koordinasi MDMC vs. Instruksi Pimpinan) + Eskalasi `>= 30 mnt` + Lapor Naik |
@@ -202,6 +203,7 @@ Semua *endpoint* berada di bawah `/api/v1/` (Route Handlers di `src/app/api/v1/`
 | Notifikasi (N21-4) | `GET notifications/config` (publik, tanpa rahasia), `GET notifications/outbox` (sesi; MDMC melihat semua, lainnya miliknya), `POST/GET/DELETE notifications/subscribe` (sesi; persetujuan eksplisit `consent:true`), `POST notifications/run` (operator/admin MDMC; pindai eskalasi merah + kirim kotak keluar) |
 | Sumber daya (N21-5) | `GET resources` (publik, baca saja; `editableUnits` bila ada sesi), `PUT resources` (sesi; unit pemilik atau Pimpinan induk, selain itu 403 `FORBIDDEN_UNIT`), `POST resources/confirm` (satu ketukan "masih benar"); `qrd?live=1` dan `needs` dengan `live:true` memakai registri sebagai kapasitas Live (Simulasi tidak berubah) |
 | Pemantauan dini (N22-1) | `GET hydro` (publik, baca saja, Mode Live): hujan kumulatif 1/3/6 jam + debit sungai model untuk 5 DAS prioritas DIY, usulan internal berlabel, kolom terpisah "Status Resmi" (BMKG CAP), daftar sumber (termasuk yang `tidak_tersedia`); riwayat disimpan di `opsDb` (`hydro_observations`) |
+| Pascabencana (N22-2) | `GET postdisaster?mode=&q=&hazard=&from=&to=` (arsip, kandidat, tindak lanjut lewat tenggat, arsip SITREP), `GET/POST postdisaster/[incidentId]` (ruang kerja / tutup insiden; Live hanya untuk insiden Selesai/Arsip, selain itu 409), `PUT .../aar`, `PUT .../recovery`, `GET .../export?format=docx|pdf`; tulis: Simulasi = peran demo MDMC/Pimpinan, Live = sesi login; relawan 403 |
 | Audit & Privasi (N21-3) | `GET audit/verify` (`admin_pusat`; memeriksa rantai hash, opsional `?expectHead=`), `POST privacy/export` dan `POST privacy/erase` (`admin_pusat` + sesi nyata; hapus nyata wajib `confirm:true`, `dryRun:true` hanya menghitung) |
 | Autentikasi (N21-2) | `auth/login`, `auth/logout`, `auth/me`, `auth/password` (ganti kata sandi sendiri), `auth/users` (daftar/buat akun, `admin_pusat`), `auth/users/[id]` (aktifkan/nonaktifkan), `auth/users/[id]/reset-password` |
 | Live | `live/bmkg`, `live/incidents`, `live/incidents/[id]`, `live/radar`, `live/weather`, `live/air-quality`, `live/volcanoes`, `live/sources`, `live/osint`, `live/verify` |
@@ -256,7 +258,7 @@ Aplikasi berjalan penuh **tanpa** berkas `.env`. Semua variabel berikut opsional
 
 ### Registri sumber daya mandiri (N21-5)
 
-- **Tabel esource_registry (opsDb):** satu baris per (unit, jenis): jumlah, status (	ersedia/ertugas/	idak_tersedia), keyakinan, pengisi (id pseudonim + peran) dan cap waktu. Tidak ada nama orang.
+- **Tabel `resource_registry` (opsDb):** satu baris per (unit, jenis): jumlah, status (	ersedia/ertugas/	idak_tersedia), keyakinan, pengisi (id pseudonim + peran) dan cap waktu. Tidak ada nama orang.
 - **Kedaluwarsa = unknown:** entri lebih tua dari ambang (MDIS_RESOURCE_STALE_HOURS, bawaan 72 jam) dan unit tanpa entri dihitung unknown: tidak dijumlahkan sebagai tersedia dan tidak menurunkan Kelas Respons (aturan domain 8). Aset AUM tetap unknown di Mode Live karena belum ada registrinya.
 - **Hak ubah:** unit pemilik (mis. mdmc_pdm_sleman) atau Pimpinan induknya; unit lain termasuk dmin_pusat mendapat 403 FORBIDDEN_UNIT. Relawan hanya membaca. Setiap perubahan dan konfirmasi masuk log audit berantai.
 - **Pengingat:** 
@@ -269,6 +271,13 @@ otify:run / POST notifications/run membuat Koordinasi permintaan_data kepada pen
 - **Sumber yang terbukti tanpa API key (probe 2026-12-13):** Open-Meteo (hujan per jam hasil model) dan Open-Meteo Flood (debit sungai model GloFAS); peringatan resmi dari BMKG CAP nowcast. **Tidak tersedia:** pos duga air/TMA BBWS Serayu-Opak, pos hujan PUPR, API BPPTKG, dan prakiraan BMKG per kelurahan (pemetaan DAS tidak diverifikasi) — tercatat dengan alasan di panel dan `docs/LIMITATIONS.md` §12.
 - **Kejujuran data:** hujan/debit adalah keluaran model (bukan pos pengamatan) dan tidak punya ambang resmi (`null`, tidak pernah angka tebakan); nilai hilang tampil `tidak tersedia`, bukan 0; tren memerlukan >= 3 pembacaan. Tanpa jaringan: pembacaan tersimpan terakhir (berlabel `tersimpan`) atau `Data tidak tersedia`.
 - **Pemisahan:** usulan internal selalu `Internal MDMC (usulan)` (warna siaga baku BMKG); status resmi hanya di kolom `Status Resmi` dari BMKG. Data ini tidak masuk `facts.ts`/Simulasi dan tidak mengubah sidik jejak dunia.
+
+### Fase pascabencana: AAR, rehabilitasi-rekonstruksi, arsip (N22-2)
+
+- **Alur:** `/arsip` -> "Tutup insiden dan buka ruang kerja" -> `/arsip/[incidentId]`: AAR (direncanakan, terjadi, kesenjangan, penyebab), tindakan perbaikan (penanggung jawab = **jabatan**, bukan nama orang; tenggat), butir rehabilitasi-rekonstruksi (hunian, sanitasi, sekolah, fasilitas ibadah, mata pencaharian; status; perkiraan biaya; rujukan Lazismu tanpa nomor rekening), dan ekspor laporan DOCX/PDF.
+- **Dua mode, dua tabel:** Simulasi memakai `sim_aar`/`sim_recovery` (simDb, ikut dikosongkan oleh reset dunia, tidak menulis `world_events`, sidik jejak tetap); Live memakai `live_aar`/`live_recovery` (opsDb) dan hanya untuk insiden yang sudah ditandai `SELESAI_ARSIP` oleh koordinator (selain itu 409). Biaya yang belum diperkirakan disimpan `null` (tampil "Belum diperkirakan"), bukan 0; biaya Simulasi berlabel `SIMULASI`.
+- **Pengingat:** tindak lanjut Live yang lewat tenggat dan memiliki "unit penerima" memicu Koordinasi `informasi` lewat kotak keluar N21 (`notify:run`), hanya bagi penerima yang menyetujui; PCM/PRM tidak dihubungi langsung. Pada Simulasi, tindak lanjut lewat tenggat tampil di panel `/arsip`.
+- **Dasar aturan:** panel keputusan memakai `<DasarAturan decision="pascabencana" />`; belum ada aturan `DISAHKAN` sehingga tampil "Belum ada aturan yang disahkan - keputusan ini bersifat demo".
 eeds dengan live sehingga memakai registri; Mode Simulasi tetap memakai data seed (sidik jejak dunia tidak berubah).
 
 ---

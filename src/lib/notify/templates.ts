@@ -9,6 +9,9 @@ import type { CoordinationKind, TemplateId } from "./types";
 export const INTERNAL_LABEL = "Internal MDMC (usulan)";
 
 export interface TemplateParams {
+  incidentTitle?: string;
+  actionText?: string;
+  dueDate?: string;
   regionName?: string;
   hazardLabel?: string;
   deadlineMinutes?: number;
@@ -84,6 +87,18 @@ export function renderTemplate(templateId: TemplateId, params: TemplateParams): 
         kind: "permintaan_data",
         title: "[Koordinasi MDMC] Mohon perbarui data sumber daya",
         body: `Koordinasi MDMC: data sumber daya ${unit} terakhir diperbarui ${since} jam lalu. Mohon konfirmasi atau perbarui di halaman Sumber Daya; data lebih dari ${stale} jam dianggap tidak diketahui (unknown) dan tidak dihitung tersedia.`,
+      };
+    }
+    case "pengingat_tindak_lanjut_aar": {
+      const incident = text(params.incidentTitle);
+      const action = text(params.actionText);
+      const due = text(params.dueDate);
+      if (!incident || !action || !due) return { ok: false, error: "Parameter templat pengingat tindak lanjut tidak lengkap." };
+      return {
+        ok: true,
+        kind: "informasi",
+        title: "[Koordinasi MDMC] Pengingat tindak lanjut AAR",
+        body: `Koordinasi MDMC: tindak lanjut "${action.slice(0, 120)}" dari AAR ${incident.slice(0, 80)} melewati tenggat ${due}. Mohon perbarui statusnya di halaman Arsip & Pemulihan.`,
       };
     }
     default:

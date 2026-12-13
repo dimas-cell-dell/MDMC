@@ -170,3 +170,12 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Peringatan resmi** hanya dari BMKG CAP nowcast (disaring untuk DIY dengan pencocokan nama wilayah); peringatan non-BMKG (BPBD, PVMBG) tidak masuk kolom ini.
 - **Tidak ada pemantauan latar belakang:** data diambil saat panel/rute dibuka (interval minimum 10 menit per sumber); tidak ada peringatan otomatis yang dikirim dari data ini (belum terhubung ke kotak keluar notifikasi).
 - **Validasi:** diuji dengan fixture respons nyata dan fetch tiruan; ketepatan model terhadap kejadian banjir/lahar nyata belum dievaluasi.
+
+## 13. Fase pascabencana (N22-2)
+
+- **Bukan pengesahan resmi:** AAR, tindak lanjut, dan rencana rehabilitasi-rekonstruksi adalah catatan **Internal MDMC (usulan)**. Belum ada aturan `DISAHKAN` untuk keputusan pascabencana, sehingga panel dasar aturan menyatakan "Belum ada aturan yang disahkan - keputusan ini bersifat demo". Hasil ekspor berwatermark draf (`DRAF · SIMULASI` / `DRAF · LIVE`) dan tidak memakai nomor surat resmi.
+- **Penanggung jawab = jabatan:** validasi hanya mengenali awalan jabatan/unit umum (Ketua, Koordinator, Tim, Unit, dll.); ini penyaring praktis, bukan jaminan bahwa teks bukan nama orang. Penanda "unit penerima pengingat" harus sama dengan label unit pada pendaftaran notifikasi.
+- **Live tanpa SITREP tersimpan:** tabel `sitrep_reports` hanya ada pada Simulasi, sehingga arsip SITREP kosong di Mode Live. Arsip Live hanya memuat ruang kerja pascabencana (AAR/pemulihan) untuk insiden berstatus Selesai/Arsip.
+- **Ringkasan Hari dan Tur tidak diubah:** tindak lanjut lewat tenggat tampil di `/arsip` dan lewat pengingat, bukan di Ringkasan Hari/Tur, agar angka tur tetap deterministik dan sidik jejak tidak berubah. Angka di halaman ini dihitung dari data ruang kerja, bukan dari `facts.ts`.
+- **Biaya** adalah perkiraan input manusia (Simulasi: berlabel `SIMULASI`); tidak ada integrasi anggaran/Lazismu dan tidak ada nomor rekening yang disimpan.
+- **Pengingat Live** hanya berjalan lewat `notify:run`/`POST notifications/run` (belum ada penjadwal) dan tetap DRY_RUN bawaan; pengiriman nyata belum diuji.

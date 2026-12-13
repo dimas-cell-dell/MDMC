@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createClient, type Client } from "@libsql/client";
 import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import { OPS_SCHEMA_STATEMENTS, OPS_TABLE_NAMES, tableNamesFromStatements } from "./opsSchema";
+import { POSTDISASTER_SIM_STATEMENTS } from "../lib/postdisaster/ddl";
 import * as schema from "./schema";
 
 /**
@@ -541,6 +542,8 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     submitted_at_world_time TEXT NOT NULL,
     data_status TEXT NOT NULL DEFAULT 'SIMULASI'
   )`,
+  // N22-2: tabel pascabencana Mode Simulasi (sim_aar, sim_recovery); bukan world_events.
+  ...POSTDISASTER_SIM_STATEMENTS,
 ];
 
 export async function ensureSchema(client: Client): Promise<void> {

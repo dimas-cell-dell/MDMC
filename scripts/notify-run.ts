@@ -26,7 +26,7 @@ async function main(): Promise<void> {
     const unitNames = new Map(units.map((unit) => [unit.id, unit.name] as const));
     const { staleHours, warnings: staleWarnings } = resolveStaleHours();
     for (const warning of staleWarnings) console.warn(`[notify:run] PERINGATAN: ${warning}`);
-    const result = await runNotificationCycle(ops.db, { now: new Date(), config, resourceReminders: { staleHours, unitNames } });
+    const result = await runNotificationCycle(ops.db, { now: new Date(), config, resourceReminders: { staleHours, unitNames }, aarReminders: true });
     if (asJson) {
       console.log(JSON.stringify({ mode: config.mode, warnings: config.warnings, ...result }, null, 2));
       return;
@@ -37,7 +37,7 @@ async function main(): Promise<void> {
       `[notify:run] eskalasi merah: ${result.escalation.incidents} insiden · pesan baru ${result.escalation.enqueued} (ditahan belum setuju ${result.escalation.held}, tertahan PCM/PRM ${result.escalation.blockedPcmPrm})`
     );
     console.log(
-      `[notify:run] pengingat sumber daya: ${result.reminders?.units ?? 0} unit basi/hampir basi · pesan baru ${result.reminders?.enqueued ?? 0}`
+      `[notify:run] pengingat sumber daya: ${result.reminders?.units ?? 0} unit basi/hampir basi · pesan baru ${result.reminders?.enqueued ?? 0} | tindak lanjut AAR lewat tenggat: ${result.aarReminders?.actions ?? 0} | pesan baru ${result.aarReminders?.enqueued ?? 0}`
     );
     console.log(
       `[notify:run] pengiriman: terkirim ${result.dispatch.sent} · gagal ${result.dispatch.failed} · coba ulang ${result.dispatch.retrying} · menunggu ${result.dispatch.pending}${

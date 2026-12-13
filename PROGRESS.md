@@ -12,13 +12,13 @@
 
 | Parameter | Nilai |
 |---|---|
-| **Status Proyek** | `MASTER RUN N19–N24 BERJALAN — TRACK A (FASE N19, TUR 20 BAB GAYA GAMADA) DAN TRACK B (FASE N20, BERITA AKURAT & SUMBER KAYA) SELESAI & TERVERIFIKASI V3; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
-| **Sesi Terakhir Selesai** | `Kartu N20-6 (titik periksa V3 Track B): npm.cmd run verify exit 0 (13,59 mnt) · golden set 288 butir TP 111 / FP 0 / FN 0 / TN 177 (presisi 100%, recall 100%, DALAM-SAMPEL; SEBELUM fase 82,9% / 70,1%) · uji luar-sampel pada tangkapan RSS nyata 22 umpan: presisi pin ±83–85% → ±98% (satu peninjau) · 48 sumber terdaftar (22 umpan aktif, 16 tidak_tersedia) · /sumber-data dengan pemantau kesehatan · Tur 20 Bab fallbacks 0 · sidik jejak identik · 0 tombol mati di 25 rute` |
-| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (saat ini N21-1, Track C: kesiapan produksi — penyimpanan persisten opsDb, login/sesi, audit log berantai hash, notifikasi, registri sumber daya; baca lampiran L3 dan seksi "Master Run N19–N24" di bawah). Fase Sesi 1–9 + R-UX + N12–N18 + N19 + N20 tetap lulus 100%.`** |
-| **Commit Terakhir** | `feat(n20-6): regresi penuh fase N20, perbaikan saringan dari RSS nyata, dan pembaruan PROGRESS` *(hash: lihat `git log`; kartu sebelumnya `5d58e42` = N20-5; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
+| **Status Proyek** | `MASTER RUN N19–N24 BERJALAN — TRACK A (N19 TUR GAMADA), TRACK B (N20 BERITA AKURAT) DAN TRACK C (N21 KESIAPAN PRODUKSI: PENYIMPANAN, LOGIN, AUDIT, NOTIFIKASI, REGISTRI SUMBER DAYA) SELESAI & TERVERIFIKASI V3; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
+| **Sesi Terakhir Selesai** | `Kartu N21-6 (titik periksa V3 Track C): npm.cmd run verify exit 0 (putaran kedua 14,6 mnt; putaran pertama gagal SATU tes radar-ux #6 karena galat konsol jaringan lintas-origin, lulus saat diulang — lihat DEVIATIONS N21-6) · 112 berkas / 1388 tes unit · 118 tes E2E · penyimpanan persisten opsDb + login scrypt/sesi + audit log berantai hash + /privasi + notifikasi DRY_RUN + registri sumber daya (kedaluwarsa => unknown) · Tur 20 Bab fallbacks 0 · sidik jejak identik · 0 tombol mati di 29 rute` |
+| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (saat ini N22-1, Track D: hidrologi, pascabencana, mode latihan, uji pengguna — baca lampiran L4 prompt_fase_n22_data_hidrologi_pascabencana_mode_latihan_uji_pengguna.md sampai habis dan seksi "Master Run N19–N24" di bawah). Fase Sesi 1–9 + R-UX + N12–N18 + N19 + N20 + N21 tetap lulus 100%.`** |
+| **Commit Terakhir** | `feat(n21-6): regresi penuh fase N21 dan pembaruan dokumentasi` *(hash: lihat `git log`; kartu sebelumnya `4fc3b42` = N21-5; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
 | **Sidik Jejak Dunia (`seed=2026`, `22:00`)** | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` *(39 event, identik secara byte pasca Track B / Fase N20 penuh, juga di dua putaran tur luring)* |
-| **Total Tes Unit Lulus** | `1026` *(85 berkas — termasuk penjaga sidik jejak `m0-fingerprint-baseline`, golden set berita `n20-news-golden`, gerbang `n20-news-gate`, regresi RSS nyata `n20-news-realfeed`, registri/adaptor sumber, dan pemantau sumber)* |
-| **Total Tes E2E Playwright Lulus** | `97` *(23 berkas — termasuk `n20-umpan-balik`, `n20-sumber`, `n20-pemantau`; `no-dead-buttons.spec.ts` 25 rute / 566 tombol / 0 mati)* |
+| **Total Tes Unit Lulus** | `1388` *(112 berkas — termasuk penjaga sidik jejak, golden set berita, `n21-*` untuk penyimpanan, autentikasi, audit berantai, privasi, notifikasi, dan registri sumber daya)* |
+| **Total Tes E2E Playwright Lulus** | `118` *(termasuk `n21-penyimpanan`, `n21-login`, `n21-privasi`, `n21-notifikasi`, `n21-sumber-daya`; `no-dead-buttons.spec.ts` 29 rute / 590–609 tombol / 0 mati)* |
 
 ---
 
@@ -294,7 +294,12 @@
 - [x] **`N20-4`** Registri sumber, adaptor umpan, otoritas daerah, kanal Persyarikatan — commit `0d69bc2`
 - [x] **`N20-5`** Pemantau kesehatan & mutu sumber (`/sumber-data`) — commit `5d58e42`
 - [x] **`N20-6`** Regresi penuh Track B (titik periksa V3) — commit `feat(n20-6)` (lihat `git log`)
-- [ ] **`N21-1`…`N21-6`** Track C — kesiapan produksi (L3)
+- [x] **`N21-1`** Penyimpanan persisten: pemisahan `simDb`/`opsDb`, cadangan, spanduk penyimpanan sementara — commit `7187012`
+- [x] **`N21-2`** Autentikasi scrypt, sesi aman, guard peran Mode Live — commit `3dbf0bd`
+- [x] **`N21-3`** Audit log rantai hash dan pelindungan data pribadi (UU PDP), `/privasi` — commit `66a6548`
+- [x] **`N21-4`** Kotak keluar notifikasi, Web Push, adapter Telegram/WhatsApp opsional (`DRY_RUN` bawaan) — commit `c8d0d69`
+- [x] **`N21-5`** Registri sumber daya mandiri, kedaluwarsa menjadi `unknown`, `/sumber-daya` — commit `4fc3b42`
+- [x] **`N21-6`** Regresi penuh Track C (titik periksa V3) — commit `feat(n21-6)` (lihat `git log`)
 - [ ] **`N22-1`…`N22-5`** Track D — hidrologi, pascabencana, latihan, uji pengguna (L4)
 - [ ] **`N23-1`** Briefing pagi Ketua MDMC & Tanya Data · [ ] **`N23-2`** Rapat → Notulen · [ ] **`N23-3`** Laporan Warga · [ ] **`N23-4`** Palet perintah & misi terpandu
 - [ ] **`N24-1`** Uji "Hari Penuh" · [ ] **`N24-2`** Audit mutu · [ ] **`N24-3`** Dokumentasi akhir & regresi penuh
@@ -327,6 +332,22 @@
   - **Catatan / Metrik — presisi/recall nyata SEBELUM vs SESUDAH fase N20:** golden set (**dalam-sampel**, penjaga regresi): 253 butir TP 68 / FP 14 / FN 29 / TN 142 → presisi **82,9%**, recall **70,1%**; sesudah 288 butir TP 111 / FP 0 / FN 0 / TN 177 → presisi **100%**, recall **100%**, 0 kebocoran kategori kritis (0/23 · 0/22 · 0/38). **Uji luar-sampel** pada satu tangkapan RSS nyata baru (22 umpan aktif, 941 butir; tinjauan manual satu peninjau, bukan label independen): presisi pin ±83–85% (±6–7 salah dari 41 pin) → **±98%** (1 salah jelas + 4 pinggiran dari 47 pin; ≥ 89% bila pinggiran dihitung salah); laporan kejadian nyata yang tertolak ±9–10 → ±5–8 dari 134 (recall kasar ±80–90%). 15 insiden gempa: 4 pin (salah-gabung) → 12 pin berbeda. Kelas yang sengaja belum ditangani dan keterbatasan: `docs/AUDIT-FILTER-BERITA.md` §10.4, `docs/LIMITATIONS.md` §7.
   - **Perbaikan di kartu ini (di luar teks L2):** filter diperbaiki dari tangkapan RSS nyata (nama penerbit tanpa pemisah, prakiraan "hujan guyur", tersengat listrik, frasa kerentanan, objek perbaikan, frasa kunjungan, "getarkan", hitungan kejadian vulkanik, Lobar/Lotim, bahaya pada frasa penerima bantuan) + cacat dedupe gempa N20-2; golden set 272 → 288 butir; satu percobaan perbaikan dibatalkan setelah suite penuh menunjukkan 3 tes lama gagal (ekspektasi tes lama tidak diubah). Dokumen: `USER_MANUAL.md` (tombol "Bukan Bencana Alam", Tinjauan Filter, pemantau sumber), `LIMITATIONS.md`, `AUDIT-FILTER-BERITA.md` §10, `DEVIATIONS.md`. Beranda `/` 588 kB First Load (tidak berubah; perubahan hanya di `src/lib/live/`).
   - **Commit:** `feat(n20-6): regresi penuh fase N20, perbaikan saringan dari RSS nyata, dan pembaruan PROGRESS`
+
+---
+
+## Fase N21 — Kesiapan Produksi (`N21-1` s.d. `N21-6`, Track C Master Run)
+
+> Detail penyimpangan: `docs/DEVIATIONS.md` (bagian N21-1…N21-6). Batas yang jujur: `docs/LIMITATIONS.md` §8–§11. Status per kartu: `docs/MASTER-LEDGER.md`.
+
+- [x] **`N21-1`** (`7187012`) `simDb` (dunia simulasi, direset) terpisah dari `opsDb` (data Live/tata kelola, persisten; `libsql://` jarak jauh bila diatur), cadangan/pemulihan, spanduk bila penyimpanan sementara.
+- [x] **`N21-2`** (`3dbf0bd`) Login scrypt + sesi cookie bertanda tangan + pembatas laju; seluruh rute tulis Mode Live menuntut sesi nyata; aturan 422/403 domain tidak berubah.
+- [x] **`N21-3`** (`66a6548`) Log audit Live rantai hash SHA-256 (`audit:verify`), kebijakan retensi (`retention:run`), persetujuan, anonimisasi, halaman `/privasi`.
+- [x] **`N21-4`** (`c8d0d69`) Kotak keluar notifikasi (Koordinasi saja, hanya dengan persetujuan, PCM/PRM tidak langsung), Web Push + Telegram/WhatsApp opsional, `DRY_RUN` bawaan; `/notifikasi`, `notify:run`.
+- [x] **`N21-5`** (`4fc3b42`) Registri `resource_registry` + `/sumber-daya`: entri basi (> `MDIS_RESOURCE_STALE_HOURS`, 72 jam) = `unknown` (tidak dihitung tersedia); hak ubah unit pemilik/Pimpinan induk; overlay Live untuk QRD/kebutuhan; pengingat Koordinasi.
+- [x] **`N21-6`** Regresi penuh Track C (titik periksa V3)
+  - **Verifikasi Wajib:** `npm.cmd run verify` (build hermetik `.next-verify`, port 3101, DB uji `data/verify.db`) **exit 0**: `check:static` 0 pelanggaran · **`112` berkas / `1388` tes unit lulus** · `next build` sukses (`/` 32,7 kB / 590 kB First Load, `/sumber-daya` 6,95 kB / 114 kB) · **`118` tes E2E lulus (12,1 mnt)** · `no-dead-buttons` 29 rute / 0 mati · reset 219,7 ms, facts ≤ 6,69 ms, QRD ≤ 6,95 ms · sidik jejak tetap `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` · Tur 20 Bab `fallbacks === 0` tanpa percobaan internet.
+  - **Catatan jujur:** putaran verify pertama gagal pada SATU tes (`radar-ux` #6, galat konsol `net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin` — sumber luar lintas-origin yang bergantung jaringan, bukan kode N21); tes yang sama lulus saat diulang sendiri dan putaran penuh kedua lulus semuanya. Ekspektasi tes tidak diubah. Belum diverifikasi (tercatat di `LIMITATIONS.md`): uji penetrasi, DPIA, pengiriman notifikasi nyata ke layanan sebenarnya, penjadwal `notify:run`.
+  - **Commit:** `feat(n21-6): regresi penuh fase N21 dan pembaruan dokumentasi`
 
 ---
 

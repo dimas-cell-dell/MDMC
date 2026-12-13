@@ -26,6 +26,7 @@
     "audit:news": "tsx scripts/audit-news-filter.ts",
     "audit:verify": "tsx scripts/audit-verify.ts",
     "retention:run": "tsx scripts/retention-run.ts",
+    "notify:run": "tsx scripts/notify-run.ts",
     "verify": "tsx scripts/verify.ts"
   },
   "dependencies": {
@@ -40,6 +41,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "recharts": "^2.15.3",
+    "web-push": "^4.0.0",
     "zod": "^3.25.32"
   },
   "devDependencies": {
@@ -49,6 +51,7 @@
     "@types/node": "^22.15.18",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5",
+    "@types/web-push": "^3.6.4",
     "cross-env": "^7.0.3",
     "drizzle-kit": "^0.30.6",
     "tailwindcss": "^4.1.7",

@@ -9,6 +9,8 @@ import {
   type QrdScenarioKey,
 } from "@/lib/engines/qrd";
 import { appendIncidentTimelineEvent } from "@/lib/live/livePersistence";
+import { resolveNotifyConfig } from "@/lib/notify/config";
+import { notifyResponseClassChanged } from "@/lib/notify/triggers";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   let body: {
@@ -96,6 +98,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       entityId: result.dispatch.id,
       detail: { incidentId: liveIncidentId, suratTugasCount: result.issuedSuratTugas.length },
     });
+    // N21-4: usulan Kelas Respons untuk insiden Live dikabarkan lewat kotak keluar (Koordinasi, berlabel
+    // "Internal MDMC (usulan)"; hanya dengan persetujuan; DRY_RUN bawaan tidak mengirim apa pun). Tidak boleh
+    // menggagalkan pengerahan yang sudah disetujui.
+    if (body.responseClass === "A" || body.responseClass === "B" || body.responseClass === "C") {
+      try {
+        await notifyResponseClassChanged(opsDb, resolveNotifyConfig(), new Date(), {
+          incidentId: liveIncidentId,
+          regionName: (body.targetLabel ?? "").trim() || liveIncidentId,
+          responseClass: body.responseClass,
+        });
+      } catch {
+        // sengaja ditelan
+      }
+    }
     try {
       await appendIncidentTimelineEvent(opsDb, {
         incidentId: liveIncidentId,

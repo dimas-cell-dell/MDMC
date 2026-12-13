@@ -1,0 +1,44 @@
+import { createOpsDb, ensureOpsSchema, labelDbUrl } from "../src/db";
+import { resolveNotifyConfig } from "../src/lib/notify/config";
+import { runNotificationCycle } from "../src/lib/notify/triggers";
+
+/**
+ * N21-4 — satu siklus notifikasi dari terminal / penjadwal (mis. Task Scheduler tiap 5 menit): memindai eskalasi
+ * merah (Awas ≥ 30 menit tanpa konfirmasi lapangan/pengerahan) lalu mengirim kotak keluar.
+ *
+ * Pakai:
+ *   npm.cmd run notify:run            (mode mengikuti MDIS_NOTIFY_MODE; bawaan DRY_RUN = tidak ada pesan terkirim)
+ *   npm.cmd run notify:run -- --json  (keluaran mesin)
+ *
+ * Kode keluar: 0 = selesai · 2 = galat. Idempoten: menjalankan berulang tidak menggandakan pesan.
+ */
+async function main(): Promise<void> {
+  const asJson = process.argv.slice(2).includes("--json");
+  const config = resolveNotifyConfig();
+  const ops = createOpsDb();
+  try {
+    await ensureOpsSchema(ops.client);
+    const result = await runNotificationCycle(ops.db, { now: new Date(), config });
+    if (asJson) {
+      console.log(JSON.stringify({ mode: config.mode, warnings: config.warnings, ...result }, null, 2));
+      return;
+    }
+    console.log(`[notify:run] opsDb: ${labelDbUrl(ops.url)} · mode: ${config.mode}`);
+    for (const warning of config.warnings) console.warn(`[notify:run] PERINGATAN: ${warning}`);
+    console.log(
+      `[notify:run] eskalasi merah: ${result.escalation.incidents} insiden · pesan baru ${result.escalation.enqueued} (ditahan belum setuju ${result.escalation.held}, tertahan PCM/PRM ${result.escalation.blockedPcmPrm})`
+    );
+    console.log(
+      `[notify:run] pengiriman: terkirim ${result.dispatch.sent} · gagal ${result.dispatch.failed} · coba ulang ${result.dispatch.retrying} · menunggu ${result.dispatch.pending}${
+        config.mode === "DRY_RUN" ? " (DRY_RUN: tidak ada yang dikirim)" : ""
+      }`
+    );
+  } finally {
+    ops.client.close();
+  }
+}
+
+main().catch((err: unknown) => {
+  console.error("[notify:run] Gagal:", err instanceof Error ? err.message : err);
+  process.exit(2);
+});

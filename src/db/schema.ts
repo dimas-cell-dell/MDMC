@@ -701,6 +701,46 @@ export const consentRecords = sqliteTable(
   (table) => [index("idx_consent_records_subject").on(table.subjectRef)]
 );
 
+export const notificationOutbox = sqliteTable(
+  "notification_outbox",
+  {
+    id: text("id").primaryKey(),
+    channel: text("channel").notNull(),
+    recipientId: text("recipient_id").notNull(),
+    templateId: text("template_id").notNull(),
+    kind: text("kind").notNull(),
+    payloadJson: text("payload_json").notNull(),
+    status: text("status").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    notBefore: text("not_before"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    sentAt: text("sent_at"),
+  },
+  // Keunikan `idempotency_key` ditegakkan oleh DDL `opsSchema.ts` (UNIQUE).
+  (table) => [index("idx_notification_outbox_recipient").on(table.recipientId, table.channel, table.createdAt)]
+);
+
+export const notificationEndpoints = sqliteTable(
+  "notification_endpoints",
+  {
+    id: text("id").primaryKey(),
+    recipientId: text("recipient_id").notNull(),
+    channel: text("channel").notNull(),
+    address: text("address").notNull(),
+    unitLabel: text("unit_label").notNull(),
+    unitLevel: text("unit_level").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  // Keunikan (recipient_id, channel) ditegakkan oleh DDL `opsSchema.ts` (UNIQUE).
+  (table) => [index("idx_notification_endpoints_recipient").on(table.recipientId)]
+);
+
+export type NotificationOutboxRow = typeof notificationOutbox.$inferSelect;
+export type NotificationEndpointRow = typeof notificationEndpoints.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type ConsentRecordRow = typeof consentRecords.$inferSelect;

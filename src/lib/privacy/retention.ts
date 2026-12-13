@@ -31,6 +31,8 @@ export interface RetentionReport {
   usersAnonymized: number;
   usersSkippedLastAdmin: number;
   consentRecordsDeleted: number;
+  /** N21-4: alamat kanal notifikasi yang tidak lagi punya persetujuan aktif (yatim) dihapus. */
+  notificationEndpointsDeleted: number;
   sessionsDeleted: number;
   loginAttemptsDeleted: number;
   liveFieldReportsTotal: number;
@@ -100,6 +102,17 @@ export async function runRetention(dbs: RetentionDbs, options: RetentionOptions)
     consentRecordsDeleted += deleted.rowsAffected;
   }
 
+  // 3b. Alamat kanal notifikasi (data pribadi) yang tidak lagi punya persetujuan aktif. Penarikan lewat API sudah
+  // menghapusnya; ini membersihkan sisa yatim (mis. persetujuan dihapus admin atau rekam lama).
+  const orphanEndpointWhere = `NOT EXISTS (
+    SELECT 1 FROM consent_records c
+    WHERE c.subject_ref = notification_endpoints.recipient_id AND c.channel = notification_endpoints.channel
+      AND c.purpose = 'notifikasi_relawan' AND c.withdrawn_at IS NULL
+  )`;
+  const notificationEndpointsDeleted = dryRun
+    ? Number((await ops.execute(`SELECT COUNT(*) AS n FROM notification_endpoints WHERE ${orphanEndpointWhere}`)).rows[0].n)
+    : (await ops.execute(`DELETE FROM notification_endpoints WHERE ${orphanEndpointWhere}`)).rowsAffected;
+
   // 4. Sesi lama dan ember pembatasan laju lama.
   const sessionCutoff = cutoff(now, policy.sessionDays);
   const sessionWhere = `expires_at < ? OR (revoked_at IS NOT NULL AND revoked_at < ?)`;
@@ -132,6 +145,7 @@ export async function runRetention(dbs: RetentionDbs, options: RetentionOptions)
     usersAnonymized,
     usersSkippedLastAdmin,
     consentRecordsDeleted,
+    notificationEndpointsDeleted,
     sessionsDeleted,
     loginAttemptsDeleted,
     liveFieldReportsTotal,
@@ -151,6 +165,7 @@ export async function runRetention(dbs: RetentionDbs, options: RetentionOptions)
         usersAnonymized,
         usersSkippedLastAdmin,
         consentRecordsDeleted,
+        notificationEndpointsDeleted,
         sessionsDeleted,
         loginAttemptsDeleted,
         liveFieldReportsTotal,

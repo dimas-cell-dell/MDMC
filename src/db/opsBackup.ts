@@ -43,8 +43,12 @@ export interface BackupPolicy {
   redactColumns?: Readonly<Record<string, readonly string[]>>;
 }
 
-/** Tabel keadaan sementara (sesi login aktif, penghitung percobaan masuk): tidak dicadangkan dan tidak dipulihkan. */
-export const VOLATILE_OPS_TABLES = ["sessions", "login_attempts"] as const;
+/**
+ * Tabel keadaan sementara/rahasia: sesi login aktif, penghitung percobaan masuk, dan alamat kanal notifikasi
+ * (`notification_endpoints` — data pribadi; penerima mendaftar ulang setelah pemulihan). Tidak dicadangkan dan tidak
+ * dipulihkan.
+ */
+export const VOLATILE_OPS_TABLES = ["sessions", "login_attempts", "notification_endpoints"] as const;
 
 export const DEFAULT_OPS_BACKUP_POLICY: BackupPolicy = {
   excludeTables: VOLATILE_OPS_TABLES,

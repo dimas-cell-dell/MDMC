@@ -93,6 +93,9 @@ export async function anonymizeUserById(
       },
       { sql: `DELETE FROM sessions WHERE user_id = ?`, args: [id] },
       { sql: `DELETE FROM consent_records WHERE subject_ref = ?`, args: [id] },
+      // N21-4: alamat kanal notifikasi (data pribadi) dan riwayat kotak keluar penerima ikut dihapus.
+      { sql: `DELETE FROM notification_endpoints WHERE recipient_id = ?`, args: [id] },
+      { sql: `DELETE FROM notification_outbox WHERE recipient_id = ?`, args: [id] },
     ],
     "write"
   );

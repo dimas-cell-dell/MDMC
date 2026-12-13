@@ -9,6 +9,8 @@ import {
   createVerificationAssignment,
   listVerificationAssignments,
 } from "@/lib/live/verificationAssignments";
+import { resolveNotifyConfig } from "@/lib/notify/config";
+import { notifyGroundCheckAssigned } from "@/lib/notify/triggers";
 import { canViewPersonalData, redactVerificationAssignment } from "@/lib/privacy/access";
 
 export const dynamic = "force-dynamic";
@@ -110,6 +112,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const assignment = redactVerificationAssignment(created, canViewPersonalData(role));
 
   clearLiveAggregatorCache();
+
+  // N21-4: kabari penerima unit yang ditugaskan lewat kotak keluar (Koordinasi, hanya dengan persetujuan; DRY_RUN
+  // bawaan tidak mengirim apa pun). Gagal memberi tahu TIDAK boleh menggagalkan penugasan yang sudah tersimpan.
+  try {
+    await notifyGroundCheckAssigned(db, resolveNotifyConfig(), new Date(), {
+      assignmentId: created.id,
+      assignedUnit: created.assignedUnit,
+      regionName: created.regionName,
+      hazardType: created.hazardType,
+      deadlineMinutes: created.deadlineMinutes,
+    });
+  } catch {
+    // sengaja ditelan: notifikasi adalah tambahan, bukan bagian dari transaksi penugasan
+  }
 
   return NextResponse.json(
     {

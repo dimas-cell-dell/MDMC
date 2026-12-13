@@ -147,6 +147,7 @@ Untuk E2E pertama kali, pasang peramban Playwright: `npx.cmd playwright install 
 | `auth:gen-secret` | Mencetak rahasia acak 64 heksa untuk `MDIS_SESSION_SECRET` (tidak menulis berkas apa pun) |
 | `audit:verify` | Memverifikasi rantai hash `audit_logs_ops` (hanya membaca): exit `0` utuh · `1` rusak (baris pertama yang rusak dilaporkan) · `2` galat. `-- --expect-head=<sha256>` memeriksa jangkar `headHash` yang dicatat di luar basis data (mendeteksi pemotongan ekor); `-- --json` untuk keluaran mesin (N21-3) |
 | `retention:run` | Retensi data pribadi (UU PDP): menganonimkan penugasan/akun yang lewat masa simpan, menghapus persetujuan ditarik/sesi/ember login lama, menulis audit `privacy.retention_run`. `-- --dry-run` hanya menghitung (N21-3) |
+| `notify:run` | Satu siklus notifikasi (N21-4): memindai eskalasi merah (Awas ≥ 30 menit tanpa konfirmasi/pengerahan) lalu mengirim kotak keluar. Mode mengikuti `MDIS_NOTIFY_MODE` (bawaan `DRY_RUN` = tidak ada pesan terkirim). `-- --json` untuk keluaran mesin; jadwalkan sendiri (mis. tiap 5 menit). Exit `0` selesai · `2` galat. |
 | `region:diy` | Menyusun paket wilayah GeoJSON DIY (`data/region/diy/`) |
 | `region:enrich` | Memperkaya batas wilayah DIY (provinsi/kabupaten/kalurahan) di `data/region/diy/` |
 | `check:static` | Memeriksa 0 pelanggaran determinisme (`world/` & `engines/`), larangan pustaka native C++, dan **literal kunci/token berpola dikenal** di repo (N21-2; pengecualian sadar: penanda `secret-scan:allow` pada baris yang sama) |
@@ -172,6 +173,7 @@ Jalankan dengan `npm.cmd run <skrip>`.
 | `/sumber-data` | Kesehatan & katalog sumber data live |
 | `/masuk` | Masuk (login) Mode Live: formulir nama pengguna + kata sandi, ganti kata sandi sekali pakai, keluar. Hanya aksi **tulis** Mode Live yang butuh login (N21-2) |
 | `/privasi` | Privasi & pelindungan data pribadi Mode Live: katalog data pribadi, tujuan, masa simpan (dari env), siapa yang melihat, hak subjek data, keterbatasan. **Draf — belum ditinjau penasihat hukum** (N21-3) |
+| `/notifikasi` | Notifikasi relawan (N21-4): banner mode `DRY_RUN`/`LIVE`, daftar kanal terkonfigurasi, formulir persetujuan + pendaftaran kanal (Web Push/Telegram/WhatsApp), kanal aktif akun, kotak keluar (semua penerima bagi MDMC; milik sendiri bagi peran lain), tombol "Jalankan siklus" untuk operator/admin |
 | `/siaga` | Tingkat Siaga MDMC (4 RGB BMKG) terpisah dari Status Resmi + Panel `"Mengapa?"` |
 | `/aturan` | Pustaka Aturan (`USULAN` → `DISAHKAN`), `verifyCitation`, cek `KONFLIK` SK264, & ekstraksi luring |
 | `/jalur` | Dua Jalur Komunikasi (Koordinasi MDMC vs. Instruksi Pimpinan) + Eskalasi `>= 30 mnt` + Lapor Naik |
@@ -196,6 +198,7 @@ Semua *endpoint* berada di bawah `/api/v1/` (Route Handlers di `src/app/api/v1/`
 | Kelompok | Endpoint |
 |---|---|
 | Kesehatan & Sistem | `GET health`, `GET system/storage` (status penyimpanan operasional untuk spanduk; tanpa URL/token) |
+| Notifikasi (N21-4) | `GET notifications/config` (publik, tanpa rahasia), `GET notifications/outbox` (sesi; MDMC melihat semua, lainnya miliknya), `POST/GET/DELETE notifications/subscribe` (sesi; persetujuan eksplisit `consent:true`), `POST notifications/run` (operator/admin MDMC; pindai eskalasi merah + kirim kotak keluar) |
 | Audit & Privasi (N21-3) | `GET audit/verify` (`admin_pusat`; memeriksa rantai hash, opsional `?expectHead=`), `POST privacy/export` dan `POST privacy/erase` (`admin_pusat` + sesi nyata; hapus nyata wajib `confirm:true`, `dryRun:true` hanya menghitung) |
 | Autentikasi (N21-2) | `auth/login`, `auth/logout`, `auth/me`, `auth/password` (ganti kata sandi sendiri), `auth/users` (daftar/buat akun, `admin_pusat`), `auth/users/[id]` (aktifkan/nonaktifkan), `auth/users/[id]/reset-password` |
 | Live | `live/bmkg`, `live/incidents`, `live/incidents/[id]`, `live/radar`, `live/weather`, `live/air-quality`, `live/volcanoes`, `live/sources`, `live/osint`, `live/verify` |
@@ -216,6 +219,11 @@ Aplikasi berjalan penuh **tanpa** berkas `.env`. Semua variabel berikut opsional
 | `MDIS_DB_AUTH_TOKEN` | Token autentikasi untuk basis data libSQL jarak jauh. |
 | `MDIS_OPS_DB_URL` | Lokasi **opsDb** (riwayat Mode Live, umpan balik berita, penugasan verifikasi, log audit Live). Kosong = berkas saudara simDb (`data/mdis.db` → `data/mdis-ops.db`); `libsql://…` = basis data jarak jauh persisten (disarankan di Vercel). |
 | `MDIS_OPS_DB_AUTH_TOKEN` | Token untuk `MDIS_OPS_DB_URL` jarak jauh (rahasia; hanya lewat env). Bila kosong dan URL sama dengan `MDIS_DB_URL`, token `MDIS_DB_AUTH_TOKEN` dipakai. |
+| `MDIS_NOTIFY_MODE` | `LIVE` untuk benar-benar mengirim; apa pun selain persis `LIVE` = `DRY_RUN` (bawaan: pesan hanya masuk Kotak Keluar, tidak ada permintaan jaringan). |
+| `MDIS_NOTIFY_QUIET_HOURS` / `MDIS_NOTIFY_TZ_OFFSET_MINUTES` / `MDIS_NOTIFY_RATE_PER_HOUR` | Jam tenang `HH:MM-HH:MM` atau `off` (bawaan `22:00-05:00`; hanya pesan non-mendesak ditunda, `peringatan` tidak), selisih zona waktu menit (bawaan `420` = WIB), batas pesan per penerima per jam (bawaan `5`). |
+| `MDIS_VAPID_PUBLIC_KEY` / `MDIS_VAPID_PRIVATE_KEY` / `MDIS_VAPID_SUBJECT` | Web Push (pustaka `web-push`, JS murni). Ketiganya wajib agar kanal aktif. Bangkitkan sekali dengan `node -e "console.log(require('web-push').generateVAPIDKeys())"` dan simpan HANYA di env (jangan di repo). |
+| `MDIS_TELEGRAM_BOT_TOKEN` | Kanal Telegram opsional (aktif hanya bila terisi dan mode `LIVE`). |
+| `MDIS_WHATSAPP_TOKEN` / `MDIS_WHATSAPP_PHONE_NUMBER_ID` | Kanal WhatsApp Business API opsional (keduanya wajib). |
 | `MDIS_SESSION_SECRET` | Rahasia (≥ 32 karakter) penanda tangan cookie sesi login Mode Live (N21-2). **Wajib di produksi** (`next start`/Vercel): tanpa itu login menjawab `503 AUTH_NOT_CONFIGURED` dan tidak ada sesi yang sah. Pengembangan tanpa nilai ini memakai rahasia acak sementara per proses (sesi hilang saat server dimulai ulang). Buat dengan `npm.cmd run auth:gen-secret`; isi hanya lewat env. |
 | `MDIS_RETENTION_ASSIGNMENT_DAYS` / `MDIS_RETENTION_FIELD_REPORT_DAYS` / `MDIS_RETENTION_INACTIVE_USER_DAYS` / `MDIS_RETENTION_CONSENT_WITHDRAWN_DAYS` | Masa simpan data pribadi dalam hari (bilangan bulat 1–3650; bawaan 180 / 365 / 730 / 365; nilai tidak sah ⇒ bawaan + peringatan). Dipakai `npm.cmd run retention:run` dan ditampilkan di `/privasi` (N21-3). |
 | `MDIS_ALLOW_TEST_ACCOUNTS` | `1` = izinkan `auth:seed`/`db:seed` membuat akun uji fiktif saat `NODE_ENV=production` (hanya untuk demo lokal; jangan di server nyata). |
@@ -234,6 +242,13 @@ Aplikasi berjalan penuh **tanpa** berkas `.env`. Semua variabel berikut opsional
 - **Minimisasi:** nama, kontak, dan catatan petugas hanya tampil untuk unit MDMC dan Pimpinan PWM/PDM yang sudah **login**; selain itu (anonim, peran demo, PCM/PRM, relawan, Lazismu, AUM) tersamar. Linimasa dan umpan Live publik tidak lagi memuat nama petugas/pelapor.
 - **Hak subjek data:** hanya `admin_pusat` dengan sesi nyata dapat mengekspor/menganonimkan data (`privacy/export`, `privacy/erase`); tercatat di audit dengan pengenal pseudonim.
 - **Retensi terjadwal:** jadwalkan `npm.cmd run retention:run` (mis. Task Scheduler Windows harian); coba dulu dengan `-- --dry-run`.
+
+### Notifikasi relawan (N21-4)
+
+- **Kotak keluar `notification_outbox`:** status `DIANTRIKAN` / `TERKIRIM` / `GAGAL` / `DITAHAN_BELUM_SETUJU`. Tanpa persetujuan aktif (tujuan `notifikasi_relawan`, per kanal) pesan **ditahan** dan tidak pernah dikirim. Pemicu idempoten (kunci unik per pemicu+penerima+kanal), batas laju per penerima, dan jam tenang yang dapat diatur.
+- **Pemicu:** penugasan ground check (N17), eskalasi merah (Awas ≥ 30 menit tanpa konfirmasi lapangan/pengerahan; dijalankan oleh `POST notifications/run` atau `npm.cmd run notify:run`), dan usulan Kelas Respons Live pada persetujuan pengerahan QRD.
+- **Aturan domain:** pesan unit MDMC berjenis **Koordinasi** (permintaan jenis `instruksi` ditolak dengan pesan SK PP 264/2012); penerima PCM/PRM **tidak dihubungi langsung** (hanya jalur Pimpinan); label **Internal MDMC (usulan)** pada pesan yang menyebut siaga/kelas.
+- **Mode `DRY_RUN` bawaan:** tidak ada permintaan jaringan; pesan dapat dilihat di `/notifikasi`. Tes TIDAK PERNAH mengirim pesan sungguhan (semua adapter diuji dengan tiruan). Alamat kanal (langganan/chat id/nomor) adalah data pribadi: tidak masuk cadangan, audit, atau log, dan dihapus saat persetujuan ditarik.
 
 ---
 

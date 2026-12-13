@@ -67,6 +67,13 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mo
 - **Memeriksa log audit:** `npm.cmd run audit:verify` (atau `GET /api/v1/audit/verify` sebagai Admin Pusat). `LULUS` berarti rantai hash utuh; bila gagal, baris pertama yang rusak dilaporkan. Catat `headHash` di luar aplikasi dan berikan sebagai `-- --expect-head=<hash>` pada pemeriksaan berikutnya agar penghapusan baris terakhir pun terdeteksi.
 - **Retensi:** jadwalkan `npm.cmd run retention:run` (harian). Coba `-- --dry-run` dulu. Masa simpan diatur lewat variabel `MDIS_RETENTION_*` (lihat README).
 
+### 2.5 Notifikasi Relawan (N21-4)
+- **Halaman `/notifikasi`** (menu **Lapangan → Notifikasi Relawan**). Banner di atas menyebut mode: **DRY_RUN** (bawaan) berarti pesan hanya tersimpan di Kotak Keluar dan **tidak dikirim** ke perangkat/layanan mana pun; **LIVE** berarti dikirim hanya kepada penerima yang telah menyetujui dan lewat kanal yang terkonfigurasi di server.
+- **Mengaktifkan kanal (perlu login):** pilih kanal (Web Push, Telegram, atau WhatsApp), isi alamat kanal (Web Push: tombol "Ambil langganan perangkat ini"; Telegram: chat id; WhatsApp: nomor), isi unit bertugas (mis. `TRC MDMC PDM Bantul`), **centang persetujuan**, lalu "Aktifkan notifikasi". Tanpa persetujuan tombol tidak aktif dan server menolak (422). Tarik kapan saja lewat "Tarik persetujuan & hapus" — alamat langsung dihapus.
+- **Isi pesan:** selalu berjenis **Koordinasi** (informasi / peringatan / permintaan data / tawaran asistensi), bukan instruksi; pesan yang menyebut siaga atau kelas berlabel **Internal MDMC (usulan)** dan bukan status resmi BMKG/BNPB/BPBD. Pesan tidak memuat nama petugas atau data pribadi.
+- **PCM/PRM:** boleh mendaftar, tetapi MDMC tidak mengirim pesan langsung kepada mereka — mereka dijangkau lewat jalur Pimpinan (PDM → PCM → PRM).
+- **Kapan pesan dibuat:** saat tiket ground check ditugaskan ke unit penerima; saat kejadian **Awas** ≥ 30 menit belum ada konfirmasi lapangan/pengerahan; saat pengerahan QRD Live menyertakan usulan Kelas Respons. Pemicu yang sama tidak membuat pesan dua kali; ada batas pesan per jam per penerima dan **jam tenang** (22:00–05:00 WIB bawaan; peringatan mendesak tidak ditunda).
+- **Kotak Keluar:** unit MDMC dan Pimpinan PWM/PDM melihat semua pesan; peran lain hanya pesannya sendiri. Status: Diantrikan, Terkirim, Gagal (setelah 3 percobaan), Ditahan — belum setuju. Operator/admin MDMC dapat menekan **Jalankan siklus** (atau menjadwalkan `npm.cmd run notify:run`) untuk memindai eskalasi dan mengirim.
 ---
 
 ## 3. Panduan Operasional Modul Utama

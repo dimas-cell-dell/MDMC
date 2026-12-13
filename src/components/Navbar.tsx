@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  BellRing,
   BookOpen,
   Building2,
   ChevronDown,
@@ -111,6 +112,12 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
         label: "Laporan Relawan",
         description: "Input lapangan luring & verifikasi",
         icon: Send,
+      },
+      {
+        href: "/notifikasi",
+        label: "Notifikasi Relawan",
+        description: "Kotak keluar, persetujuan & kanal",
+        icon: BellRing,
       },
       {
         href: "/asesmen",

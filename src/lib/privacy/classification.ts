@@ -157,6 +157,18 @@ export const PERSONAL_DATA_FIELDS: readonly PersonalDataField[] = [
     retentionEnv: "MDIS_RETENTION_CONSENT_WITHDRAWN_DAYS",
     visibility: "pemilik_dan_admin",
   },
+  {
+    store: "ops",
+    table: "notification_endpoints",
+    column: "address",
+    label: "Alamat kanal notifikasi (langganan Web Push / chat id Telegram / nomor WhatsApp)",
+    category: "kontak",
+    subject: "penerima_notifikasi",
+    purpose: "Mengirim notifikasi Koordinasi kepada penerima yang telah memberi persetujuan.",
+    handling: "hapus",
+    retentionEnv: "MDIS_RETENTION_CONSENT_WITHDRAWN_DAYS",
+    visibility: "internal_sistem",
+  },
 ];
 
 export function findPersonalDataField(

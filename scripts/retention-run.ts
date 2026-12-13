@@ -39,7 +39,7 @@ async function main(): Promise<void> {
     console.log(`[retention:run] penugasan dianonimkan: ${report.assignmentsAnonymized} (baris linimasa dibersihkan: ${report.timelineRowsScrubbed})`);
     console.log(`[retention:run] akun dianonimkan: ${report.usersAnonymized} (dilewati karena admin terakhir: ${report.usersSkippedLastAdmin})`);
     console.log(
-      `[retention:run] persetujuan dihapus: ${report.consentRecordsDeleted} · sesi dihapus: ${report.sessionsDeleted} · ember login dihapus: ${report.loginAttemptsDeleted}`
+      `[retention:run] persetujuan dihapus: ${report.consentRecordsDeleted} · alamat kanal yatim dihapus: ${report.notificationEndpointsDeleted} · sesi dihapus: ${report.sessionsDeleted} · ember login dihapus: ${report.loginAttemptsDeleted}`
     );
     console.log(`[retention:run] laporan lapangan Live: ${report.liveFieldReportsTotal} — ${report.liveFieldReportsNote}`);
   } finally {

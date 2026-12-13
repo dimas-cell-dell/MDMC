@@ -139,3 +139,16 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Linimasa lama dapat masih memuat nama petugas** (baris dibuat sebelum N21-3) sampai retensi/penghapusan subjek dijalankan; baris baru hanya menyebut unit.
 - **Pengaburan lokasi** (`coarsenPoint`) disiapkan, tetapi belum dipakai karena belum ada lokasi relawan yang disimpan.
 - **Halaman `/privasi` berstatus draf**; tidak mengutip pasal. Uji penetrasi independen, DPIA, dan tinjauan hukum belum dilakukan.
+
+---
+
+## 10. Notifikasi relawan (N21-4)
+
+- **Tidak ada pesan sungguhan yang pernah dikirim dari mesin pengembangan ini.** Mode bawaan `DRY_RUN`; adapter Web Push/Telegram/WhatsApp hanya diuji dengan tiruan. Pengiriman nyata (VAPID, token bot, WhatsApp Business) **belum diverifikasi** terhadap layanan sebenarnya dan butuh kredensial di env serta uji manual oleh pemilik.
+- **Web Push**: service worker `/field-sw.js` didaftarkan pada cakupan `/` (bukan hanya `/field`) dan perilaku di peramban/iOS belum diuji manual. Notifikasi hanya tampil bila izin peramban diberikan.
+- **Pemindaian eskalasi merah tidak berjalan sendiri**: ia dijalankan oleh `POST /api/v1/notifications/run` atau `npm.cmd run notify:run` (jadwalkan sendiri, mis. tiap 5 menit). Tidak ada penjadwal bawaan.
+- **Pencocokan unit penerima berdasarkan teks label** (`TRC MDMC PDM Bantul` ≈ `MDMC PDM Bantul`, tanpa peka huruf besar-kecil). Pengguna menulis unit bertugasnya sendiri, sehingga ia bisa menerima Koordinasi unit lain; isi pesan sengaja tanpa data pribadi untuk membatasi dampaknya. Tingkat organisasi (PCM/PRM) diambil dari peran sesi, bukan dari klien.
+- **Pesan yang ditahan karena belum setuju tidak dikirim ulang otomatis** setelah persetujuan diberikan; pemicu berikutnya membuat pesan baru.
+- **Penerima tanpa akun (`rcp_…`) belum punya antarmuka pendaftaran**; saat ini pendaftaran lewat akun login. Persetujuan atas nama penerima (admin) belum tersedia di UI.
+- **Pemicu Kelas Respons** hanya pada persetujuan pengerahan QRD Live yang menyertakan kelas; belum ada pemantau perubahan kelas otomatis di Mode Live.
+- **Alamat kanal tidak ikut cadangan**: setelah `db:restore`, penerima harus mendaftar ulang (persetujuan tetap tersimpan).

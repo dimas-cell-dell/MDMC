@@ -236,12 +236,54 @@ export const PRIVACY_TABLE_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_consent_records_subject ON consent_records (subject_ref)`,
 ];
 
+/**
+ * N21-4 — kotak keluar notifikasi relawan + titik akhir (endpoint) penerima.
+ *  - `notification_outbox`: satu baris per pesan per kanal. `status` ∈ DIANTRIKAN | TERKIRIM | GAGAL |
+ *    DITAHAN_BELUM_SETUJU. `idempotency_key` UNIK (pemicu yang sama tidak pernah menghasilkan dua pesan).
+ *    `payload_json` hanya berisi parameter templat tanpa data pribadi (wilayah, jenis bahaya, menit, kelas).
+ *  - `notification_endpoints`: alamat kanal penerima (langganan Web Push / chat id Telegram / nomor WhatsApp).
+ *    `address` adalah DATA PRIBADI (dikecualikan dari cadangan dan dihapus saat persetujuan ditarik).
+ */
+export const NOTIFICATION_TABLE_STATEMENTS: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS notification_outbox (
+    id TEXT PRIMARY KEY,
+    channel TEXT NOT NULL,
+    recipient_id TEXT NOT NULL,
+    template_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    status TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    idempotency_key TEXT NOT NULL UNIQUE,
+    not_before TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    sent_at TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_notification_outbox_status ON notification_outbox (status, not_before)`,
+  `CREATE INDEX IF NOT EXISTS idx_notification_outbox_recipient ON notification_outbox (recipient_id, channel, created_at)`,
+  `CREATE TABLE IF NOT EXISTS notification_endpoints (
+    id TEXT PRIMARY KEY,
+    recipient_id TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    address TEXT NOT NULL,
+    unit_label TEXT NOT NULL,
+    unit_level TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (recipient_id, channel)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_notification_endpoints_recipient ON notification_endpoints (recipient_id)`,
+];
+
 /** Seluruh DDL `opsDb` (urutan = urutan pembuatan). */
 export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...LIVE_TABLE_STATEMENTS,
   ...AUDIT_OPS_STATEMENTS,
   ...AUTH_TABLE_STATEMENTS,
   ...PRIVACY_TABLE_STATEMENTS,
+  ...NOTIFICATION_TABLE_STATEMENTS,
 ];
 
 /** Nama tabel dari daftar pernyataan `CREATE TABLE IF NOT EXISTS <nama> (`, urutan kemunculan. */

@@ -13,6 +13,7 @@ import {
   IMPACT_CUES_CASUALTY,
   IMPACT_CUES_DAMAGE,
   IMPACT_CUES_EMERGENCY_OPS,
+  matchImpactFigures,
   PREVENTION_REGEX_RULES,
   RESOLUTION_CUES,
   SOFT_PENALTY_PHRASES,
@@ -34,10 +35,8 @@ import {
   stripBeneficiaryHazards,
   stripRepairObjects,
 } from "@/lib/live/newsRejectRules";
-import {
-  geocodeCleanNewsText,
-  geocodeIndonesiaText,
-} from "@/lib/live/indonesiaGeocoder";
+import { geocodeIndonesiaText } from "@/lib/live/indonesiaGeocoder";
+import { geocodeNewsArticle } from "@/lib/live/newsGeocoder";
 import type {
   IncidentSourceType,
   LifecycleStatus,
@@ -217,7 +216,7 @@ export function evaluateNewsRelevance(
   const resolution = detectResolutionSignal(cleanCombined || scanCombined);
 
   // Geocoding bersih (tanpa nama media/penerbit dan tanpa fallback DIY!)
-  const geoRaw = geocodeCleanNewsText(
+  const geoRaw = geocodeNewsArticle(
     item.title,
     item.description ?? item.summary,
     publisher
@@ -264,7 +263,9 @@ export function evaluateNewsRelevance(
 
   // Pencocokan sinyal kejadian aktual pada teks bersih (morfologi aktif/pasif + tanpa self-matching kata benda bencana!)
   const matchedEventVerbs = matchEventVerbsWithMorphology(evidenceClean);
-  const matchedImpactCues = matchLexiconPhrases(evidenceClean, IMPACT_CUES);
+  // N25-3: angka dampak eksplisit ("116 KK", "108 cm") adalah bukti kejadian bila teks juga menyebut bahaya aktual.
+  const impactFigureLabels = hasActualHazardNoun(evidenceClean) ? matchImpactFigures(evidenceClean) : [];
+  const matchedImpactCues = [...matchLexiconPhrases(evidenceClean, IMPACT_CUES), ...impactFigureLabels];
   const matchedEmergencyOpsCues = matchLexiconPhrases(
     evidenceClean,
     IMPACT_CUES_EMERGENCY_OPS

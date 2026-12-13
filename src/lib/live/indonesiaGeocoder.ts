@@ -1498,6 +1498,8 @@ export interface GeocodeResult {
   radiusKm: number;
   corridorKm: number;
   localMention?: string;
+  /** N25-3: "RT 05/RW 03" bila disebut (hanya diisi `geocodeNewsArticle`). */
+  rtRw?: string;
 }
 
 export function classifyHazardFromText(text: string): HazardType {

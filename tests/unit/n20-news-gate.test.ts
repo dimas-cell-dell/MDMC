@@ -1291,12 +1291,10 @@ describe("N20-2 · G2. deduplikasi lintas media lewat jalur produksi (fetchNewsI
         link: "https://regional.kompas.com/read/2026/12/13/dompu",
       },
     ]);
-    // Ketiganya dipetakan ke entri provinsi-lebar NTB yang menamai dirinya sendiri sebagai "kabupaten".
     // N25-2: dua artikel Kota Bima digabung pada tahap klaster; Dompu tetap insiden terpisah (token lokasi berbeda).
-    expect(scraped.incidents.map((incident) => incident.kabupatenNames[0])).toEqual([
-      "Nusa Tenggara Barat",
-      "Nusa Tenggara Barat",
-    ]);
+    // N25-3: pemetaan lama ke entri provinsi-lebar "Nusa Tenggara Barat" (kabupaten semu) diganti nama kabupaten/kota
+    // sebenarnya dari data wilayah resmi; Kota Bima dan Dompu tetap dua kejadian berbeda.
+    expect(scraped.incidents.map((incident) => incident.kabupatenNames[0])).toEqual(["Kota Bima", "Dompu"]);
     const bima = classified.filter((incident) => /bima/i.test(incident.title));
     expect(bima).toHaveLength(1);
     expect(bima[0].corroboratingSources).toHaveLength(2);

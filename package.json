@@ -28,6 +28,7 @@
     "audit:verify": "tsx scripts/audit-verify.ts",
     "audit:privacy": "tsx scripts/audit-privacy.ts",
     "audit:coverage": "tsx scripts/audit-coverage.ts",
+    "region:gazetteer": "tsx scripts/build-region-gazetteer.ts",
     "retention:run": "tsx scripts/retention-run.ts",
     "notify:run": "tsx scripts/notify-run.ts",
     "verify": "tsx scripts/verify.ts"

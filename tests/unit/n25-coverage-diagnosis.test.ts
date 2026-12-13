@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { geocodeCleanNewsText, INDONESIA_38_PROVINCES } from "@/lib/live/indonesiaGeocoder";
+import { geocodeNewsArticle } from "@/lib/live/newsGeocoder";
 import { evaluateNewsRelevance } from "@/lib/live/newsFilterEngine";
 import { hasHazardVocabulary } from "@/lib/live/newsGate";
 import { fetchNewsIncidents } from "@/lib/live/newsScraper";
@@ -94,46 +95,46 @@ describe("N25-1 · pagar presisi (tetap hijau sejak kartu ini)", () => {
 });
 
 describe("N25-1 · D-1 saringan menolak kejadian nyata (dibalik oleh N25-3)", () => {
-  // Kini gagal: 6 dari 47 butir kejadian nyata ditolak/dibuang (DITOLAK_TANPA_BUKTI_KEJADIAN, DITOLAK_MITIGASI_PENCEGAHAN,
-  // prasaring kosakata). Dibalik menjadi `it` oleh N25-3 tanpa menurunkan ekspektasi.
-  it.fails("semua butir kejadian nyata fixture lolos gerbang (D-1)", () => {
+  // Sebelum N25-3, 6 dari 47 butir kejadian nyata ditolak/dibuang (DITOLAK_TANPA_BUKTI_KEJADIAN, DITOLAK_MITIGASI_PENCEGAHAN,
+  // prasaring kosakata); dibalik menjadi `it` oleh N25-3 tanpa menurunkan ekspektasi.
+  it("semua butir kejadian nyata fixture lolos gerbang (D-1)", () => {
     const rejected = POSITIVES.filter((i) => !passesGate(i)).map((i) => i.id);
     expect(rejected).toEqual([]);
   });
 
-  it("bukti: butir pola 'genangan/luapan', 'terancam setelah retak', 'tanah gerak', dan 'retakan tanah' kini ditolak/dibuang", () => {
-
+  it("pembalikan: butir pola 'genangan/luapan', 'terancam setelah retak', 'tanah gerak', 'retakan tanah', dan laporan hanya-angka kini lolos", () => {
     const byId = new Map(ITEMS.map((i) => [i.id, i] as const));
     // K002 genangan + luapan (tanpa kata kerja kejadian), K021 'terancam' setelah kerusakan nyata,
-    // K022 'tanah gerak', K025 'retakan tanah' (prasaring kosakata), K010 'luapan ... masuk rumah'.
-    for (const id of ["K002", "K010", "K021", "K022", "K025"]) {
+    // K022 'tanah gerak', K025 'retakan tanah' (prasaring kosakata), K010 'luapan ... masuk rumah',
+    // K042 laporan penanganan yang hanya memuat angka dampak.
+    for (const id of ["K002", "K010", "K021", "K022", "K025", "K042"]) {
       const item = byId.get(id);
       expect(item, id).toBeDefined();
-      expect(passesGate(item as CoverageItem), `${id} seharusnya dibuang gerbang saat ini`).toBe(false);
+      expect(passesGate(item as CoverageItem), `${id} harus lolos gerbang`).toBe(true);
     }
   });
 });
 
 describe("N25-1 · D-3 geocoding turun ke provinsi (dibalik oleh N25-3)", () => {
-  it.fails("kabupaten/kota yang benar ada pada kabupatenNames untuk semua butir kejadian (D-3)", () => {
+  it("kabupaten/kota yang benar ada pada kabupatenNames untuk semua butir kejadian (D-3)", () => {
     const wrong = POSITIVES.filter((item) => {
-      const geo = geocodeCleanNewsText(item.title, item.snippet, item.publisher);
+      const geo = geocodeNewsArticle(item.title, item.snippet, item.publisher);
       const expected = stripAdminPrefix(item.regionExpected?.kabupaten ?? "");
       return !geo || !geo.kabupatenNames.some((name) => stripAdminPrefix(name) === expected);
     }).map((i) => i.id);
     expect(wrong).toEqual([]);
   });
 
-  it.fails("geoPrecision jujur: label 'kabupaten' tidak boleh berisi nama provinsi sebagai kabupaten (D-3)", () => {
+  it("geoPrecision jujur: label 'kabupaten' tidak boleh berisi nama provinsi sebagai kabupaten (D-3)", () => {
     const provinces = new Set(INDONESIA_38_PROVINCES.map((p) => p.toLowerCase()));
     const dishonest = POSITIVES.filter((item) => {
-      const geo = geocodeCleanNewsText(item.title, item.snippet, item.publisher);
+      const geo = geocodeNewsArticle(item.title, item.snippet, item.publisher);
       return !!geo && geo.geoPrecision === "kabupaten" && geo.kabupatenNames.every((n) => provinces.has(n.toLowerCase()));
     }).map((i) => i.id);
     expect(dishonest).toEqual([]);
   });
 
-  it("bukti: Trenggalek, Padang Pariaman, Bima, dan Dompu kini jatuh ke nama provinsi", () => {
+  it("bukti: geocoder DASAR (geocodeCleanNewsText) tetap jatuh ke nama provinsi; pembungkus N25-3 yang memperbaikinya", () => {
     const pick = (id: string) => {
       const item = ITEMS.find((i) => i.id === id) as CoverageItem;
       return geocodeCleanNewsText(item.title, item.snippet, item.publisher);

@@ -14,7 +14,8 @@
  * (produksi: `Date.now()`; audit: `referenceNow` golden set) sehingga hasil audit identik antar-putaran.
  */
 
-import { classifyHazardFromText, geocodeCleanNewsText } from "@/lib/live/indonesiaGeocoder";
+import { classifyHazardFromText } from "@/lib/live/indonesiaGeocoder";
+import { geocodeNewsArticle } from "@/lib/live/newsGeocoder";
 import { getFreshnessWindowHours } from "@/lib/live/lifecycleEngine";
 import { evaluateNewsRelevance } from "@/lib/live/newsFilterEngine";
 import {
@@ -310,7 +311,7 @@ export function evaluateNewsGate(
     };
   }
 
-  const geo = geocodeCleanNewsText(input.title, input.description, input.publisher);
+  const geo = geocodeNewsArticle(input.title, input.description, input.publisher);
   if (!geo) {
     return {
       verdict: "TOLAK",

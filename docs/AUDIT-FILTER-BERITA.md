@@ -302,3 +302,27 @@ Upaya pertama bagian M — menjadikan "untuk/kepada/bagi" penanda anak kalimat p
 | 4 | `/sumber-data` menampilkan kesehatan dan mutu tiap sumber + peringatan otomatis | **Terpenuhi** | `n20-source-monitor`, `n20-news-source-stats`, `n20-source-monitor-store`, E2E `n20-pemantau` |
 | 5 | Simulasi, sidik jejak, Tur 20 Bab tidak berubah; semua tes lolos lewat `verify` | **Terpenuhi** — lihat §10.1-§10.5 | `npm.cmd run verify` exit 0 |
 
+## 11. Perluasan kosakata dan pembetulan prakiraan (kartu `N25-3`, Track G)
+
+Dipicu diagnosis N25-1 (D-1): enam butir kejadian nyata-sintetis (K002, K010, K021, K022, K025, K042) ditolak karena media lokal tidak memakai kata "banjir/longsor" atau kata kerja kejadian baku. Setiap perluasan di bawah punya butir penguji; seluruhnya berlaku untuk jalur produksi yang sama (`evaluateNewsRelevance`).
+
+| Perluasan | Tempat | Butir penguji (fixture `news-coverage-n25.json`) |
+|---|---|---|
+| "genangan", "luapan", "sungai meluap", "kali meluap", "air merendam", "tanah gerak", "pergerakan tanah", "amblas", "retakan tanah" sebagai cue bahaya spesifik (`HAZARD_CUES_LOCAL_PHRASING`) | `newsFilterLexicon.ts` | K002 (genangan + luapan), K010 (luapan masuk rumah), K022 (tanah gerak), K025 (retakan tanah) |
+| "tanah gerak", "retak", "retakan", "retakan tanah", "air merendam" pada prasaring kosakata | `HAZARD_VOCABULARY_PHRASES` | K022, K025 |
+| Angka dampak eksplisit (angka + RT/RW/KK/jiwa/rumah/desa/dusun/kelurahan/kecamatan/cm) dihitung bukti kejadian, **hanya bila ada kata benda bahaya sebenarnya** | `matchImpactFigures` + `newsFilterEngine.ts` | K042 (laporan penanganan yang hanya memuat angka dampak) |
+| "terancam/mengancam/ancaman" **sesudah kerusakan nyata** (retak, rusak, terendam, mengungsi, …) tidak lagi dibaca prakiraan; penanda prakiraan lain tetap menolak | `isThreatAfterRealDamage` di `newsRejectRules.ts` | K021 |
+| Kata benda bahaya diperluas (genangan, luapan, meluap, tanah gerak, pergerakan tanah, amblas, banjir rob) agar penjaga bukti kejadian mengenalinya | `HAZARD_NOUN_REGEX` | K002, K022 |
+
+Catatan: "meluap" **tidak** ditambahkan sebagai cue bahaya tersendiri karena sudah kata kerja kejadian (`EVENT_VERBS`); menambahkannya menghitung ganda dan mengubah zona abu-abu pada `news-filter.test.ts` dan `live-fail-closed-gatekeeper.test.ts` (ekspektasi kedua tes itu tidak diubah).
+
+### Hasil (golden set N20, 288 butir, `npm.cmd run audit:news -- --no-write`)
+
+| Ukuran | Sebelum N25-3 | Sesudah N25-3 | Ambang |
+|---|---|---|---|
+| Presisi | 100% | **100%** | >= 95% |
+| Recall | 100% | **100%** | >= 85% |
+| FP `bukan_bencana_alam` / `metafora` / `seremonial` | 0 / 0 / 0 | **0 / 0 / 0** | 0 |
+| Fixture cakupan N25 (47 butir kejadian) | 41 lolos gerbang | **47 lolos gerbang** (K002/K010/K021/K022/K025/K042 dibalik) | semua |
+
+Peringatan kejujuran: angka golden set tetap DALAM-SAMPEL (lihat §10.1). Fixture cakupan N25 sintetis dan ditulis ulang; ia membuktikan perilaku, bukan akurasi produksi.

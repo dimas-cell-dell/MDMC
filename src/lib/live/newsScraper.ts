@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import {
   classifyHazardFromText,
-  geocodeCleanNewsText,
   makeIncidentCirclePolygon,
 } from "@/lib/live/indonesiaGeocoder";
+import { geocodeNewsArticle } from "@/lib/live/newsGeocoder";
 import {
   evaluateNewsRelevance,
   verifyAmbiguousNewsWithAI,
@@ -323,7 +323,7 @@ export async function fetchNewsIncidents(options: {
     });
 
     // 2. Geocoding Ketat pada Teks Bersih (tanpa nama penerbit, TANPA fallback DIY/nasional)
-    const geo = geocodeCleanNewsText(
+    const geo = geocodeNewsArticle(
       item.title,
       item.description,
       item.publisher

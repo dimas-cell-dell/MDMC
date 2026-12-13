@@ -37,7 +37,7 @@ export interface NewsRejectHit {
  * ----------------------------------------------------------------------------------------------- */
 
 const HAZARD_NOUN_REGEX =
-  /\b(?:banjir|longsor|gempa|gempabumi|tsunami|erupsi|meletus|letusan|puting beliung|angin kencang|angin ribut|badai|siklon|topan|kekeringan|karhutla|likuifaksi|lahar|abrasi|gelombang tinggi|gelombang pasang|awan panas|hujan abu|pohon tumbang|tanah bergerak|kebakaran hutan|kebakaran lahan|kabut asap|titik panas|air bah)\b/;
+  /\b(?:banjir|longsor|gempa|gempabumi|tsunami|erupsi|meletus|letusan|puting beliung|angin kencang|angin ribut|badai|siklon|topan|kekeringan|karhutla|likuifaksi|lahar|abrasi|gelombang tinggi|gelombang pasang|awan panas|hujan abu|pohon tumbang|tanah bergerak|kebakaran hutan|kebakaran lahan|kabut asap|titik panas|air bah|genangan|luapan|meluap|tanah gerak|pergerakan tanah|amblas|banjir rob)\b/;
 
 /** Deskriptor risiko yang BUKAN kejadian: "jalur rawan longsor", "potensi banjir", "waspada gempa", dst. */
 const RISK_DESCRIPTOR_STRIP_REGEX =
@@ -320,9 +320,26 @@ function findForecastMarker(normText: string): string | undefined {
   return FORECAST_MARKER_REGEX.exec(normText.replace(ALERT_LEVEL_STRIP_REGEX, " "))?.[0];
 }
 
+/**
+ * N25-3: "terancam/mengancam/ancaman" SETELAH kerusakan atau korban nyata di judul yang sama ("8 Rumah Warga Retak dan
+ * Terancam Longsor", "Rumah Terendam, Ratusan KK Mengungsi dan Terancam Banjir Susulan") menggambarkan RISIKO LANJUTAN dari
+ * kejadian yang sudah terjadi, bukan seluruh peristiwa. Hanya berlaku bila SATU-SATUNYA penanda prakiraan adalah kata
+ * ancaman itu (bukan "berpotensi/diprediksi/diimbau"), dan kerusakan nyata muncul SEBELUM kata ancaman.
+ */
+const THREAT_ONLY_REGEX = /\b(?:terancam|mengancam|ancaman)\b/g;
+const REAL_DAMAGE_BEFORE_THREAT_REGEX =
+  /\b(?:retak|retakan|rusak|roboh|ambruk|hancur|hanyut|terendam|tergenang|tertimbun|amblas|mengungsi|diungsikan|dievakuasi|tewas|meninggal|korban)\b.*\b(?:terancam|mengancam|ancaman)\b/;
+
+function isThreatAfterRealDamage(normTitle: string): boolean {
+  const stripped = normTitle.replace(ALERT_LEVEL_STRIP_REGEX, " ").replace(THREAT_ONLY_REGEX, " ");
+  if (FORECAST_MARKER_REGEX.test(stripped)) return false;
+  return REAL_DAMAGE_BEFORE_THREAT_REGEX.test(normTitle);
+}
+
 function detectForecast(normTitle: string, hasConcreteEventInTitle: boolean): NewsRejectHit[] {
   if (hasConcreteEventInTitle) return [];
   if (OFFICIAL_WARNING_REGEX.test(normTitle) && hasActualHazardNoun(normTitle)) return [];
+  if (isThreatAfterRealDamage(normTitle)) return [];
   const marker = findForecastMarker(normTitle);
   if (!marker) return [];
   return [{ layer: "prakiraan", label: `prakiraan/peringatan dini, belum terjadi ("${marker}")` }];

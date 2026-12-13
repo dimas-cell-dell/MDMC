@@ -1014,6 +1014,12 @@ export const HAZARD_VOCABULARY_PHRASES: readonly string[] = [
   "hotspot",
   "hutan terbakar",
   "lahan terbakar",
+  // N25-3: pola kejadian yang sering ditulis tanpa kata "banjir/longsor"
+  "tanah gerak",
+  "retak",
+  "retakan",
+  "retakan tanah",
+  "air merendam",
 ] as const;
 
 /** Pola numerik pelengkap kosakata prasaring (pada teks ternormalisasi): "gelombang 4 meter", "M 5,3". */
@@ -1093,7 +1099,25 @@ export const HAZARD_CUES_DRY_FIRE: readonly string[] = [
   "tangki air bersih",
 ] as const;
 
+/**
+ * N25-3 (D-1): kata kejadian yang dipakai media lokal tanpa kata "banjir/longsor" ("Genangan ... Akibat Luapan Kali",
+ * "Tanah Gerak", "Retakan Tanah Meluas"). Tiap butir dijaga satu butir golden penguji (`docs/AUDIT-FILTER-BERITA.md`).
+ */
+export const HAZARD_CUES_LOCAL_PHRASING: readonly string[] = [
+  "genangan",
+  "luapan",
+  // "meluap" sendiri sudah kata kerja kejadian (EVENT_VERBS); memasukkannya lagi menghitung ganda dan mengubah zona abu-abu.
+  "sungai meluap",
+  "kali meluap",
+  "air merendam",
+  "tanah gerak",
+  "pergerakan tanah",
+  "amblas",
+  "retakan tanah",
+] as const;
+
 export const HAZARD_SPECIFIC_CUES: readonly string[] = [
+  ...HAZARD_CUES_LOCAL_PHRASING,
   ...HAZARD_CUES_SEISMIC,
   ...HAZARD_CUES_VOLCANO,
   ...HAZARD_CUES_FLOOD,
@@ -1272,6 +1296,24 @@ export function matchLexiconPhrases(
   }
 
   return matched;
+}
+
+/**
+ * N25-3 (D-1): ANGKA DAMPAK EKSPLISIT ("116 KK", "422 jiwa", "49 rumah", "32 RT", "108 cm") adalah bukti kejadian: laporan
+ * penanganan resmi sering tidak memuat kata kerja kejadian apa pun, hanya angka. Dipakai pada teks TERNORMALISASI
+ * (`1.200` menjadi `1 200`) dan HANYA bersama nama bahaya aktual (dijaga pemanggil). Murni; bukan ekstraktor dampak
+ * (itu `impact/impactExtractor.ts`, N25-4).
+ */
+const IMPACT_FIGURE_REGEX =
+  /(?:^| )(\d{1,3}(?: \d{3})*|\d+)(?: sampai \d+| \d{1,3}(?= (?:rt|rw|kk|kepala keluarga|jiwa|rumah|unit rumah|desa|dusun|kelurahan|kecamatan|cm|centimeter)(?: |$)))? (rt|rw|kk|kepala keluarga|jiwa|rumah|unit rumah|desa|dusun|kelurahan|kecamatan|cm|centimeter)(?= |$)/g;
+
+export function matchImpactFigures(normalizedText: string): string[] {
+  if (!normalizedText) return [];
+  const labels = new Set<string>();
+  for (const match of normalizedText.matchAll(IMPACT_FIGURE_REGEX)) {
+    labels.add(`angka dampak: ${match[1]} ${match[2]}`);
+  }
+  return [...labels];
 }
 
 /**

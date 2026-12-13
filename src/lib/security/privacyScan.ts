@@ -108,6 +108,12 @@ export function scanTextForPrivacy(text: string, context: PrivacyScanContext): P
   return findings;
 }
 
+/**
+ * Data wilayah administratif publik (N25-3): nama desa/kelurahan resmi seperti "Bu Alam" atau "Pak Tegal" adalah nama
+ * TEMPAT, bukan orang. Pola nama berhonorifik dilewati HANYA untuk berkas ini; telepon/NIK/rekening/email tetap dipindai.
+ */
+const PLACE_NAME_DATA_PREFIX = "data/gazetteer/";
+
 const SELF_FILES: ReadonlySet<string> = new Set(["src/lib/security/privacyScan.ts", "tests/unit/n24-privacy-audit.test.ts"]);
 
 /** Memindai seluruh berkas teks repositori (jalur dan batas ukuran sama dengan pemindai rahasia). */
@@ -128,7 +134,11 @@ export function scanRepositoryForPrivacy(rootDir: string): PrivacyReport {
       continue;
     }
     scanned += 1;
-    for (const finding of scanTextForPrivacy(text, { fictionalNames })) findings.push({ ...finding, file: relativePath });
+    const placeNameData = relativePath.split(path.sep).join("/").startsWith(PLACE_NAME_DATA_PREFIX);
+    for (const finding of scanTextForPrivacy(text, { fictionalNames })) {
+      if (placeNameData && finding.kind === "nama") continue;
+      findings.push({ ...finding, file: relativePath });
+    }
   }
   return { scannedFiles: scanned, findings };
 }

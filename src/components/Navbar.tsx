@@ -24,6 +24,7 @@ import {
   LogIn,
   LogOut,
   Mountain,
+  Newspaper,
   PlayCircle,
   Radar,
   Radio,
@@ -165,6 +166,12 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
     id: "laporan",
     label: "Laporan & Dana",
     items: [
+      {
+        href: "/briefing",
+        label: "Briefing Pagi",
+        description: "Ringkasan harian bersumber & Tanya Data",
+        icon: Newspaper,
+      },
       {
         href: "/sitrep",
         label: "SITREP A–L",

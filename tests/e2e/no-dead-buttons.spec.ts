@@ -78,6 +78,8 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   { path: "/latihan", name: "Mode Latihan", ready: "latihan-page" },
   // N22-4: uji pengguna anonim (tugas berwaktu + SUS).
   { path: "/uji-pengguna", name: "Uji Pengguna", ready: "uji-pengguna-page" },
+  // N23-1: Briefing Pagi Ketua MDMC + Tanya Data.
+  { path: "/briefing", name: "Briefing Pagi Ketua MDMC", ready: "briefing-page" },
 ];
 
 interface DomAuditResult {

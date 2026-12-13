@@ -194,3 +194,10 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Pengiriman anonim tanpa login:** siapa pun yang dapat membuka halaman dapat mengirim sesi (dibatasi 2000 baris dan validasi ketat); belum ada pembatas laju per perangkat (sengaja tidak menyimpan IP/perangkat demi anonimitas), sehingga data dapat dicemari pengiriman palsu. Gunakan untuk sesi terfasilitasi.
 - **Pencatat waktu berjalan di peramban** (jam klien) dan tidak memeriksa apakah tugas benar-benar dikerjakan; keberhasilan adalah penilaian diri partisipan/fasilitator.
 - **Tugas** t2 dan t4 membutuhkan akun uji Mode Live; halaman tidak memverifikasi tugas dilakukan.
+## 16. Briefing Pagi & Tanya Data (N23-1)
+
+- **Parser aturan, bukan pemahaman bahasa bebas:** Tanya Data mencocokkan kata kunci berbobot pada 15 templat; kalimat yang kompleks, bernegasi, atau campuran beberapa pertanyaan dapat salah dipetakan atau ditolak. Penolakan selalu jujur, tetapi cakupannya sempit. Tidak ada adaptor LLM yang terpasang; flag `MDIS_ASK_LLM=on` hanya membuka titik sambung (jawaban wajib bersumber).
+- **Mode Live membaca data tersimpan:** briefing tidak memanggil jaringan; hidrologi hanya dari pembacaan yang sudah disimpan oleh Pemantauan Dini (lebih tua dari 6 jam tidak disajikan sebagai terkini), Status Resmi hanya dari kolom resmi pada insiden Live (peringatan BMKG terbaru ada di Pemantauan Dini). Kesehatan sumber hanya ada bila pemantau sumber pernah berjalan.
+- **Belum ada di Live:** hoaks (tidak ada penyimpanan hoaks Live), Kelas Respons, perkiraan terdampak/pengungsi, kebutuhan, dan donasi; bagian itu ditahan atau dijawab "belum tersedia".
+- **Indeks risiko wilayah (Simulasi)** berasal dari mesin Siaga model konseptual berlabel `SIMULASI`, bukan peta bahaya resmi. Peringkat Live hanya dari curah hujan 1 jam hasil analisis model (bukan pos hujan).
+- **Dengarkan** bergantung pada suara id-ID di perangkat; tanpa suara hanya subtitel.

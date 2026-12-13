@@ -99,6 +99,11 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mo
 ### 2.10 Uji Pengguna & Skor SUS (N22-4)
 - **Membuka:** menu **Lapangan -> Uji Pengguna** (`/uji-pengguna`). Centang persetujuan, pilih kelompok (opsional), kerjakan tugas dengan **Mulai tugas** lalu **Berhasil/Tidak berhasil** (waktu dicatat otomatis), isi 10 butir SUS (1-5), dan **Kirim jawaban**. Skor SUS Anda (0-100) langsung tampil.
 - **Anonim:** tidak ada nama, kontak, atau akun yang disimpan. Ringkasan (jumlah partisipan, rata-rata SUS, tugas tersulit) tampil di **Kesiapan Pilot -> Hasil Uji Pengguna**. Hasil dari data simulasi **bukan** bukti kesiapan operasional. Protokol fasilitator: `docs/PANDUAN-UJI-PENGGUNA.md`.
+### 2.11 Briefing Pagi Ketua MDMC & Tanya Data (N23-1)
+- **Membuka:** menu **Laporan & Dana -> Briefing Pagi** (`/briefing`). Mengikuti sakelar mode: **Simulasi** memakai angka dari fakta dunia yang sama dengan layar lain; **Live** membaca data tersimpan tanpa jaringan.
+- **Isi:** (1) kejadian aktif & perubahan, (2) Tingkat Siaga/Kelas Respons **Internal MDMC (usulan)** berdampingan dengan kolom **Status Resmi** yang terpisah, (3) wilayah paling berisiko beserta dasar penilaian, (4) kapasitas berstatus unknown (tidak dihitung tersedia), (5) tindak lanjut jatuh tempo (AAR), (6) hoaks aktif, (7) cuaca/hidrologi dan sumber yang mati (Live). Setiap butir memiliki tautan **Sumber**. Bagian tanpa data **ditahan** dan alasannya ditampilkan.
+- **Dengarkan:** membacakan butir lewat suara peramban (id-ID) dengan subtitel; bila suara tidak tersedia, subtitel tetap berjalan. **Hentikan** menghentikan.
+- **Tanya Data:** ketik pertanyaan atau pilih contoh. Jawaban dihitung dari data briefing dan selalu menyertakan sumber. Pertanyaan di luar cakupan dijawab `Belum dapat dijawab dari data yang ada` beserta saran; pertanyaan tentang pasal/kewenangan tidak dijawab di sini (lihat **Pustaka Aturan**).
 ---
 
 ## 3. Panduan Operasional Modul Utama

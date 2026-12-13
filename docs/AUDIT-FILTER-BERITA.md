@@ -159,7 +159,7 @@ AGENTS.md §3.2 melarang mengomit tes gagal, sehingga keempat asersi itu dipasan
 
 ## 9. Angka SESUDAH perbaikan (kartu `N20-2`)
 
-Semua angka dari `npm.cmd run audit:news -- --strict` (exit 0, "AMBANG MUTU: SEMUA TERPENUHI") dan tes pada commit kartu `N20-2`. `N20-6` menambahkan regresi penuh fase di bagian ini.
+Semua angka dari `npm.cmd run audit:news -- --strict` (exit 0, "AMBANG MUTU: SEMUA TERPENUHI") dan tes pada commit kartu `N20-2`. Regresi penuh fase (kartu `N20-6`) ada di §10.
 
 ### 9.1 Golden set
 
@@ -226,3 +226,79 @@ npm.cmd run test:unit -- tests/unit/n20-news-gate.test.ts tests/unit/n20-news-go
 ```
 
 Tes `n20-news-gate.test.ts` (203 tes): prasaring frasa utuh, jendela kesegaran per bahaya (selaras N13), urutan gerbang, tiap lapisan tolak (dengan contoh pengecualian), bukti nominal, klasifikasi bahaya dan gazetteer (termasuk uji properti semua kata kunci tambahan), dedupe murni dan lewat jalur produksi (`fetchNewsIncidents` → `classifyTrustTier` dengan RSS tiruan), struktur kueri RSS, kesamaan produksi dan audit atas seluruh golden set, serta determinisme dua putaran tanpa panggilan jaringan.
+
+## 10. Regresi penuh fase N20 (kartu `N20-6`)
+
+Angka bagian ini berasal dari `npm.cmd run audit:news -- --strict` (exit 0), seluruh `npm.cmd run test:unit`, dan `npm.cmd run verify` pada commit kartu `N20-6`. Pembanding **sebelum** adalah titik awal fase (`ff98bbc`, golden set 253 butir, §3).
+
+### 10.1 Golden set: sebelum fase vs sesudah fase
+
+| Ukuran | SEBELUM fase (253 butir) | SESUDAH `N20-2` (272 butir) | **SESUDAH `N20-6` (288 butir)** | Ambang L2 |
+|---|---|---|---|---|
+| Matriks | TP 68 · FP 14 · FN 29 · TN 142 | TP 103 · FP 0 · FN 0 · TN 169 | **TP 111 · FP 0 · FN 0 · TN 177** | — |
+| Presisi | 82,9% | 100% | **100%** | ≥ 95% |
+| Recall | 70,1% | 100% | **100%** | ≥ 85% |
+| FP `bukan_bencana_alam` · `metafora` · `seremonial` | 2 · 1 · 0 | 0 · 0 · 0 | **0 · 0 · 0** (bocor 0/23 · 0/22 · 0/38) | 0 |
+| Recall per bahaya (12 jenis) | terendah karhutla 1/7, erupsi 4/9 | semuanya 100% | **semuanya 100%** | — |
+| Klasifikasi jenis bahaya (informatif) | 65/68 (95,6%) | 99/103 (96,1%) | **107/111 (96,4%)** | — |
+
+Kartu `N20-3`, `N20-4`, dan `N20-5` tidak mengubah keputusan gerbang (golden set tetap TP 103 / FP 0 / FN 0 / TN 169 pada tiap kartu itu). `N20-6` menambah **16 butir** (P104–P111 positif, N170–N177 negatif), seluruhnya ditulis ulang dari temuan luar-sampel §10.2; ke-272 butir lama tetap benar semuanya (FP = FN = 0 pada 288 butir).
+
+**Peringatan keras (kejujuran angka):** 100% di atas tetap angka **DALAM-SAMPEL**: golden set dipakai menyetel filter, dan 16 butir baru lahir dari kebocoran yang justru sudah diperbaiki. Fungsinya penjaga regresi (`n20-news-golden.test.ts`), bukan klaim akurasi produksi. Estimasi luar-sampel ada di §10.2.
+
+### 10.2 Uji luar-sampel: tangkapan RSS nyata baru (22 umpan aktif)
+
+Satu tangkapan pada 2026-12-13 (≈02:25 UTC) dari seluruh 22 umpan aktif registri `N20-4`: 941 butir mentah, 569 dibuang prasaring, 128 usang, 25 duplikat judul persis, **219 dievaluasi penuh**. Dijalankan lewat jalur produksi `fetchNewsIncidents` → `classifyTrustTier`. Tangkapan disimpan **di luar repo** (hak cipta; master I-19). Sesudah perbaikan, tangkapan yang sama dimainkan ulang dengan `fetch` tiruan pada jam acuan yang sama, sehingga sebelum/sesudah sebanding. Tidak satu pun tes memakai jaringan (master I-5).
+
+| Ukuran | SEBELUM perbaikan `N20-6` (kode `5d58e42`, jaringan nyata) | SESUDAH (kode `N20-6`, tangkapan sama diputar ulang) |
+|---|---|---|
+| Insiden diterima → pin (setelah klasifikasi kepercayaan + dedupe) | 84 → 41 | 85 → **47** |
+| Ditolak dan tercatat untuk audit | 135 | 134 |
+| Pin yang salah menurut tinjauan manual (§di bawah) | ±6–7 dari 41 ⇒ presisi pin **±83–85%** | **1 jelas + 4 pinggiran** dari 47 ⇒ presisi pin **±97,9%** (≥ 89,4% bila keempat pinggiran dihitung salah) |
+| Laporan kejadian nyata yang tertolak | ±9–10 | ±5–8 (kelas yang tersisa di §10.4) |
+| Gempa: insiden → pin | 15 → 4 (dua kelompok salah-gabung yang memuat gempa di tempat berbeda) | 15 → **12** pin berbeda (satu gempa dari 3 media menyatu: Tier 2) |
+
+**Tinjauan manual** dilakukan **satu peninjau (agen)** atas 47 pin dan 134 butir yang ditolak — bukan label independen, dan kelas yang sudah diperbaiki bersifat dalam-sampel. Pin yang disingkirkan perbaikan (judul ditulis ulang): kecelakaan pekerja tersengat listrik; kunjungan pejabat "tinjau wilayah terdampak"; PLN perbaiki jaringan rusak sambil menyalurkan bantuan; prakiraan BMKG "hujan guyur" (sempat Tier 2); pemetaan ruas jalan "rawan pohon tumbang"; prakiraan "diguyur hujan, berpotensi terjadi"; penyaluran bantuan untuk korban puting beliung/pohon tumbang. Pin yang dipulihkan (laporan kejadian nyata): erupsi dengan "kolom debu", angin kencang di Lombok Barat, guguran Merapi, gempa "getarkan" di Gayo Lues, dua buletin gempa berpenerbit "the OPINI" (Tahuna; Melonguane menyatu dengan Liputan6 dan BMKG), serta 8 pin gempa tambahan yang sebelumnya terserap ke dua kelompok salah-gabung.
+
+Sisa pin yang dinilai salah: **1 jelas** (fitur kisah warga desa yang masih terisolasi pascabanjir bandang; Tier 2 karena dua media) dan **4 pinggiran** (rilis lembaga amal tentang dampak banjir bandang; rekap lembaga penanggulangan bencana "tujuh daerah dilanda bencana hidrometeorologi"; fitur kisah pribadi yang memuat rumah rusak diterjang puting beliung di Bekasi, terpeta ke "DKI Jakarta & Jabodetabek"; kebakaran lahan persawahan berusia 394 jam yang masih dalam jendela 2× karhutla).
+
+### 10.3 Akar masalah temuan luar-sampel dan perbaikannya
+
+Setiap baris punya tes di `tests/unit/n20-news-realfeed.test.ts` (bagian A–M) dengan kontrol positif/negatif agar perbaikan menyempit, bukan melebar.
+
+| Bagian | Gejala pada RSS nyata | Akar masalah | Perbaikan |
+|---|---|---|---|
+| A | Buletin gempa dan laporan longsor ditolak | Cuplikan Google News berbentuk "Judul Penerbit" **tanpa pemisah**; nama penerbit ("Opini …", "Jurnal …", "the OPINI") ikut dihitung sebagai kata penalti genre | `stripPublisherFromNewsText` juga memotong penerbit di ujung teks tanpa pemisah |
+| B | Prakiraan cuaca lolos | "Hujan guyur …, waspada petir/angin kencang" dihitung kejadian | `guyur/mengguyur/diguyur` menjadi kata kerja lunak prakiraan |
+| C | Pekerja tersengat listrik lolos | Tidak ada pola non-alam untuk sengatan listrik | Pola baru "tersengat/tersetrum/kesetrum listrik" ⇒ non-alam (kecuali bahaya sebenarnya disebut) |
+| D | Pemetaan "rawan pohon tumbang" lolos | Frasa kerentanan dihitung kata kerja kejadian | `neutralizeSusceptibilityPhrases` (hanya untuk bukti; deteksi mitigasi tetap membaca teks asli) |
+| E | "PLN perbaiki jaringan rusak" lolos | Kata kerusakan menerangkan benda yang diperbaiki | `stripRepairObjects` pada klausa utama |
+| F | Kunjungan pejabat "tinjau wilayah terdampak" lolos | Frasa kunjungan hanya mengenal korban/pengungsi/posko | Frasa kunjungan diperluas (wilayah, dampak, kondisi, kerusakan, …) |
+| G | Gempa "getarkan wilayah …" tertolak | "Getarkan/digetarkan" bukan kata kerja kejadian | Ditambahkan ke kata kerja kejadian |
+| H | Buletin gunung api tertolak | "Erupsi beruntun 5 kali", "13 kali guguran", "kolom debu" tanpa kata kerja | Hitungan kejadian vulkanik = bukti; penjaga prakiraan ("diprediksi erupsi 5 kali" tidak lolos) |
+| J | Berita Lombok tertolak (lokasi tidak dikenal) | Singkatan "Lobar", "Lotim" tidak ada di gazetteer | Ditambahkan; "Loteng" **sengaja tidak** (juga berarti "ruang atap") |
+| L | 15 insiden gempa runtuh menjadi 4 pin (dua kelompok salah-gabung) | Arah mata angin, deskriptor magnitudo/kedalaman, dan singkatan provinsi dihitung token pembeda; gempa boleh lintas provinsi | Token generik diperluas + penjaga magnitudo (selisih > 0,3 ⇒ kejadian berbeda; identik + provinsi sama + ≤ 3 jam ⇒ sama) |
+| M | "Salurkan bantuan untuk korban puting beliung dan pohon tumbang" lolos | Bahaya pada frasa **penerima** bantuan dihitung bukti kejadian di klausa utama | `stripBeneficiaryHazards` (hanya frasa "untuk/kepada/bagi … korban \<bahaya\>"; kata kerja kejadian yang berdiri sendiri tetap utuh sehingga laporan kejadian + bantuan tetap lolos) |
+
+Upaya pertama bagian M — menjadikan "untuk/kepada/bagi" penanda anak kalimat pada `extractMainClause` — **dibatalkan**: `n20-news-sources-pipeline` dan `n20-news-source-stats` (tes N20-4/N20-5, ekspektasi tidak diubah) menunjukkan judul "Lazismu salurkan bantuan untuk korban banjir RENDAM rumah di Demak, warga MENGUNGSI" ikut tertolak, padahal melaporkan kejadian sendiri. Perbaikan akhir lebih sempit (buang nama bahaya pada frasa penerima saja) dan judul itu dijadikan kontrol di tes M.
+
+### 10.4 Keterbatasan yang tersisa (diketahui, tidak ditutup pada `N20-6`)
+
+* **Judul nominal tanpa kata kerja** ("Banjir bandang di \<tempat\>") tetap ditolak fail-closed (`DITOLAK_TANPA_BUKTI_KEJADIAN`). Melonggarkannya membuka ratusan judul "banjir di …" (agenda, imbauan, rubrik) sehingga dibiarkan.
+* "\<Gunung\> berpotensi meletus": "meletus" dihitung kata kerja kejadian konkret (perilaku lama, tidak diubah); prakiraan dengan "erupsi" tetap ditolak.
+* **Laporan tindak lanjut/pascabencana** (kesaksian korban, pembersihan material, kesulitan air bersih sesudah banjir) adalah kasus abu-abu §2.2; sebagian tertolak.
+* Judul yang hanya menyebut desa/dusun tanpa kabupaten ditolak (`DITOLAK_LOKASI_TIDAK_DIKENAL`, fail-closed).
+* Gazetteer mengelompokkan **Bekasi dan Depok ke "DKI Jakarta & Jabodetabek"** (pemetaan provinsi kasar yang sudah ada sebelum fase ini), bukan Jawa Barat.
+* Estimasi recall luar-sampel kasar ±80–90% dan presisi pin ±90–98% (satu peninjau; rentang menggambarkan penghitungan butir pinggiran). Kelas kebocoran baru akan terus muncul pada umpan nyata: masukkan lewat `npm.cmd run audit:news -- --export-feedback` + tinjauan manusia, bukan tambalan otomatis (master I-19, `N20-3`).
+* Kueri Google News yang dipersempit tetap belum divalidasi ke jaringan nyata oleh tes (dilarang I-5); tangkapan nyata §10.2 memuat butir dari umpan Google News sehingga jalur parsing terbukti, tetapi kualitas hasil kueri belum diukur terpisah.
+
+### 10.5 Kriteria terima L2 §4 → bukti
+
+| # | Kriteria | Status | Bukti |
+|---|---|---|---|
+| 1 | Golden set ≥ 200 butir; presisi ≥ 0,95; recall ≥ 0,85; 0 FP kategori kritis; tes tanpa jaringan | **Terpenuhi** | 288 butir (111 positif / 177 negatif); presisi 100%, recall 100%, kebocoran kritis 0/23 · 0/22 · 0/38 (dalam-sampel, §10.1); `n20-news-golden`, `n20-news-gate`, `n20-news-realfeed` (penjebak `fetch`) |
+| 2 | Sumber bertambah nyata; sisanya `tidak_tersedia` jujur | **Terpenuhi** | Registri 48 entri: 10 adaptor khusus, 22 umpan (14 baru, diverifikasi 2026-12-13), 16 `tidak_tersedia` beralasan; `n20-source-registry`, `n20-feed-adapter`, `n20-news-sources-pipeline`, E2E `n20-sumber` |
+| 3 | Tombol "Bukan bencana alam" bekerja; kandidat kamus aktif hanya setelah pengesahan manusia | **Terpenuhi** | `n20-news-feedback`, `n20-news-feedback-store`, E2E `n20-umpan-balik`; kandidat lahir `USULAN`, `DISAHKAN` hanya oleh klik `admin_pusat`/`pimpinan_pwm` |
+| 4 | `/sumber-data` menampilkan kesehatan dan mutu tiap sumber + peringatan otomatis | **Terpenuhi** | `n20-source-monitor`, `n20-news-source-stats`, `n20-source-monitor-store`, E2E `n20-pemantau` |
+| 5 | Simulasi, sidik jejak, Tur 20 Bab tidak berubah; semua tes lolos lewat `verify` | **Terpenuhi** — lihat §10.6 | `npm.cmd run verify` exit 0 |
+

@@ -12,13 +12,13 @@
 
 | Parameter | Nilai |
 |---|---|
-| **Status Proyek** | `MASTER RUN N19–N24 BERJALAN — TRACK A (FASE N19, TUR 20 BAB GAYA GAMADA) SELESAI & TERVERIFIKASI V3; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
-| **Sesi Terakhir Selesai** | `Kartu N19-6 (titik periksa V3 Track A): npm.cmd run verify exit 0 (12,21 mnt) · tur otomatis luring 1→20→Ringkasan di desktop dan ponsel: 20/20 bab, fallbacks 0, 0 galat konsol, sidik jejak identik antarputaran · durasi nyata 1× 437,9 dtk · INP ≤ 120 ms · axe 0 pelanggaran serius/kritis · 0 tombol mati di 24 rute` |
-| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (saat ini N20-1, Track B: golden set berita & audit presisi filter; baca seksi "Master Run N19–N24" di bawah). Fase Sesi 1–9 + R-UX + N12–N18 + N19 tetap lulus 100%.`** |
-| **Commit Terakhir** | `feat(n19-6): regresi penuh tur 20 bab gaya GAMADA dan pembaruan PROGRESS` *(hash: lihat `git log`; kartu sebelumnya `03c486d` = N19-5; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
-| **Sidik Jejak Dunia (`seed=2026`, `22:00`)** | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` *(39 event, identik secara byte pasca Track A / Fase N19 penuh, juga di dua putaran tur luring)* |
-| **Total Tes Unit Lulus** | `474` *(74 berkas — termasuk penjaga sidik jejak `m0-fingerprint-baseline`, indeks tur, narasi berfakta, serah-terima, ringkasan, dan `n19-*` lainnya)* |
-| **Total Tes E2E Playwright Lulus** | `82` *(20 berkas — termasuk 6 tes `n19-regresi-tur.spec.ts`: 2 putaran tur luring, INP, 3 audit axe; `no-dead-buttons.spec.ts` 24 rute / 566 tombol / 0 mati)* |
+| **Status Proyek** | `MASTER RUN N19–N24 BERJALAN — TRACK A (FASE N19, TUR 20 BAB GAYA GAMADA) DAN TRACK B (FASE N20, BERITA AKURAT & SUMBER KAYA) SELESAI & TERVERIFIKASI V3; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
+| **Sesi Terakhir Selesai** | `Kartu N20-6 (titik periksa V3 Track B): npm.cmd run verify exit 0 (13,59 mnt) · golden set 288 butir TP 111 / FP 0 / FN 0 / TN 177 (presisi 100%, recall 100%, DALAM-SAMPEL; SEBELUM fase 82,9% / 70,1%) · uji luar-sampel pada tangkapan RSS nyata 22 umpan: presisi pin ±83–85% → ±98% (satu peninjau) · 48 sumber terdaftar (22 umpan aktif, 16 tidak_tersedia) · /sumber-data dengan pemantau kesehatan · Tur 20 Bab fallbacks 0 · sidik jejak identik · 0 tombol mati di 25 rute` |
+| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (saat ini N21-1, Track C: kesiapan produksi — penyimpanan persisten opsDb, login/sesi, audit log berantai hash, notifikasi, registri sumber daya; baca lampiran L3 dan seksi "Master Run N19–N24" di bawah). Fase Sesi 1–9 + R-UX + N12–N18 + N19 + N20 tetap lulus 100%.`** |
+| **Commit Terakhir** | `feat(n20-6): regresi penuh fase N20, perbaikan saringan dari RSS nyata, dan pembaruan PROGRESS` *(hash: lihat `git log`; kartu sebelumnya `5d58e42` = N20-5; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
+| **Sidik Jejak Dunia (`seed=2026`, `22:00`)** | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` *(39 event, identik secara byte pasca Track B / Fase N20 penuh, juga di dua putaran tur luring)* |
+| **Total Tes Unit Lulus** | `1026` *(85 berkas — termasuk penjaga sidik jejak `m0-fingerprint-baseline`, golden set berita `n20-news-golden`, gerbang `n20-news-gate`, regresi RSS nyata `n20-news-realfeed`, registri/adaptor sumber, dan pemantau sumber)* |
+| **Total Tes E2E Playwright Lulus** | `97` *(23 berkas — termasuk `n20-umpan-balik`, `n20-sumber`, `n20-pemantau`; `no-dead-buttons.spec.ts` 25 rute / 566 tombol / 0 mati)* |
 
 ---
 
@@ -288,7 +288,12 @@
 - [x] **`N19-4`** Narasi berfakta 20 bab, suara/subtitel, DSL langkah, Jejak Data — commit `3de8de2`
 - [x] **`N19-5`** Ambil alih/resume, presenter, konstelasi, ringkasan penutup — commit `03c486d`
 - [x] **`N19-6`** Regresi penuh Track A (titik periksa V3) — commit `feat(n19-6)` (lihat `git log`)
-- [ ] **`N20-1`…`N20-6`** Track B — berita akurat & sumber kaya (L2)
+- [x] **`N20-1`** Golden set berita & audit presisi (RED) — commit `8287de1`
+- [x] **`N20-2`** Filter berlapis, usia berita, deduplikasi lintas media — commit `ff8e1d9`
+- [x] **`N20-3`** Umpan balik "Bukan Bencana Alam" + antrean kamus `USULAN` — commit `198d2a9`
+- [x] **`N20-4`** Registri sumber, adaptor umpan, otoritas daerah, kanal Persyarikatan — commit `0d69bc2`
+- [x] **`N20-5`** Pemantau kesehatan & mutu sumber (`/sumber-data`) — commit `5d58e42`
+- [x] **`N20-6`** Regresi penuh Track B (titik periksa V3) — commit `feat(n20-6)` (lihat `git log`)
 - [ ] **`N21-1`…`N21-6`** Track C — kesiapan produksi (L3)
 - [ ] **`N22-1`…`N22-5`** Track D — hidrologi, pascabencana, latihan, uji pengguna (L4)
 - [ ] **`N23-1`** Briefing pagi Ketua MDMC & Tanya Data · [ ] **`N23-2`** Rapat → Notulen · [ ] **`N23-3`** Laporan Warga · [ ] **`N23-4`** Palet perintah & misi terpandu
@@ -307,6 +312,21 @@
   - **Verifikasi Wajib:** `npm.cmd run verify` (build hermetik `.next-verify`, port 3101) **exit 0 dalam 12,21 menit**: `check:static` 0 pelanggaran · **`74` berkas / `474` tes unit lulus** · `next build` sukses · **`20` berkas / `82` tes E2E lulus** (10,3 mnt) · `no-dead-buttons` 24 rute / 566 tombol / 148 tautan / 42 href internal / **0 mati** · `audit:tour --strict` 35 selector, **0 hilang** · sidik jejak tetap `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` (39 event).
   - **Catatan / Metrik:** tur otomatis `/tur?e2e=1&rate=8` **luring** (`navigator.onLine=false` + semua permintaan di luar 127.0.0.1 diputus dan dicatat): desktop 1440×900 (74,4 dtk nyata) dan ponsel 390×844 (80,4 dtk) — **20/20 bab, `fallbacks === 0`, 0 galat konsol/halaman, 0 percobaan internet, 0 panggilan Live, sidik jejak identik antarputaran**; durasi nyata pada 1×: **437,9 dtk (7 mnt 18 dtk)** tanpa suara, dalam jendela 7–10 menit (anggaran 516 dtk); **INP lab** 32–120 ms (Mulai tur, Bab berikutnya, Ambil alih) dan unduh PDF < 16–104 ms (anggaran 200 ms); **axe (WCAG 2.x A/AA)** pada pembuka, Bab 12, dan Ringkasan (desktop + ponsel): 0 pelanggaran serius/kritis setelah memperbaiki `aria-label` tombol "CC" (Label in Name); `@axe-core/playwright` ditambahkan sebagai devDependency JS murni. First Load JS: `/` 585,6 kB · `/tur` 134,3 kB. **Temuan untuk `N24-2`:** saat luring dengan `navigator.onLine=true` (Wi-Fi tanpa internet) peta radar mencoba tile eksternal dan konsol memuat galat sumber daya; penjaga luring `RadarCommandMap` hanya untuk tema `dark`.
   - **Commit:** `feat(n19-6): regresi penuh tur 20 bab gaya GAMADA dan pembaruan PROGRESS`
+
+## Fase N20 — Sumber Berita Kaya & Filter "Hanya Bencana Alam" yang Terukur (`N20-1` s.d. `N20-6`, Track B Master Run)
+
+> Detail penyimpangan: `docs/DEVIATIONS.md` (bagian "Master Run N19–N24 — Kartu `N20-1`…`N20-6`"). Angka dan analisis akar masalah: `docs/AUDIT-FILTER-BERITA.md`. Status per kartu: `docs/MASTER-LEDGER.md`.
+
+- [x] **`N20-1`** (`8287de1`) Golden set berita sintetis 253 butir + audit presisi (`npm.cmd run audit:news`); SEBELUM fase: presisi 82,9%, recall 70,1% — `491` tes unit.
+- [x] **`N20-2`** (`ff8e1d9`) Gerbang berlapis fail-closed (`newsGate.ts` + `newsRejectRules.ts`), usia berita per bahaya (`DITOLAK_USANG`), gazetteer +682 kata kunci, deduplikasi lintas media (`newsDedupe.ts`) — golden 272 butir TP 103 / FP 0 / FN 0 — `694` tes unit.
+- [x] **`N20-3`** (`198d2a9`) Tombol "Bukan Bencana Alam" + dialog alasan, antrean kandidat kamus berstatus `USULAN` (aktif hanya setelah klik pengesahan manusia), tab Tinjauan Filter, `audit:news --export-feedback` — `792` tes unit.
+- [x] **`N20-4`** (`0d69bc2`) Registri sumber tunggal 48 entri (10 adaptor khusus, 22 umpan — 14 baru, 16 `tidak_tersedia` beralasan) + adaptor umpan generik (ETag/304, backoff, batas laju); BPBD/Persyarikatan paling tinggi Tier 2 — `906` tes unit.
+- [x] **`N20-5`** (`5d58e42`) Pemantau kesehatan & mutu sumber di `/sumber-data` (butir 7 hari, presisi dari umpan balik manusia, peringatan + audit log, jeda otomatis; aktifkan kembali hanya `admin_pusat`) — `984` tes unit.
+- [x] **`N20-6`** Regresi penuh Track B (titik periksa V3)
+  - **Verifikasi Wajib:** `npm.cmd run verify` (build hermetik `.next-verify`, port 3101) **exit 0 dalam 13,59 menit**: `check:static` 0 pelanggaran · **`85` berkas / `1026` tes unit lulus** · `next build` sukses · **`23` berkas / `97` tes E2E lulus** (11,7 mnt) · `no-dead-buttons` 25 rute / 566 tombol / 184 tautan / 42 href internal / **0 mati** · `audit:news --strict` exit 0 · sidik jejak tetap `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` (39 event) · Tur 20 Bab `fallbacks === 0`.
+  - **Catatan / Metrik — presisi/recall nyata SEBELUM vs SESUDAH fase N20:** golden set (**dalam-sampel**, penjaga regresi): 253 butir TP 68 / FP 14 / FN 29 / TN 142 → presisi **82,9%**, recall **70,1%**; sesudah 288 butir TP 111 / FP 0 / FN 0 / TN 177 → presisi **100%**, recall **100%**, 0 kebocoran kategori kritis (0/23 · 0/22 · 0/38). **Uji luar-sampel** pada satu tangkapan RSS nyata baru (22 umpan aktif, 941 butir; tinjauan manual satu peninjau, bukan label independen): presisi pin ±83–85% (±6–7 salah dari 41 pin) → **±98%** (1 salah jelas + 4 pinggiran dari 47 pin; ≥ 89% bila pinggiran dihitung salah); laporan kejadian nyata yang tertolak ±9–10 → ±5–8 dari 134 (recall kasar ±80–90%). 15 insiden gempa: 4 pin (salah-gabung) → 12 pin berbeda. Kelas yang sengaja belum ditangani dan keterbatasan: `docs/AUDIT-FILTER-BERITA.md` §10.4, `docs/LIMITATIONS.md` §7.
+  - **Perbaikan di kartu ini (di luar teks L2):** filter diperbaiki dari tangkapan RSS nyata (nama penerbit tanpa pemisah, prakiraan "hujan guyur", tersengat listrik, frasa kerentanan, objek perbaikan, frasa kunjungan, "getarkan", hitungan kejadian vulkanik, Lobar/Lotim, bahaya pada frasa penerima bantuan) + cacat dedupe gempa N20-2; golden set 272 → 288 butir; satu percobaan perbaikan dibatalkan setelah suite penuh menunjukkan 3 tes lama gagal (ekspektasi tes lama tidak diubah). Dokumen: `USER_MANUAL.md` (tombol "Bukan Bencana Alam", Tinjauan Filter, pemantau sumber), `LIMITATIONS.md`, `AUDIT-FILTER-BERITA.md` §10, `DEVIATIONS.md`. Beranda `/` 588 kB First Load (tidak berubah; perubahan hanya di `src/lib/live/`).
+  - **Commit:** `feat(n20-6): regresi penuh fase N20, perbaikan saringan dari RSS nyata, dan pembaruan PROGRESS`
 
 ---
 

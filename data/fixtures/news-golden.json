@@ -2553,6 +2553,158 @@
       "expected": "LOLOS",
       "hazard": "longsor",
       "region": "NASIONAL"
+    },
+    {
+      "id": "P104",
+      "title": "Gempa Magnitudo 5,4 Terjadi di Utara Mamuju, BMKG: Tidak Berpotensi Tsunami",
+      "snippet": "Gempa Magnitudo 5,4 Terjadi di Utara Mamuju, BMKG: Tidak Berpotensi Tsunami Opini Sulbar",
+      "publisher": "Opini Sulbar",
+      "pubDate": "2026-12-12T01:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P105",
+      "title": "Longsor Tutup Jalan Nasional di Aceh Jaya, Arus Lalu Lintas Lumpuh - Jurnal Rencong",
+      "snippet": "Longsor Tutup Jalan Nasional di Aceh Jaya, Arus Lalu Lintas Lumpuh Jurnal Rencong",
+      "publisher": "Jurnal Rencong",
+      "pubDate": "2026-12-12T02:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "longsor",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P106",
+      "title": "Gempa Dangkal Berturut-turut Getarkan Wilayah Aceh Tenggara dan Subulussalam",
+      "snippet": "Gempa Dangkal Berturut-turut Getarkan Wilayah Aceh Tenggara dan Subulussalam Tribun Medan",
+      "publisher": "Tribun Medan",
+      "pubDate": "2026-12-12T03:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P107",
+      "title": "Puting Beliung Hantam Dua Desa di Lotim, Belasan Rumah Rusak",
+      "snippet": "BPBD setempat mencatat belasan rumah rusak ringan hingga berat dan tidak ada korban jiwa.",
+      "publisher": "Warta Selaparang",
+      "pubDate": "2026-12-12T00:30:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P108",
+      "title": "Banjir Rendam Ratusan Rumah di Lobar, Warga Mengungsi ke Masjid",
+      "snippet": "Sungai meluap setelah hujan deras semalaman dan air masuk ke permukiman padat penduduk.",
+      "publisher": "Warta Selaparang",
+      "pubDate": "2026-12-12T01:30:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P109",
+      "title": "Gunung Semeru Erupsi Beruntun 5 Kali Sepanjang Pagi",
+      "snippet": "Gunung Semeru Erupsi Beruntun 5 Kali Sepanjang Pagi detikJatim",
+      "publisher": "detikJatim",
+      "pubDate": "2026-12-12T02:30:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P110",
+      "title": "Gunung Karangetang Kembali Erupsi, Tinggi Kolom Debu Capai 900 Meter",
+      "snippet": "Gunung Karangetang Kembali Erupsi, Tinggi Kolom Debu Capai 900 Meter Tribun Manado",
+      "publisher": "Tribun Manado",
+      "pubDate": "2026-12-12T03:30:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P111",
+      "title": "Gunung Merapi Masih Siaga Level III, 13 Kali Guguran Lava Teramati Pagi Ini",
+      "snippet": "BPPTKG mencatat guguran lava mengarah ke Kali Bebeng dan Kali Krasak di wilayah Sleman dan Magelang.",
+      "publisher": "Kedaulatan Rakyat",
+      "pubDate": "2026-12-12T01:45:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "DIY"
+    },
+    {
+      "id": "N170",
+      "title": "BMKG Prediksi Hujan Guyur Palu Hari Ini, Waspada Petir dan Angin Kencang",
+      "snippet": "BMKG Prediksi Hujan Guyur Palu Hari Ini, Waspada Petir dan Angin Kencang Tribun Palu",
+      "publisher": "Tribun Palu",
+      "pubDate": "2026-12-12T02:15:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N171",
+      "title": "Sebagian Wilayah Sulsel Diguyur Hujan Ringan, Angin Kencang Berpotensi Terjadi di Maros dan Pangkep",
+      "snippet": "BMKG memperkirakan cuaca berawan dengan hujan ringan di sebagian wilayah dan mengingatkan potensi angin kencang pada sore hari.",
+      "publisher": "Tribun Timur",
+      "pubDate": "2026-12-12T03:15:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N172",
+      "title": "Pekerja Meninggal Dunia Tersengat Listrik Saat Memangkas Pohon di Sleman",
+      "snippet": "Korban dilarikan ke puskesmas namun nyawanya tidak tertolong; pemangkasan dilakukan menjelang musim angin kencang.",
+      "publisher": "Radar Jogja",
+      "pubDate": "2026-12-12T02:45:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "bukan_bencana_alam"
+    },
+    {
+      "id": "N173",
+      "title": "Pemkot Surabaya Petakan Ruas Jalan Rawan Pohon Tumbang Akibat Angin Kencang",
+      "snippet": "Pemetaan dilakukan untuk menentukan prioritas pemangkasan pohon sebelum puncak musim hujan.",
+      "publisher": "detikJatim",
+      "pubDate": "2026-12-12T01:15:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N174",
+      "title": "PLN Perbaiki Jaringan Rusak dan Salurkan Bantuan untuk Korban Banjir Bandang di Agam",
+      "snippet": "Petugas PLN memulihkan jaringan listrik dan membagikan paket sembako kepada warga terdampak.",
+      "publisher": "ANTARA News Sumbar",
+      "pubDate": "2026-12-12T03:45:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N175",
+      "title": "Wakil Gubernur dan Kapolda Tinjau Wilayah Terdampak Banjir Bandang di Mamasa",
+      "snippet": "Rombongan meninjau lokasi pengungsian dan menyerahkan bantuan logistik kepada warga.",
+      "publisher": "Tribun Sulbar",
+      "pubDate": "2026-12-12T02:20:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N176",
+      "title": "Gunung Marapi Diprediksi Erupsi 5 Kali Pekan Ini, Warga Diminta Waspada",
+      "snippet": "Pos pengamatan meminta pendaki dan warga menjauhi radius kawah selama status gunung masih meningkat.",
+      "publisher": "Tribun Padang",
+      "pubDate": "2026-12-12T03:20:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N177",
+      "title": "Pemkab Kolaka Salurkan Bantuan untuk Tujuh Keluarga Korban Angin Kencang dan Pohon Tumbang",
+      "snippet": "Bantuan berupa sembako dan terpal diserahkan kepada keluarga yang rumahnya terdampak.",
+      "publisher": "Kendari Pos",
+      "pubDate": "2026-12-12T04:10:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
     }
   ]
 }

@@ -591,6 +591,9 @@ export const EVENT_VERBS: readonly string[] = [
   "mengguncang",
   "guncang",
   "menggetarkan",
+  // N20-6: gaya judul "Gempa Dangkal Berturut-turut Getarkan Wilayah ..." / "Pesisir Digetarkan Gempa".
+  "getarkan",
+  "digetarkan",
   "merendam",
   "rendam",
   "terendam",
@@ -1205,6 +1208,15 @@ export function stripPublisherFromNewsText(
 
     const headRe = new RegExp(`^${pubEsc}\\s*(?:-|—|–|:|\\|)\\s*`, "i");
     cleaned = cleaned.replace(headRe, "").trim();
+
+    // Cuplikan Google News berbentuk "<Judul> <Penerbit>": nama media menempel di ujung TANPA pemisah. Nama penerbit
+    // bukan isi berita — "Opini Sulbar"/"Jurnal Aceh" tidak boleh memicu penalti rubrik opini/jurnal (N20-6).
+    // Hanya di ujung teks, didahului spasi, dan ≥ 3 huruf agar kata pendek tidak salah kena.
+    if (publisher.trim().length >= 3) {
+      const bareTailRe = new RegExp(`\\s+${pubEsc}\\s*$`, "i");
+      const withoutBareTail = cleaned.replace(bareTailRe, "").trim();
+      if (withoutBareTail.length > 0) cleaned = withoutBareTail;
+    }
   }
 
   // 2. Potong akhiran media umum Indonesia (berulang hingga bersih bila berlapis)

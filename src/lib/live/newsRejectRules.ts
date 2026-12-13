@@ -52,6 +52,56 @@ export function hasActualHazardNoun(normalizedTitle: string): boolean {
   return HAZARD_NOUN_REGEX.test(normalizedTitle.replace(RISK_DESCRIPTOR_STRIP_REGEX, " "));
 }
 
+/**
+ * Frasa KERENTANAN ("rawan pohon tumbang", "rentan banjir bandang", "rawan bencana") menyebut bahaya sebagai sifat
+ * suatu tempat, bukan kejadian. Kata kerja/dampak di dalamnya ("tumbang", "pohon tumbang") tidak boleh dihitung sebagai
+ * bukti kejadian: "Pemkot petakan ruas jalan rawan pohon tumbang akibat angin kencang" adalah pemetaan (N20-6).
+ * Dipakai HANYA untuk menghitung bukti; deteksi imbauan/mitigasi tetap membaca teks asli ("rawan banjir" ada pada
+ * `HARD_REJECT_MITIGATION_ADVISORY`). Kata kerja kejadian yang berdiri sendiri ("rawan banjir kembali TERENDAM") tetap utuh.
+ */
+const SUSCEPTIBILITY_PHRASE_REGEX =
+  /\b(?:rawan|rentan)\s+(?:bencana\s+)?(?:pohon tumbang|banjir bandang|banjir rob|banjir|tanah longsor|longsor|gempa bumi|gempabumi|gempa|angin puting beliung|puting beliung|angin kencang|angin ribut|kekeringan|tsunami|abrasi|karhutla|kebakaran hutan|kebakaran lahan|kebakaran|erupsi|likuifaksi|genangan|bencana)\b/g;
+
+export function neutralizeSusceptibilityPhrases(normalizedText: string): string {
+  if (!normalizedText) return normalizedText;
+  return normalizedText.replace(SUSCEPTIBILITY_PHRASE_REGEX, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Objek pekerjaan perbaikan yang menyebut kerusakan ("PLN perbaiki jaringan RUSAK", "bersihkan jalan TERTIMBUN"): kata
+ * kerusakan di sana menerangkan benda yang diperbaiki, bukan kejadian yang dilaporkan. Dibuang sebelum menilai
+ * "bukti kejadian kuat di klausa utama" agar lapisan respons/pemulihan tetap berlaku (N20-6). Jarak ≤ 2 kata di antara
+ * kata kerja perbaikan dan kata kerusakan agar kerusakan nyata di anak kalimat lain ("tangani banjir, puluhan rumah
+ * rusak") tidak ikut terbuang.
+ */
+const REPAIR_OBJECT_REGEX =
+  /\b(?:perbaiki|memperbaiki|diperbaiki|perbaikan|pulihkan|memulihkan|dipulihkan|pemulihan|bersihkan|membersihkan|dibersihkan|pembersihan|tangani|menangani|ditangani|penanganan|bangun kembali|membangun kembali|rehabilitasi|merehabilitasi|rekonstruksi)\s+(?:[a-z0-9]+\s+){0,2}?(?:rusak|ambruk|roboh|ambrol|amblas|jebol|hancur|hangus|runtuh|terendam|tergenang|tertimbun|tertimpa|terputus|putus|terbakar)\b/g;
+
+export function stripRepairObjects(normalizedClause: string): string {
+  if (!normalizedClause) return normalizedClause;
+  return normalizedClause.replace(REPAIR_OBJECT_REGEX, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Frasa PENERIMA bantuan yang menyebut bahaya ("Salurkan Bantuan untuk Enam KK KORBAN PUTING BELIUNG DAN POHON TUMBANG"):
+ * nama bahaya (termasuk "pohon tumbang") di sana menerangkan siapa penerimanya, bukan kejadian yang dilaporkan. Dibuang
+ * sebelum menilai "bukti kejadian kuat di klausa utama" agar lapisan respons tetap berlaku (N20-6). Hanya frasa
+ * "untuk/kepada/bagi (≤ 4 kata) korban|penyintas|pengungsi|terdampak <bahaya> [dan/serta <bahaya>]" yang dibuang; kata kerja
+ * kejadian yang berdiri sendiri sesudahnya ("... untuk korban banjir RENDAM rumah di Demak, warga MENGUNGSI") tetap utuh —
+ * penyaluran bantuan yang juga melaporkan kejadian tetap laporan kejadian.
+ */
+const BENEFICIARY_HAZARD_NAMES =
+  "pohon tumbang|banjir bandang|banjir rob|banjir|tanah longsor|longsor|gempa bumi|gempabumi|gempa|angin puting beliung|puting beliung|angin kencang|angin ribut|kekeringan|tsunami|abrasi|karhutla|kebakaran hutan|kebakaran lahan|kebakaran|erupsi|likuifaksi|genangan";
+const BENEFICIARY_HAZARD_REGEX = new RegExp(
+  `\\b(?:untuk|kepada|bagi)\\s+(?:[a-z0-9]+\\s+){0,4}?(?:korban|penyintas|pengungsi|terdampak)\\s+(?:${BENEFICIARY_HAZARD_NAMES})(?:\\s+(?:dan|serta)\\s+(?:${BENEFICIARY_HAZARD_NAMES}))*\\b`,
+  "g"
+);
+
+export function stripBeneficiaryHazards(normalizedClause: string): string {
+  if (!normalizedClause) return normalizedClause;
+  return normalizedClause.replace(BENEFICIARY_HAZARD_REGEX, " ").replace(/\s+/g, " ").trim();
+}
+
 /* -------------------------------------------------------------------------------------------------
  * 1. Kejadian BUKAN bencana alam (kecelakaan, kebakaran bangunan, ledakan, keracunan, kriminal, wabah)
  * ----------------------------------------------------------------------------------------------- */
@@ -86,6 +136,14 @@ const PUBLIC_HEALTH_REGEX =
 const RECREATION_DROWNING_REGEX =
   /\b(?:tenggelam|hanyut|terseret arus)\s+(?:saat|ketika|usai|setelah)\s+(?:berenang|mandi|memancing|bermain|swafoto|selfie|mencuci|menyeberang|rekreasi|berwisata)\b/;
 
+/**
+ * Kecelakaan kerja/rumah tangga akibat arus listrik ("Pekerja Meninggal Tersengat Listrik Saat Memangkas Pohon").
+ * Berlaku hanya bila judul TIDAK menyebut bahaya alam sebagai kejadian ("Pohon Tumbang Timpa Kabel, Warga Tersengat
+ * Listrik" tetap laporan bencana); sengatan petir ("tersambar petir") bukan bagian dari aturan ini.
+ */
+const ELECTROCUTION_REGEX =
+  /\b(?:tersengat (?:arus |aliran )?listrik|tersetrum|kesetrum|sengatan listrik|tewas disetrum)\b/;
+
 function detectNonNatural(normTitle: string, actualHazard: boolean): NewsRejectHit[] {
   const hits: NewsRejectHit[] = [];
   const push = (label: string): void => {
@@ -117,6 +175,9 @@ function detectNonNatural(normTitle: string, actualHazard: boolean): NewsRejectH
   }
   if (!actualHazard && RECREATION_DROWNING_REGEX.test(normTitle)) {
     push("kecelakaan perairan rekreasi (bukan bencana alam)");
+  }
+  if (!actualHazard && ELECTROCUTION_REGEX.test(normTitle)) {
+    push("tersengat listrik, kecelakaan kerja/rumah tangga (bukan bencana alam)");
   }
   return hits;
 }
@@ -192,7 +253,7 @@ function detectHoax(
 // "Analisis BMKG: ..." / "Analisis PVMBG ..." adalah laporan otoritas atas kejadian, bukan kolom opini;
 // "Kolom abu Merapi ..." / "kolom asap" adalah istilah vulkanologi, bukan rubrik kolom.
 const GENRE_PREFIX_REGEX =
-  /^(?:opini|tajuk rencana|tajuk|editorial|kolom(?! (?:abu|asap|api|awan|erupsi|lava|pijar|air|letusan|vulkanik|gas)\b)|esai|resensi buku|resensi|wawancara khusus|surat pembaca|advertorial|analisis(?! (?:bmkg|pvmbg|bnpb|bpbd|usgs|badan|geologi|dini)\b)|review|ulasan|podcast)\b/;
+  /^(?:opini|tajuk rencana|tajuk|editorial|kolom(?! (?:abu|debu|asap|api|awan|erupsi|lava|pijar|air|letusan|vulkanik|gas)\b)|esai|resensi buku|resensi|wawancara khusus|surat pembaca|advertorial|analisis(?! (?:bmkg|pvmbg|bnpb|bpbd|usgs|badan|geologi|dini)\b)|review|ulasan|podcast)\b/;
 const COMMERCIAL_REGEX =
   /\b(?:diskon|promo|cicilan|gratis ongkir|harga mulai|premi mulai|daftar sekarang|beli sekarang|paket wisata|paket jeep|tawarkan paket|kupon|cashback|pendaftar pertama|bonus modul|webinar berbayar|pre order)\b/;
 const HUMAN_INTEREST_REGEX =
@@ -254,12 +315,17 @@ const ALERT_LEVEL_STRIP_REGEX =
  */
 const OFFICIAL_WARNING_REGEX = /\bperingatan dini\b/;
 
+/** Penanda prakiraan pertama pada teks ternormalisasi (status/level gunung api dibuang dulu), atau `undefined`. */
+function findForecastMarker(normText: string): string | undefined {
+  return FORECAST_MARKER_REGEX.exec(normText.replace(ALERT_LEVEL_STRIP_REGEX, " "))?.[0];
+}
+
 function detectForecast(normTitle: string, hasConcreteEventInTitle: boolean): NewsRejectHit[] {
   if (hasConcreteEventInTitle) return [];
   if (OFFICIAL_WARNING_REGEX.test(normTitle) && hasActualHazardNoun(normTitle)) return [];
-  const marker = FORECAST_MARKER_REGEX.exec(normTitle.replace(ALERT_LEVEL_STRIP_REGEX, " "));
+  const marker = findForecastMarker(normTitle);
   if (!marker) return [];
-  return [{ layer: "prakiraan", label: `prakiraan/peringatan dini, belum terjadi ("${marker[0]}")` }];
+  return [{ layer: "prakiraan", label: `prakiraan/peringatan dini, belum terjadi ("${marker}")` }];
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -309,6 +375,34 @@ const RESPONSE_PHRASES: readonly string[] = [
   "meninjau posko",
   "kunjungi posko",
   "mengunjungi posko",
+  // Perluasan N20-6 (tangkapan RSS nyata): kunjungan pejabat ke "wilayah terdampak"/"dampak"/"kondisi" — hanya berlaku
+  // bila klausa utama judul tanpa kejadian kuat ("Banjir Terjang X, Bupati Tinjau Lokasi" tetap laporan kejadian).
+  "tinjau wilayah",
+  "meninjau wilayah",
+  "tinjau daerah",
+  "meninjau daerah",
+  "tinjau kawasan",
+  "meninjau kawasan",
+  "tinjau desa",
+  "meninjau desa",
+  "tinjau dampak",
+  "meninjau dampak",
+  "tinjau kondisi",
+  "meninjau kondisi",
+  "tinjau kerusakan",
+  "meninjau kerusakan",
+  "tinjau langsung",
+  "meninjau langsung",
+  "sambangi wilayah",
+  "menyambangi wilayah",
+  "sambangi lokasi",
+  "menyambangi lokasi",
+  "kunjungi wilayah",
+  "mengunjungi wilayah",
+  "kunjungi lokasi",
+  "mengunjungi lokasi",
+  "kunjungi daerah",
+  "mengunjungi daerah",
   "bantuan sembako",
   "terima bantuan",
   "menerima bantuan",
@@ -456,6 +550,14 @@ const OCCURRENCE_TERJADI_REGEX = new RegExp(
   `\\b(?:${OCCURRENCE_HAZARD_NOUNS})(?: susulan)? terjadi\\b|\\bterjadi (?:${OCCURRENCE_HAZARD_NOUNS})\\b`
 );
 
+/**
+ * Hitungan kejadian vulkanik pada buletin pengamatan ("Gunung Semeru Erupsi Beruntun 5 Kali", "13 Kali Guguran Lava
+ * Teramati"): angka kejadian yang SUDAH tercatat adalah bukti kejadian meski tanpa kata kerja (N20-6). Dilewati bila
+ * teks memuat penanda prakiraan ("diprediksi/berpotensi/diimbau ... erupsi 5 kali" tidak pernah menjadi bukti).
+ */
+const VOLCANO_COUNT_REGEX =
+  /\b\d{1,3} kali (?:erupsi|letusan|guguran|awan panas|gempa (?:guguran|letusan|embusan|vulkanik))\b|\b(?:erupsi|letusan|meletus)(?: (?:beruntun|berturut turut|susulan|lagi|kembali))? \d{1,3} kali\b/;
+
 const OCCURRENCE_RULES: ReadonlyArray<{ label: string; test: (norm: string) => boolean }> = [
   {
     label: "gempa bermagnitudo",
@@ -475,9 +577,13 @@ const OCCURRENCE_RULES: ReadonlyArray<{ label: string; test: (norm: string) => b
     label: "erupsi disertai fenomena vulkanik",
     test: (norm) =>
       /\b(?:erupsi|letusan|meletus)\b/.test(norm) &&
-      /\b(?:awan panas|lava pijar|guguran lava|hujan abu|abu vulkanik|lontaran pijar|kolom abu|semburan abu)\b/.test(
+      /\b(?:awan panas|lava pijar|guguran lava|hujan abu|abu vulkanik|lontaran pijar|kolom abu|kolom debu|kolom asap|tinggi kolom|semburan abu)\b/.test(
         norm
       ),
+  },
+  {
+    label: "erupsi/guguran dilaporkan berulang (hitungan kejadian)",
+    test: (norm) => VOLCANO_COUNT_REGEX.test(norm) && findForecastMarker(norm) === undefined,
   },
   {
     label: "titik panas terdeteksi",

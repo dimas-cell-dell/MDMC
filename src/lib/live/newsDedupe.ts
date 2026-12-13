@@ -62,6 +62,24 @@ const NEWS_WORDS =
 const HAZARD_AND_IMPACT_WORDS =
   "banjir bandang longsor gempa bumi bumi tsunami erupsi letusan meletus gunung awan panas abu vulkanik lahar puting beliung angin kencang ribut topan badai siklon cuaca ekstrem gelombang tinggi pasang rob abrasi kekeringan kemarau karhutla kebakaran hutan lahan kabut asap hotspot titik tanah likuifaksi hujan deras lebat air sungai meluap magnitudo guncang guncangan getaran dirasakan rumah bangunan warga penduduk korban jiwa luka meninggal tewas hilang mengungsi pengungsi terdampak dampak evakuasi jalan jembatan putus tutup akses lumpuh listrik padam rusak parah roboh ambruk tumbang terendam tergenang rendam genangan terjang landa hanyut hantam sapu porak poranda hancur";
 
+/**
+ * Deskriptor gempa yang ada pada hampir semua judul gempa ("Bermagnitudo 3.0", "Dangkal", "Berturut-turut"): bukan
+ * nama tempat. Tangkapan RSS nyata 13 Des 2026 (N20-6): 15 insiden gempa di 12 wilayah hanya menjadi 4 pin (dua di
+ * antaranya kelompok salah-gabung) karena "bermagnitudo"/"dangkal" dianggap token pembeda yang sama.
+ */
+const QUAKE_DESCRIPTOR_WORDS =
+  "bermagnitudo magnitudo magnitude berkekuatan kekuatan skala richter dangkal kedalaman berturut turut beruntun tektonik susulan";
+
+/**
+ * Arah mata angin ("116 km Tenggara ...", "Nias Selatan") dan singkatan wilayah ("SULUT", "KEP-TALAUD"): menerangkan
+ * letak relatif atau provinsi, bukan nama pusat kejadian. Tanpa ini "Tenggara Pesisir Selatan" (Sumbar) dan
+ * "Tenggara Talaud" (Sulut) tergabung sebagai satu gempa (N20-6).
+ */
+const DIRECTION_AND_REGION_ABBREVIATION_WORDS =
+  "utara selatan timur barat tenggara daya laut timurlaut baratlaut baratdaya kep kepulauan pulau pulo " +
+  "sumut sumbar sumsel jatim jateng jabar kalbar kalteng kalsel kaltim kaltara sulut sulteng sulsel sultra sulbar " +
+  "ntb ntt diy dki babel kepri malut";
+
 function tokensOf(phrases: readonly string[] | string): string[] {
   const text = Array.isArray(phrases) ? phrases.join(" ") : (phrases as string);
   return normalizeLexiconText(text).split(" ").filter(Boolean);
@@ -73,6 +91,8 @@ const GENERIC_TOKENS: ReadonlySet<string> = new Set([
   ...tokensOf(ADMIN_WORDS),
   ...tokensOf(NEWS_WORDS),
   ...tokensOf(HAZARD_AND_IMPACT_WORDS),
+  ...tokensOf(QUAKE_DESCRIPTOR_WORDS),
+  ...tokensOf(DIRECTION_AND_REGION_ABBREVIATION_WORDS),
   ...tokensOf(EVENT_VERBS),
   ...tokensOf(IMPACT_CUES),
   ...tokensOf(HAZARD_SPECIFIC_CUES),
@@ -149,6 +169,38 @@ function parseMs(iso: string): number | null {
   return Number.isFinite(ms) ? ms : null;
 }
 
+/* -------------------------------------------------------------------------------------------------
+ * Magnitudo gempa (N20-6)
+ * ----------------------------------------------------------------------------------------------- */
+
+const MAGNITUDE_PATTERNS: readonly RegExp[] = [
+  // "M5,4", "M 5.4", "Mw5,4"
+  /\b(?:mw|mb|ml|m)\s?(\d{1,2}[.,]\d)\b/i,
+  // "Magnitudo 5,4", "Bermagnitudo 3.0", "berkekuatan M5,4"
+  /\b(?:bermagnitudo|magnitudo|magnitude|berkekuatan|kekuatan)\s*(?:m\s?)?(\d{1,2}(?:[.,]\d)?)\b/i,
+  // "5.4 M", "5,4 SR", "5,4 Skala Richter"
+  /\b(\d{1,2}[.,]\d)\s?(?:mw|mb|ml|m|sr|skala richter)\b/i,
+];
+
+/** Besaran gempa yang tertulis pada judul (1–10), atau `null` bila tidak ada. Murni & deterministik. */
+export function extractQuakeMagnitude(title: string): number | null {
+  for (const pattern of MAGNITUDE_PATTERNS) {
+    const hit = pattern.exec(title);
+    if (!hit?.[1]) continue;
+    const value = Number.parseFloat(hit[1].replace(",", "."));
+    if (Number.isFinite(value) && value >= 1 && value <= 10) return value;
+  }
+  return null;
+}
+
+/** Selisih besaran terbesar yang masih mungkin gempa yang sama (revisi BMKG/pembulatan media). */
+const QUAKE_MAGNITUDE_TOLERANCE = 0.3;
+/** Besaran dianggap identik bila selisih ≤ ambang ini (satu desimal yang sama). */
+const QUAKE_MAGNITUDE_IDENTICAL = 0.05;
+/** Gempa dengan besaran identik di provinsi yang sama dalam jendela ini = kejadian sama walau nama pusat gempa berbeda. */
+const QUAKE_SAME_EVENT_WINDOW_MS = 3 * 3_600_000;
+const FLOAT_EPSILON = 1e-9;
+
 function normalizeProvince(raw?: string | null): string {
   return normalizeLexiconText(raw ?? "");
 }
@@ -180,10 +232,40 @@ export function compareNewsEvents(
   if (msA !== null && msB !== null && Math.abs(msA - msB) > windowMs) {
     return { same: false, sharedTokens: [], reason: "selisih waktu terbit melewati jendela" };
   }
+  // Gempa: besaran yang berbeda jauh = kejadian berbeda (mis. gempa utama M5,4 vs susulan M3,0 di tempat yang sama).
+  const isQuake = hazardFamilyOf(a.hazard) === "gempa";
+  const magnitudeA = isQuake ? extractQuakeMagnitude(a.title) : null;
+  const magnitudeB = isQuake ? extractQuakeMagnitude(b.title) : null;
+  const magnitudeGap =
+    magnitudeA !== null && magnitudeB !== null ? Math.abs(magnitudeA - magnitudeB) : null;
+  if (magnitudeGap !== null && magnitudeGap > QUAKE_MAGNITUDE_TOLERANCE + FLOAT_EPSILON) {
+    return {
+      same: false,
+      sharedTokens: [],
+      reason: `magnitudo gempa berbeda (${magnitudeA} vs ${magnitudeB})`,
+    };
+  }
   const tokensA = extractDedupeTokens(a.title, a.provinceName);
   const tokensB = new Set(extractDedupeTokens(b.title, b.provinceName));
   const shared = tokensA.filter((token) => tokensB.has(token));
   if (shared.length < minShared) {
+    // Laporan satu gempa kerap memakai nama pusat berbeda ("KEP-TALAUD" BMKG vs "MELONGUANE" media). Besaran identik di
+    // provinsi yang sama dan waktu berdekatan (≤ 3 jam) menyatukannya tanpa token bersama.
+    if (
+      isQuake &&
+      magnitudeGap !== null &&
+      magnitudeGap <= QUAKE_MAGNITUDE_IDENTICAL + FLOAT_EPSILON &&
+      provinceA === provinceB &&
+      msA !== null &&
+      msB !== null &&
+      Math.abs(msA - msB) <= QUAKE_SAME_EVENT_WINDOW_MS
+    ) {
+      return {
+        same: true,
+        sharedTokens: [],
+        reason: `gempa: provinsi, besaran (${magnitudeA}), dan waktu (≤ 3 jam) sama walau nama pusat berbeda`,
+      };
+    }
     return { same: false, sharedTokens: [], reason: "tidak ada token pembeda yang sama" };
   }
   return {

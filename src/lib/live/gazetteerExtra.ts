@@ -392,6 +392,11 @@ export const EXTRA_PLACE_KEYWORDS_BY_PROVINCE: Readonly<Record<string, readonly 
     "calabai",
     "woha",
     "sape",
+    // Singkatan kabupaten yang lazim di media lokal (N20-6). "loteng" (Lombok Tengah) SENGAJA tidak dimasukkan:
+    // itu juga kata sehari-hari untuk "ruang atap" ("warga naik ke loteng saat banjir"), sehingga banjir di kota
+    // lain bisa salah dipetakan ke NTB.
+    "lobar",
+    "lotim",
   ],
   "Nusa Tenggara Timur": [
     "flores timur",

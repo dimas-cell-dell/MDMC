@@ -100,6 +100,8 @@ export async function resetWorld(db: MdisDb, seed = 2026): Promise<void> {
   // N22-2: ruang kerja pascabencana Mode Simulasi ikut direset bersama dunia (bukan world_events).
   await db.run(sql`DELETE FROM sim_aar`);
   await db.run(sql`DELETE FROM sim_recovery`);
+  await db.run(sql`DELETE FROM sim_exercise`);
+  await db.run(sql`DELETE FROM sim_exercise_decision`);
   await db
     .update(fictionalPersonnel)
     .set({ assignmentStatus: "siaga" });

@@ -74,6 +74,8 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   { path: "/sumber-daya", name: "Sumber Daya Unit (Live)", ready: "sumber-daya-page" },
   // N22-2: arsip pascabencana (AAR, tindak lanjut, rehabilitasi-rekonstruksi).
   { path: "/arsip", name: "Arsip Pascabencana", ready: "arsip-page" },
+  // N22-3: Mode Latihan tabletop (Live menampilkan pemberitahuan + tombol beralih).
+  { path: "/latihan", name: "Mode Latihan", ready: "latihan-page" },
 ];
 
 interface DomAuditResult {

@@ -16,6 +16,7 @@ import {
   Database,
   FileText,
   FlaskConical,
+  GraduationCap,
   GitBranch,
   HandCoins,
   HeartHandshake,
@@ -126,6 +127,12 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
         label: "Sumber Daya Unit",
         description: "Registri kapasitas Live & kedaluwarsa",
         icon: Layers,
+      },
+      {
+        href: "/latihan",
+        label: "Mode Latihan",
+        description: "Tabletop berpemandu (Simulasi)",
+        icon: GraduationCap,
       },
       {
         href: "/arsip",

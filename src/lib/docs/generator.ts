@@ -48,7 +48,8 @@ export type DocKind =
   | "rencana_operasi"
   | "sitrep"
   | "ringkasan_hari"
-  | "pascabencana";
+  | "pascabencana"
+  | "latihan";
 export type DocFormat = "docx" | "pdf";
 
 export interface DraftDocumentSection {

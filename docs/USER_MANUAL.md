@@ -91,6 +91,11 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mo
 - **Arsip dan pencarian:** daftar ruang kerja dapat dicari dan disaring (teks, jenis bahaya, rentang tanggal). Panel kuning menampilkan **tindak lanjut lewat tenggat**. Arsip SITREP (Simulasi) mendaftar SITREP tersimpan dan tautan unduh yang terbaru.
 - **Ekspor:** **Unduh DOCX/PDF** menghasilkan draf berwatermark (`DRAF · SIMULASI` atau `DRAF · LIVE`). Isi adalah catatan **Internal MDMC (usulan)**; belum ada aturan yang disahkan sehingga panel dasar aturan menyatakan keputusan bersifat demo.
 - **Hak akses:** menulis butuh peran MDMC atau Pimpinan (Live: login nyata); relawan hanya membaca (403).
+### 2.9 Mode Latihan (tabletop) (N22-3)
+- **Membuka:** menu **Lapangan -> Mode Latihan** (`/latihan`). Hanya **Mode Simulasi**; di Mode Live halaman menampilkan pemberitahuan dan tombol **Beralih ke Mode Simulasi**. Latihan tidak mengubah data Live maupun dunia simulasi utama.
+- **Menjalankan:** pilih skenario dan variasi, **Mulai latihan**. Jam latihan (T+menit) maju saat fasilitator menekan **Rilis inject berikutnya**. Pada tiap inject baca kejadian, pilih satu opsi, buka **Lihat dasar aturan** bila perlu, lalu **Putuskan**. Pilihan tidak dapat diubah.
+- **Aturan yang diuji:** Lembaga MDMC hanya mengirim Koordinasi; Instruksi hanya dari Pimpinan Persyarikatan kepada anak langsungnya; PCM/PRM tidak dihubungi langsung. Memilih opsi yang melanggar akan ditolak (HTTP 422) dan dihitung sebagai kesalahan.
+- **Selesai:** **Selesaikan latihan** menampilkan skor 0-100 per dimensi (ketepatan, komunikasi, kepatuhan, kecepatan, dasar aturan), menandai jawaban tepat, dan menyediakan **Laporan PDF/DOCX** berwatermark `DRAF · SIMULASI`. Hanya peran MDMC/Pimpinan yang dapat menjalankan latihan (relawan 403).
 ---
 
 ## 3. Panduan Operasional Modul Utama

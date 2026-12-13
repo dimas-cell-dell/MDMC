@@ -179,3 +179,11 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Ringkasan Hari dan Tur tidak diubah:** tindak lanjut lewat tenggat tampil di `/arsip` dan lewat pengingat, bukan di Ringkasan Hari/Tur, agar angka tur tetap deterministik dan sidik jejak tidak berubah. Angka di halaman ini dihitung dari data ruang kerja, bukan dari `facts.ts`.
 - **Biaya** adalah perkiraan input manusia (Simulasi: berlabel `SIMULASI`); tidak ada integrasi anggaran/Lazismu dan tidak ada nomor rekening yang disimpan.
 - **Pengingat Live** hanya berjalan lewat `notify:run`/`POST notifications/run` (belum ada penjadwal) dan tetap DRY_RUN bawaan; pengiriman nyata belum diuji.
+
+## 14. Mode Latihan tabletop (N22-3)
+
+- **Kunci jawaban adalah kunci latihan**, bukan keputusan resmi: Kelas Respons dikunci Awas -> A, Siaga -> B, Waspada -> C berdasarkan tingkat siaga preset; ini belum diselaraskan dengan mesin Kelas Respons penuh (`evaluateResponseClass`) dan tidak disahkan aturan apa pun (panel dasar aturan menyatakan bersifat demo).
+- **Skrip tetap 5 inject** (Kelas Respons, jalur komunikasi, Poskor/Posyan, QRD, laporan ke Pimpinan) dengan variasi terbatas (urutan opsi, jitter menit, lokasi benar); bukan simulasi keputusan terbuka dan tidak menilai isi teks bebas. Skor tidak memakai jam nyata: "kecepatan" berarti diputuskan sebelum inject berikutnya dirilis fasilitator.
+- **Satu keputusan per inject** (tanpa koreksi); belum ada kontrol jeda otomatis/pemutar waktu seperti tur (fasilitator merilis inject manual).
+- **Angka skenario** berasal dari catatan preset insiden (SIMULASI) dan tidak ditambahkan ke `facts.ts`; narasi latihan tidak masuk Tur 20 Bab.
+- **Hasil latihan** disimpan di simDb dan terhapus saat reset dunia; tidak ada ekspor agregat lintas peserta.

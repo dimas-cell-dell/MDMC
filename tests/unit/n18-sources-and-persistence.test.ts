@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import {
   liveCache,
   liveIncidents,
@@ -55,17 +55,18 @@ describe("N18-1 — Persistensi Live DB, 4 Sumber Otoritas (BNPB/PVMBG/VAAC/Shak
     clearLiveAggregatorCache();
     clearAirQualityCache();
     const { db } = await getReadyDb();
-    await db.delete(liveCache);
+    const { db: opsDb } = await getReadyOpsDb();
+    await opsDb.delete(liveCache);
     await db.delete(worldEvents);
-    await db.delete(liveIncidentTimeline);
-    await db.delete(liveIncidents);
+    await opsDb.delete(liveIncidentTimeline);
+    await opsDb.delete(liveIncidents);
   });
 
   afterAll(async () => {
     try {
       if (createdIncidentIds.length > 0) {
-        const { db } = await getReadyDb();
-        await deleteLiveIncidentsByIds(db, createdIncidentIds);
+        const { db: opsDb } = await getReadyOpsDb();
+        await deleteLiveIncidentsByIds(opsDb, createdIncidentIds);
       }
     } catch {
       // Abaikan jika :memory: sudah ditutup
@@ -323,6 +324,7 @@ describe("N18-1 — Persistensi Live DB, 4 Sumber Otoritas (BNPB/PVMBG/VAAC/Shak
 
   it("4. Persistensi & Isolasi: upsert live_incidents menyimpan kronologi di live_incident_timeline tanpa menulis 1 baris pun ke world_events, dan mendukung filter periode 7D/30D", async () => {
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
 
     const mockFetch = vi.fn(async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -381,7 +383,7 @@ describe("N18-1 — Persistensi Live DB, 4 Sumber Otoritas (BNPB/PVMBG/VAAC/Shak
       return new Response("Not Found", { status: 404 });
     });
 
-    const res = await aggregateLiveIncidents(db, {
+    const res = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => T0,
       forceRefresh: true,
@@ -394,7 +396,7 @@ describe("N18-1 — Persistensi Live DB, 4 Sumber Otoritas (BNPB/PVMBG/VAAC/Shak
     expect(res.sourcesStatus.darwin_vaac).toBeDefined();
 
     // Periksa tabel live_incidents & live_incident_timeline terisi
-    const savedRows = await db.select().from(liveIncidents);
+    const savedRows = await opsDb.select().from(liveIncidents);
     expect(savedRows.length).toBeGreaterThanOrEqual(2);
 
     const bnpbRow = savedRows.find((r) => r.regency.includes("Demak"));
@@ -408,20 +410,20 @@ describe("N18-1 — Persistensi Live DB, 4 Sumber Otoritas (BNPB/PVMBG/VAAC/Shak
     expect(bmkgRow?.shakemapUrl).toContain("20261207143000.mmi.jpg");
     expect(bmkgRow?.feltReport).toContain("IV Bantul");
 
-    const timelineRows = await db
+    const timelineRows = await opsDb
       .select()
       .from(liveIncidentTimeline)
       .where(eq(liveIncidentTimeline.incidentId, bmkgRow!.id));
     expect(timelineRows.length).toBeGreaterThanOrEqual(1);
     expect(timelineRows[0].eventType).toBe("BMKG_ALERT");
 
-    const detail = await getLiveIncidentWithTimeline(db, bmkgRow!.id);
+    const detail = await getLiveIncidentWithTimeline(opsDb, bmkgRow!.id);
     expect(detail?.incident.id).toBe(bmkgRow!.id);
     expect(detail?.timeline.length).toBeGreaterThanOrEqual(1);
 
     // Masukkan 1 arsip historis berumur 10 hari di live_incidents -> muncul di period=30D, tidak di period=7D
     const tenDaysAgoIso = new Date(T0 - 10 * 24 * 3_600_000).toISOString();
-    await db.insert(liveIncidents).values({
+    await opsDb.insert(liveIncidents).values({
       id: "live_archive_10d_test",
       title: "Arsip Banjir 10 Hari Lalu di Kebumen",
       hazardType: "banjir",
@@ -457,7 +459,7 @@ describe("N18-1 — Persistensi Live DB, 4 Sumber Otoritas (BNPB/PVMBG/VAAC/Shak
     });
     createdIncidentIds.push("live_archive_10d_test");
 
-    const res7d = await aggregateLiveIncidents(db, {
+    const res7d = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => T0,
       periodFilter: "7D",
@@ -466,7 +468,7 @@ describe("N18-1 — Persistensi Live DB, 4 Sumber Otoritas (BNPB/PVMBG/VAAC/Shak
       false
     );
 
-    const res30d = await aggregateLiveIncidents(db, {
+    const res30d = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => T0,
       periodFilter: "30D",

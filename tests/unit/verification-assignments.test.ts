@@ -1,10 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import { seedDatabase } from "@/db/seed";
 import {
-  auditLogs,
+  auditLogsOps,
   fieldReports,
   liveCache,
   verificationAssignments,
@@ -38,22 +38,23 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
     process.env.MDIS_DB_URL = ":memory:";
     await resetGlobalDbForTests();
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     await seedDatabase(db);
-    await db.delete(verificationAssignments);
-    await db.delete(liveCache);
+    await opsDb.delete(verificationAssignments);
+    await opsDb.delete(liveCache);
     await db.delete(fieldReports);
-    await db.delete(auditLogs);
+    await opsDb.delete(auditLogsOps);
   });
 
   afterAll(async () => {
     try {
-      const { db } = await getReadyDb();
+      const { db: opsDb } = await getReadyOpsDb();
       for (const id of createdIds) {
-        await db
+        await opsDb
           .delete(verificationAssignments)
           .where(eq(verificationAssignments.id, id));
       }
-      await db.delete(verificationAssignments);
+      await opsDb.delete(verificationAssignments);
     } catch {
       // Abaikan jika DB in-memory sudah ditutup
     }
@@ -471,10 +472,11 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
     });
 
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     const nowMs = Date.parse("2026-12-08T01:00:00+08:00");
 
     // 1) Sebelum penugasan -> UNCONFIRMED_EARLY_WARNING
-    const before = await aggregateLiveIncidents(db, {
+    const before = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => nowMs,
       forceRefresh: true,
@@ -505,7 +507,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
     const created = (await postRes.json()) as { assignment: { id: string } };
     createdIds.push(created.assignment.id);
 
-    const assignedAgg = await aggregateLiveIncidents(db, {
+    const assignedAgg = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => nowMs + 20_000,
       forceRefresh: true,
@@ -537,7 +539,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
     );
     expect(patchRes.status).toBe(200);
 
-    const confirmedAgg = await aggregateLiveIncidents(db, {
+    const confirmedAgg = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => nowMs + 40_000,
       forceRefresh: true,
@@ -561,7 +563,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
       { params: Promise.resolve({ id: created.assignment.id }) }
     );
     expect(delRes.status).toBe(200);
-    const remaining = await db.select().from(verificationAssignments);
+    const remaining = await opsDb.select().from(verificationAssignments);
     expect(remaining).toHaveLength(0);
   });
 });

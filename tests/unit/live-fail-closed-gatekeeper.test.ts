@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import { commandPosts, fieldReports, liveCache, osintSignals } from "@/db/schema";
 import { clearBmkgMemoryCache } from "@/lib/live/bmkg";
 import {
@@ -43,9 +43,10 @@ describe("Audit & Perbaikan Fail-Closed Gatekeeper Pipeline Berita Live & Isolas
     clearLiveAggregatorCache();
     clearAiNewsClassificationCache();
     const { db } = await getReadyDb();
-    await db.delete(liveCache);
+    const { db: opsDb } = await getReadyOpsDb();
+    await opsDb.delete(liveCache);
     await db.delete(fieldReports);
-    await db.delete(osintSignals);
+    await opsDb.delete(osintSignals);
     await db.delete(commandPosts);
   });
 
@@ -204,6 +205,7 @@ describe("Audit & Perbaikan Fail-Closed Gatekeeper Pipeline Berita Live & Isolas
 
   it("6. Kasus Nyata 6: Berita tunggal Tier 3 wajib berstatus PERLU_VERIFIKASI (BUKAN AKTIF_TERKONFIRMASI), 0 estimasi korban palsu, tersembunyi dari peta aktif default, serta mendukung Verifikasi & Tolak Koordinator", async () => {
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
@@ -250,7 +252,7 @@ describe("Audit & Perbaikan Fail-Closed Gatekeeper Pipeline Berita Live & Isolas
       return new Response("Not Found", { status: 404 });
     });
 
-    const agg = await aggregateLiveIncidents(db, {
+    const agg = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,
@@ -316,7 +318,7 @@ describe("Audit & Perbaikan Fail-Closed Gatekeeper Pipeline Berita Live & Isolas
     );
     expect(verifyRes.status).toBe(200);
 
-    const afterVerify = await aggregateLiveIncidents(db, {
+    const afterVerify = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,
@@ -348,7 +350,7 @@ describe("Audit & Perbaikan Fail-Closed Gatekeeper Pipeline Berita Live & Isolas
     );
     expect(rejectRes.status).toBe(200);
 
-    const afterReject = await aggregateLiveIncidents(db, {
+    const afterReject = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,

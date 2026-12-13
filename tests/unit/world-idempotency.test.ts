@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb, ensureSchema, type DbConnection } from "@/db";
+import { createDb, createOpsDb, ensureOpsSchema, ensureSchema, type DbConnection } from "@/db";
 import { auditLogs, liveCache, worldEvents } from "@/db/schema";
 import { seedDatabase } from "@/db/seed";
 import { advanceTo, getWorldState, resetWorld } from "@/lib/world/clock";
@@ -80,23 +80,30 @@ describe("S-02 Idempotensi Dunia Simulasi & Isolasi Mode Live", () => {
   });
 
   it("resetWorld tidak mencemari atau menghapus cache Mode Pantau Live (isolasi mutlak)", async () => {
-    await conn.db
-      .insert(liveCache)
-      .values({
-        key: "bmkg_live_test_isolation",
-        payloadJson: JSON.stringify({ official: true }),
-        fetchedAt: 1700000000000,
-        source: "bmkg_live",
-      })
-      .onConflictDoNothing();
+    // Sejak N21-1 cache Live hidup di opsDb (basis data terpisah dari dunia simulasi).
+    const ops = createOpsDb(":memory:");
+    try {
+      await ensureOpsSchema(ops.client);
+      await ops.db
+        .insert(liveCache)
+        .values({
+          key: "bmkg_live_test_isolation",
+          payloadJson: JSON.stringify({ official: true }),
+          fetchedAt: 1700000000000,
+          source: "bmkg_live",
+        })
+        .onConflictDoNothing();
 
-    await resetWorld(conn.db, 2026);
-    await advanceTo(conn.db, "09:00");
-    await resetWorld(conn.db, 2026);
+      await resetWorld(conn.db, 2026);
+      await advanceTo(conn.db, "09:00");
+      await resetWorld(conn.db, 2026);
 
-    const remainingCache = await conn.db.select().from(liveCache);
-    expect(
-      remainingCache.some((row) => row.key === "bmkg_live_test_isolation")
-    ).toBe(true);
+      const remainingCache = await ops.db.select().from(liveCache);
+      expect(
+        remainingCache.some((row) => row.key === "bmkg_live_test_isolation")
+      ).toBe(true);
+    } finally {
+      ops.client.close();
+    }
   });
 });

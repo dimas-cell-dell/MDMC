@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { getReadyDb } from "@/db";
+import { getReadyOpsDb } from "@/db";
 import { liveCache } from "@/db/schema";
 import {
   clearConditionalSourceCache,
@@ -190,7 +190,7 @@ async function fetchJsonWithTimeout(
 
 async function readDbCache(): Promise<StoredBmkgData | null> {
   try {
-    const { db } = await getReadyDb();
+    const { db } = await getReadyOpsDb();
     const rows = await db
       .select()
       .from(liveCache)
@@ -219,7 +219,7 @@ async function readDbCache(): Promise<StoredBmkgData | null> {
 
 async function writeDbCache(data: StoredBmkgData): Promise<void> {
   try {
-    const { db } = await getReadyDb();
+    const { db } = await getReadyOpsDb();
     const payloadJson = JSON.stringify({
       latest: data.latest,
       feltList: data.feltList,

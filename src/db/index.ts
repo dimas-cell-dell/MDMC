@@ -1,11 +1,18 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createClient, type Client } from "@libsql/client";
 import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
+import { OPS_SCHEMA_STATEMENTS, OPS_TABLE_NAMES, tableNamesFromStatements } from "./opsSchema";
 import * as schema from "./schema";
 
+/**
+ * Dua jalur koneksi (N21-1):
+ *  - `simDb` (`getReadyDb`) — dunia simulasi & data tata kelola yang boleh dibuat ulang; deterministik, luring;
+ *  - `opsDb` (`getReadyOpsDb`) — data operasional Mode Live (insiden, umpan balik, pemantau, audit ops, …) yang harus
+ *    persisten. Keduanya bertipe sama; tabelnya saling lepas (lihat `opsSchema.ts`).
+ */
 export type MdisDb = LibSQLDatabase<typeof schema>;
 
 export interface DbConnection {
@@ -25,28 +32,151 @@ export function getDefaultDbFilePath(): string {
   return path.resolve(process.cwd(), "data", "mdis.db");
 }
 
+/** Menormalkan URL yang disetel pengguna: `:memory:` apa adanya, `file:` relatif → absolut, selain itu (libsql://, https://) apa adanya. */
+function normalizeConfiguredDbUrl(configured: string): string {
+  const trimmed = configured.trim();
+  if (trimmed === ":memory:") {
+    return trimmed;
+  }
+  if (trimmed.startsWith("file:")) {
+    const rawPath = trimmed.slice(5);
+    if (rawPath.startsWith("//")) {
+      return trimmed;
+    }
+    const absPath = path.resolve(process.cwd(), rawPath);
+    fs.mkdirSync(path.dirname(absPath), { recursive: true });
+    return pathToFileURL(absPath).href;
+  }
+  return trimmed;
+}
+
 export function resolveDbUrl(customUrl?: string): string {
   const configured = customUrl ?? process.env.MDIS_DB_URL;
   if (configured && configured.trim().length > 0) {
-    const trimmed = configured.trim();
-    if (trimmed === ":memory:") {
-      return trimmed;
-    }
-    if (trimmed.startsWith("file:")) {
-      const rawPath = trimmed.slice(5);
-      if (rawPath.startsWith("//")) {
-        return trimmed;
-      }
-      const absPath = path.resolve(process.cwd(), rawPath);
-      fs.mkdirSync(path.dirname(absPath), { recursive: true });
-      return pathToFileURL(absPath).href;
-    }
-    return trimmed;
+    return normalizeConfiguredDbUrl(configured);
   }
 
   const defaultPath = getDefaultDbFilePath();
   fs.mkdirSync(path.dirname(defaultPath), { recursive: true });
   return pathToFileURL(defaultPath).href;
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * opsDb — penyimpanan operasional persisten (N21-1)
+ * ----------------------------------------------------------------------------------------------- */
+
+export type OpsStorageKind = "remote" | "file" | "memory";
+
+export interface OpsDbTarget {
+  url: string;
+  /** Hanya untuk basis data jarak jauh; TIDAK PERNAH boleh ditulis ke log, respons API, atau cadangan. */
+  authToken?: string;
+  kind: OpsStorageKind;
+}
+
+/** Teks spanduk jujur saat riwayat operasional tidak dijamin selamat dari daur ulang instans. */
+export const OPS_STORAGE_TEMPORARY_BANNER = "Penyimpanan sementara — riwayat insiden dapat hilang";
+
+export interface OpsStorageInfo {
+  kind: OpsStorageKind;
+  persistent: boolean;
+  temporary: boolean;
+  /** Teks spanduk untuk antarmuka; `null` bila penyimpanan persisten. Tidak memuat URL ataupun token. */
+  banner: string | null;
+}
+
+function classifyDbUrl(url: string): OpsStorageKind {
+  if (url === ":memory:") return "memory";
+  if (url.startsWith("file:")) return "file";
+  return "remote";
+}
+
+/** Berkas bawaan opsDb: `data/mdis-ops.db` (Vercel: `os.tmpdir()/mdis-ops.db`, tidak persisten). */
+export function getDefaultOpsDbFilePath(): string {
+  const dir = isVercelRuntime() ? os.tmpdir() : path.resolve(process.cwd(), "data");
+  return path.join(dir, "mdis-ops.db");
+}
+
+/** `file:///…/data/mdis.db` → `file:///…/data/mdis-ops.db` (berkas saudara simDb; `verify.db` → `verify-ops.db`). */
+function deriveOpsFileUrl(simFileUrl: string): string {
+  let opsPath: string;
+  try {
+    const parsed = path.parse(fileURLToPath(simFileUrl));
+    opsPath = path.join(parsed.dir, `${parsed.name}-ops${parsed.ext}`);
+  } catch {
+    opsPath = getDefaultOpsDbFilePath();
+  }
+  fs.mkdirSync(path.dirname(opsPath), { recursive: true });
+  return pathToFileURL(opsPath).href;
+}
+
+function resolveOpsAuthToken(url: string, kind: OpsStorageKind): string | undefined {
+  if (kind !== "remote") return undefined;
+  const own = process.env.MDIS_OPS_DB_AUTH_TOKEN?.trim();
+  if (own) return own;
+  // Kompatibel mundur: satu basis data jarak jauh untuk semuanya (MDIS_DB_URL=libsql://…) ⇒ pakai token yang sama.
+  if (url === resolveDbUrl()) {
+    return process.env.MDIS_DB_AUTH_TOKEN?.trim() || undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Menentukan sasaran opsDb TANPA membuka koneksi (aman untuk tes; tidak ada jaringan):
+ *  1. `customUrl` / `MDIS_OPS_DB_URL` (`libsql://…` ⇒ jarak jauh dengan `MDIS_OPS_DB_AUTH_TOKEN`; `file:`/`:memory:` ⇒ lokal);
+ *  2. tanpa itu: simDb `:memory:` ⇒ memori tersendiri; simDb jarak jauh ⇒ basis data yang sama (nama tabel tidak
+ *     bertabrakan, kompatibel dengan penyebaran lama); simDb berkas ⇒ berkas saudara `<nama>-ops<ekstensi>`.
+ */
+export function resolveOpsDbTarget(customUrl?: string): OpsDbTarget {
+  const configured = customUrl ?? process.env.MDIS_OPS_DB_URL;
+  let url: string;
+  if (configured && configured.trim().length > 0) {
+    url = normalizeConfiguredDbUrl(configured);
+  } else {
+    const simUrl = resolveDbUrl();
+    const simKind = classifyDbUrl(simUrl);
+    url = simKind === "file" ? deriveOpsFileUrl(simUrl) : simUrl;
+  }
+  const kind = classifyDbUrl(url);
+  const authToken = resolveOpsAuthToken(url, kind);
+  return authToken ? { url, authToken, kind } : { url, kind };
+}
+
+export function resolveOpsDbUrl(customUrl?: string): string {
+  return resolveOpsDbTarget(customUrl).url;
+}
+
+/** Label URL basis data yang aman untuk log/skrip: berkas ⇒ path; jarak jauh ⇒ hanya skema + host (tanpa kredensial/query). */
+export function labelDbUrl(url: string): string {
+  if (url === ":memory:") return url;
+  if (url.startsWith("file:")) {
+    try {
+      return fileURLToPath(url);
+    } catch {
+      return url;
+    }
+  }
+  try {
+    const parsed = new URL(url);
+    return `${parsed.protocol}//${parsed.host}`;
+  } catch {
+    return "(URL basis data tidak dikenal)";
+  }
+}
+
+/**
+ * Ringkasan keadaan penyimpanan ops untuk antarmuka. Persisten = basis data jarak jauh, atau berkas pada disk
+ * lokal non-Vercel. Di Vercel tanpa basis data jarak jauh (dan basis data memori) riwayat bisa hilang ⇒ spanduk.
+ */
+export function describeOpsStorage(): OpsStorageInfo {
+  const { kind } = resolveOpsDbTarget();
+  const persistent = kind === "remote" || (kind === "file" && !isVercelRuntime());
+  return {
+    kind,
+    persistent,
+    temporary: !persistent,
+    banner: persistent ? null : OPS_STORAGE_TEMPORARY_BANNER,
+  };
 }
 
 const SCHEMA_STATEMENTS: readonly string[] = [
@@ -130,12 +260,6 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     value_json TEXT NOT NULL,
     world_time TEXT NOT NULL,
     updated_by_beat TEXT NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS live_cache (
-    key TEXT PRIMARY KEY,
-    payload_json TEXT NOT NULL,
-    fetched_at INTEGER NOT NULL,
-    source TEXT NOT NULL
   )`,
   `CREATE TABLE IF NOT EXISTS rule_documents (
     id TEXT PRIMARY KEY,
@@ -417,141 +541,6 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     submitted_at_world_time TEXT NOT NULL,
     data_status TEXT NOT NULL DEFAULT 'SIMULASI'
   )`,
-  `CREATE TABLE IF NOT EXISTS osint_signals (
-    id TEXT PRIMARY KEY,
-    platform TEXT NOT NULL,
-    post_url TEXT,
-    title TEXT NOT NULL,
-    summary TEXT NOT NULL,
-    location_text TEXT NOT NULL,
-    hazard_type TEXT NOT NULL,
-    lat REAL NOT NULL,
-    lng REAL NOT NULL,
-    kabupaten_codes_json TEXT NOT NULL DEFAULT '[]',
-    kabupaten_names_json TEXT NOT NULL DEFAULT '[]',
-    kalurahan_names_json TEXT NOT NULL DEFAULT '[]',
-    osint_status TEXT NOT NULL DEFAULT 'BELUM_DIVERIFIKASI',
-    actor_role TEXT NOT NULL DEFAULT 'operator_diy',
-    created_at TEXT NOT NULL,
-    mode TEXT NOT NULL DEFAULT 'live'
-  )`,
-  `CREATE TABLE IF NOT EXISTS verification_assignments (
-    id TEXT PRIMARY KEY,
-    incident_id TEXT NOT NULL,
-    incident_title TEXT NOT NULL,
-    region_name TEXT NOT NULL,
-    hazard_type TEXT NOT NULL,
-    assigned_unit TEXT NOT NULL,
-    assignee_name TEXT NOT NULL,
-    assignee_contact TEXT,
-    deadline_minutes INTEGER NOT NULL DEFAULT 45,
-    checklist_json TEXT NOT NULL,
-    notes TEXT,
-    status TEXT NOT NULL DEFAULT 'ASSIGNED',
-    result_summary TEXT,
-    confirmed_hazard_type TEXT,
-    confirmed_affected INTEGER,
-    confirmed_displaced INTEGER,
-    confirmed_source TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  )`,
-  `CREATE INDEX IF NOT EXISTS idx_verification_assignments_incident_id ON verification_assignments (incident_id)`,
-  `CREATE TABLE IF NOT EXISTS live_incidents (
-    id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
-    hazard_type TEXT NOT NULL,
-    province TEXT NOT NULL,
-    regency TEXT NOT NULL,
-    local_mention TEXT,
-    lat REAL NOT NULL,
-    lng REAL NOT NULL,
-    geo_precision TEXT NOT NULL DEFAULT 'kabupaten',
-    trust_tier TEXT NOT NULL DEFAULT 'TIER_3_PERLU_VERIFIKASI',
-    lifecycle_status TEXT NOT NULL DEFAULT 'AKTIF_TERKONFIRMASI',
-    confirmation_state TEXT,
-    official_status TEXT,
-    internal_alert_level TEXT,
-    damaged_houses INTEGER,
-    submerged_houses INTEGER,
-    water_level_cm INTEGER,
-    affected_estimate INTEGER,
-    displaced_estimate INTEGER,
-    shakemap_url TEXT,
-    felt_report TEXT,
-    sources_json TEXT NOT NULL DEFAULT '[]',
-    metadata_json TEXT NOT NULL DEFAULT '{}',
-    first_seen_at TEXT NOT NULL,
-    last_seen_at TEXT NOT NULL,
-    event_time TEXT NOT NULL
-  )`,
-  `CREATE INDEX IF NOT EXISTS idx_live_incidents_event_time ON live_incidents (event_time)`,
-  `CREATE INDEX IF NOT EXISTS idx_live_incidents_lifecycle ON live_incidents (lifecycle_status)`,
-  `CREATE TABLE IF NOT EXISTS live_incident_timeline (
-    id TEXT PRIMARY KEY,
-    incident_id TEXT NOT NULL,
-    event_type TEXT NOT NULL,
-    source_name TEXT NOT NULL,
-    summary TEXT NOT NULL,
-    source_url TEXT,
-    occurred_at TEXT NOT NULL
-  )`,
-  `CREATE INDEX IF NOT EXISTS idx_live_incident_timeline_incident_id ON live_incident_timeline (incident_id)`,
-  `CREATE TABLE IF NOT EXISTS news_feedback (
-    id TEXT PRIMARY KEY,
-    incident_id TEXT NOT NULL,
-    incident_title TEXT NOT NULL,
-    hazard_type TEXT NOT NULL DEFAULT '',
-    source_name TEXT NOT NULL DEFAULT '',
-    incident_occurred_at TEXT NOT NULL DEFAULT '',
-    reason TEXT NOT NULL,
-    reported_by_role TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  )`,
-  `CREATE INDEX IF NOT EXISTS idx_news_feedback_incident_id ON news_feedback (incident_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_news_feedback_reason ON news_feedback (reason)`,
-  `CREATE TABLE IF NOT EXISTS news_dictionary_candidates (
-    id TEXT PRIMARY KEY,
-    phrase TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    support_count INTEGER NOT NULL,
-    example_titles_json TEXT NOT NULL DEFAULT '[]',
-    status TEXT NOT NULL DEFAULT 'USULAN',
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    decided_by_role TEXT,
-    decided_by_jabatan TEXT,
-    decided_at TEXT
-  )`,
-  `CREATE INDEX IF NOT EXISTS idx_news_dictionary_candidates_status ON news_dictionary_candidates (status)`,
-  `CREATE TABLE IF NOT EXISTS source_health_state (
-    source_id TEXT PRIMARY KEY,
-    first_tracked_ms INTEGER NOT NULL,
-    last_status TEXT NOT NULL DEFAULT 'offline',
-    last_status_ms INTEGER NOT NULL,
-    last_success_ms INTEGER,
-    retry_marker_ms INTEGER,
-    consecutive_failures INTEGER NOT NULL DEFAULT 0,
-    first_failure_ms INTEGER,
-    newest_item_ms INTEGER,
-    paused INTEGER NOT NULL DEFAULT 0,
-    paused_at_ms INTEGER,
-    paused_reason TEXT,
-    resumed_at_ms INTEGER,
-    resumed_by_role TEXT,
-    active_alerts_json TEXT NOT NULL DEFAULT '[]',
-    updated_at_ms INTEGER NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS source_item_log (
-    source_id TEXT NOT NULL,
-    item_key TEXT NOT NULL,
-    first_seen_ms INTEGER NOT NULL,
-    outcome TEXT NOT NULL,
-    incident_id TEXT,
-    PRIMARY KEY (source_id, item_key)
-  )`,
-  `CREATE INDEX IF NOT EXISTS idx_source_item_log_seen ON source_item_log (first_seen_ms)`,
-  `CREATE INDEX IF NOT EXISTS idx_source_item_log_incident ON source_item_log (incident_id)`,
 ];
 
 export async function ensureSchema(client: Client): Promise<void> {
@@ -573,11 +562,93 @@ export function createDb(customUrl?: string): DbConnection {
   return { client, db, url };
 }
 
+/** Nama tabel simDb (simulasi & tata kelola) — saling lepas dengan {@link getOpsTableNames}. */
+export function getSimTableNames(): readonly string[] {
+  return tableNamesFromStatements(SCHEMA_STATEMENTS);
+}
+
+/** Nama tabel opsDb (operasional Mode Live) — tidak pernah dibuat di simDb. */
+export function getOpsTableNames(): readonly string[] {
+  return OPS_TABLE_NAMES;
+}
+
+/**
+ * Membuat skema opsDb (idempoten). Satu `batch` = satu perjalanan jaringan untuk basis data jarak jauh (tanpanya
+ * puluhan pernyataan DDL berurutan memperlambat permintaan pertama di Vercel); bila `batch` ditolak, jatuh ke
+ * eksekusi berurutan (DDL `IF NOT EXISTS` aman diulang).
+ */
+export async function ensureOpsSchema(client: Client): Promise<void> {
+  try {
+    await client.execute("PRAGMA busy_timeout = 5000");
+  } catch {
+    // Abaikan pada driver/lingkungan yang tidak mendukung PRAGMA
+  }
+  try {
+    await client.batch([...OPS_SCHEMA_STATEMENTS], "write");
+  } catch {
+    for (const sql of OPS_SCHEMA_STATEMENTS) {
+      await client.execute(sql);
+    }
+  }
+}
+
+/** Membuka koneksi opsDb. `customUrl` mengalahkan `MDIS_OPS_DB_URL` (mis. `:memory:` pada tes). */
+export function createOpsDb(customUrl?: string): DbConnection {
+  const target = resolveOpsDbTarget(customUrl);
+  const client = createClient(
+    target.authToken ? { url: target.url, authToken: target.authToken } : { url: target.url }
+  );
+  const db = drizzle(client, { schema });
+  return { client, db, url: target.url };
+}
+
 const globalForDb = globalThis as unknown as {
   __mdisDbConn?: DbConnection;
   __mdisSchemaReady?: Promise<void>;
   __mdisVercelSeedReady?: Promise<void>;
+  __mdisOpsDbConn?: DbConnection;
+  __mdisOpsSchemaReady?: Promise<void>;
 };
+
+export function getGlobalOpsDb(): DbConnection {
+  const target = resolveOpsDbTarget();
+  if (!globalForDb.__mdisOpsDbConn || globalForDb.__mdisOpsDbConn.url !== target.url) {
+    if (globalForDb.__mdisOpsDbConn) {
+      try {
+        globalForDb.__mdisOpsDbConn.client.close();
+      } catch {
+        // Abaikan
+      }
+    }
+    globalForDb.__mdisOpsDbConn = createOpsDb(target.url);
+    globalForDb.__mdisOpsSchemaReady = undefined;
+  }
+  return globalForDb.__mdisOpsDbConn;
+}
+
+/** opsDb siap pakai (skema terbentuk). Kegagalan tidak di-cache: permintaan berikutnya mencoba lagi. */
+export async function getReadyOpsDb(): Promise<DbConnection> {
+  const conn = getGlobalOpsDb();
+  if (!globalForDb.__mdisOpsSchemaReady) {
+    globalForDb.__mdisOpsSchemaReady = ensureOpsSchema(conn.client).catch((err: unknown) => {
+      globalForDb.__mdisOpsSchemaReady = undefined;
+      throw err;
+    });
+  }
+  await globalForDb.__mdisOpsSchemaReady;
+  return conn;
+}
+
+/** Pasangan handle untuk modul Live yang membaca KEDUA basis data (mis. agregator: laporan relawan di sim, insiden di ops). */
+export interface LiveDbHandles {
+  sim: MdisDb;
+  ops: MdisDb;
+}
+
+export async function getReadyLiveDbs(): Promise<LiveDbHandles> {
+  const [sim, ops] = await Promise.all([getReadyDb(), getReadyOpsDb()]);
+  return { sim: sim.db, ops: ops.db };
+}
 
 export function getGlobalDb(): DbConnection {
   const targetUrl = resolveDbUrl();
@@ -631,6 +702,15 @@ export async function getReadyDb(): Promise<DbConnection> {
 }
 
 export async function resetGlobalDbForTests(): Promise<void> {
+  if (globalForDb.__mdisOpsDbConn) {
+    try {
+      globalForDb.__mdisOpsDbConn.client.close();
+    } catch {
+      // Abaikan
+    }
+    globalForDb.__mdisOpsDbConn = undefined;
+    globalForDb.__mdisOpsSchemaReady = undefined;
+  }
   if (globalForDb.__mdisDbConn) {
     try {
       globalForDb.__mdisDbConn.client.close();

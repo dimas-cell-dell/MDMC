@@ -2,17 +2,17 @@
  * N20-5 · Pemantau kesehatan & mutu sumber — penyimpanan (DB `:memory:`), integrasi agregator, dan rute API.
  *
  * Tanpa jaringan (master I-5): `fetchFn` tiruan dan jam disuntikkan. Tabel simulasi `world_events` TIDAK boleh
- * tersentuh (master I-6; sidik jari dunia tetap). Peringatan/jeda otomatis ditulis ke `audit_logs` (mode "live") dan
- * hanya sekali per perubahan keadaan; Status Resmi tidak pernah diubah.
+ * tersentuh (master I-6; sidik jari dunia tetap). Peringatan/jeda otomatis ditulis ke `audit_logs_ops` pada opsDb (mode
+ * "live", N21-1) dan hanya sekali per perubahan keadaan; Status Resmi tidak pernah diubah.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { count, eq, sql } from "drizzle-orm";
-import { getReadyDb, resetGlobalDbForTests, type MdisDb } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests, type MdisDb } from "@/db";
 import {
-  auditLogs,
+  auditLogsOps,
   liveCache,
   newsFeedback,
   sourceHealthState,
@@ -68,8 +68,8 @@ function cycle(
   };
 }
 
-async function auditRows(db: MdisDb, action?: string) {
-  const rows = await db.select().from(auditLogs);
+async function auditRows(opsDb: MdisDb, action?: string) {
+  const rows = await opsDb.select().from(auditLogsOps);
   return action ? rows.filter((r) => r.action === action) : rows;
 }
 
@@ -88,7 +88,8 @@ const ctx = (id: string): { params: Promise<{ id: string }> } => ({ params: Prom
 
 describe("N20-5 · pemantau sumber (DB)", () => {
   const prevDbUrl = process.env.MDIS_DB_URL;
-  let db: MdisDb;
+  let db: MdisDb; // simDb (hanya untuk memastikan world_events tak tersentuh)
+  let opsDb: MdisDb; // opsDb (N21-1): tabel pemantau, umpan balik, cache, dan audit ops
 
   beforeEach(async () => {
     process.env.MDIS_DB_URL = ":memory:";
@@ -99,11 +100,12 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     resetSourceMonitorMemoryForTests();
     vi.stubEnv("GEMINI_API_KEY", "");
     ({ db } = await getReadyDb());
-    await db.delete(liveCache);
-    await db.delete(newsFeedback);
-    await db.delete(sourceHealthState);
-    await db.delete(sourceItemLog);
-    await db.delete(auditLogs);
+    ({ db: opsDb } = await getReadyOpsDb());
+    await opsDb.delete(liveCache);
+    await opsDb.delete(newsFeedback);
+    await opsDb.delete(sourceHealthState);
+    await opsDb.delete(sourceItemLog);
+    await opsDb.delete(auditLogsOps);
   });
 
   afterAll(async () => {
@@ -126,66 +128,66 @@ describe("N20-5 · pemantau sumber (DB)", () => {
 
     it("mencatat butir per sumber; siklus ulang dengan butir sama idempoten; butir baru menambah", async () => {
       const status = { harian_jogja: snap("ok", { lastSuccessMs: T0 }) };
-      await recordSourceCycle(db, { nowMs: T0, sourcesStatus: status, perSource: [cycle("harian_jogja", items, T0 - HOUR)] });
-      await recordSourceCycle(db, {
+      await recordSourceCycle(opsDb, { nowMs: T0, sourcesStatus: status, perSource: [cycle("harian_jogja", items, T0 - HOUR)] });
+      await recordSourceCycle(opsDb, {
         nowMs: T0 + 60_000,
         sourcesStatus: status,
         perSource: [cycle("harian_jogja", items, T0 - HOUR)],
       });
-      let report = await buildMonitorReport(db, { nowMs: T0 + 60_000, sourcesStatus: status });
+      let report = await buildMonitorReport(opsDb, { nowMs: T0 + 60_000, sourcesStatus: status });
       const w1 = report.sources.harian_jogja.window;
       expect(w1).toMatchObject({ days: 7, fetched: 3, passed: 1, rejected: 1, filteredEarly: 1 });
       expect(w1.byOutcome).toEqual({ lolos: 1, ditolak: 1, prasaring: 1, usang: 0, duplikat: 0 });
 
-      await recordSourceCycle(db, {
+      await recordSourceCycle(opsDb, {
         nowMs: T0 + 120_000,
         sourcesStatus: status,
         perSource: [cycle("harian_jogja", [...items, { key: "k4", outcome: "usang" }], T0 - HOUR)],
       });
-      report = await buildMonitorReport(db, { nowMs: T0 + 120_000, sourcesStatus: status });
+      report = await buildMonitorReport(opsDb, { nowMs: T0 + 120_000, sourcesStatus: status });
       expect(report.sources.harian_jogja.window.fetched).toBe(4);
       expect(report.sources.harian_jogja.window.byOutcome.usang).toBe(1);
     });
 
     it("kunci butir yang sama pada sumber BERBEDA dihitung terpisah (kunci ledger = sumber + butir)", async () => {
-      await recordSourceCycle(db, {
+      await recordSourceCycle(opsDb, {
         nowMs: T0,
         sourcesStatus: {},
         perSource: [cycle("harian_jogja", [{ key: "same", outcome: "lolos" }]), cycle("radar_jogja", [{ key: "same", outcome: "duplikat" }])],
       });
-      const report = await buildMonitorReport(db, { nowMs: T0, sourcesStatus: {} });
+      const report = await buildMonitorReport(opsDb, { nowMs: T0, sourcesStatus: {} });
       expect(report.sources.harian_jogja.window.byOutcome.lolos).toBe(1);
       expect(report.sources.radar_jogja.window.byOutcome.duplikat).toBe(1);
     });
 
     it("butir yang pertama terlihat > 7 hari lalu tidak masuk jendela; ≥ retensi dipangkas", async () => {
       const longAgo = T0 - 8 * DAY;
-      await recordSourceCycle(db, {
+      await recordSourceCycle(opsDb, {
         nowMs: longAgo,
         sourcesStatus: {},
         perSource: [cycle("harian_jogja", [{ key: "lama", outcome: "lolos" }])],
       });
-      await recordSourceCycle(db, {
+      await recordSourceCycle(opsDb, {
         nowMs: T0,
         sourcesStatus: {},
         perSource: [cycle("harian_jogja", [{ key: "baru", outcome: "ditolak" }])],
       });
-      const report = await buildMonitorReport(db, { nowMs: T0, sourcesStatus: {} });
+      const report = await buildMonitorReport(opsDb, { nowMs: T0, sourcesStatus: {} });
       expect(report.sources.harian_jogja.window.fetched).toBe(1);
       expect(report.sources.harian_jogja.window.byOutcome.ditolak).toBe(1);
 
       // Pemangkasan: baris tertua dari retensi hilang pada siklus berikutnya yang sempat memangkas.
       resetSourceMonitorMemoryForTests();
       const veryOld = T0 - 40 * DAY;
-      await db.insert(sourceItemLog).values({
+      await opsDb.insert(sourceItemLog).values({
         sourceId: "harian_jogja",
         itemKey: "kuno",
         firstSeenMs: veryOld,
         outcome: "lolos",
         incidentId: null,
       });
-      await recordSourceCycle(db, { nowMs: T0 + HOUR, sourcesStatus: {}, perSource: [] });
-      const keys = (await db.select().from(sourceItemLog)).map((r) => r.itemKey);
+      await recordSourceCycle(opsDb, { nowMs: T0 + HOUR, sourcesStatus: {}, perSource: [] });
+      const keys = (await opsDb.select().from(sourceItemLog)).map((r) => r.itemKey);
       expect(keys).not.toContain("kuno");
       expect(keys).toContain("baru");
     });
@@ -198,12 +200,12 @@ describe("N20-5 · pemantau sumber (DB)", () => {
   describe("B. keadaan sumber", () => {
     it("sukses mencatat sukses terakhir dan item terbaru; tabel simulasi tidak tersentuh", async () => {
       const before = await worldEventCount(db);
-      await recordSourceCycle(db, {
+      await recordSourceCycle(opsDb, {
         nowMs: T0,
         sourcesStatus: { bpbd_diy: snap("ok", { lastSuccessMs: T0 - 5_000 }) },
         perSource: [cycle("bpbd_diy", [{ key: "a", outcome: "lolos" }], T0 - 2 * DAY)],
       });
-      const report = await buildMonitorReport(db, {
+      const report = await buildMonitorReport(opsDb, {
         nowMs: T0,
         sourcesStatus: { bpbd_diy: snap("ok", { lastSuccessMs: T0 - 5_000 }) },
       });
@@ -219,30 +221,30 @@ describe("N20-5 · pemantau sumber (DB)", () => {
 
     it("kegagalan dihitung per PERCOBAAN (penanda coba-ulang berganti), bukan per siklus; sukses mereset", async () => {
       const fail = (retryMs: number) => ({ harian_jogja: snap("backoff", { lastSuccessMs: T0 - HOUR, retryMs }) });
-      await recordSourceCycle(db, { nowMs: T0, sourcesStatus: fail(T0 + 120_000) });
+      await recordSourceCycle(opsDb, { nowMs: T0, sourcesStatus: fail(T0 + 120_000) });
       // Siklus 60 detik berikut masih di jendela backoff: penanda sama ⇒ bukan percobaan baru.
-      await recordSourceCycle(db, { nowMs: T0 + 60_000, sourcesStatus: fail(T0 + 120_000) });
-      let m = (await buildMonitorReport(db, { nowMs: T0 + 60_000, sourcesStatus: fail(T0 + 120_000) })).sources.harian_jogja;
+      await recordSourceCycle(opsDb, { nowMs: T0 + 60_000, sourcesStatus: fail(T0 + 120_000) });
+      let m = (await buildMonitorReport(opsDb, { nowMs: T0 + 60_000, sourcesStatus: fail(T0 + 120_000) })).sources.harian_jogja;
       expect(m.consecutiveFailures).toBe(1);
 
-      await recordSourceCycle(db, { nowMs: T0 + 180_000, sourcesStatus: fail(T0 + 480_000) });
-      m = (await buildMonitorReport(db, { nowMs: T0 + 180_000, sourcesStatus: fail(T0 + 480_000) })).sources.harian_jogja;
+      await recordSourceCycle(opsDb, { nowMs: T0 + 180_000, sourcesStatus: fail(T0 + 480_000) });
+      m = (await buildMonitorReport(opsDb, { nowMs: T0 + 180_000, sourcesStatus: fail(T0 + 480_000) })).sources.harian_jogja;
       expect(m.consecutiveFailures).toBe(2);
       expect(m.status).toBe("backoff");
 
       const ok = { harian_jogja: snap("ok", { lastSuccessMs: T0 + 500_000 }) };
-      await recordSourceCycle(db, { nowMs: T0 + 500_000, sourcesStatus: ok });
-      m = (await buildMonitorReport(db, { nowMs: T0 + 500_000, sourcesStatus: ok })).sources.harian_jogja;
+      await recordSourceCycle(opsDb, { nowMs: T0 + 500_000, sourcesStatus: ok });
+      m = (await buildMonitorReport(opsDb, { nowMs: T0 + 500_000, sourcesStatus: ok })).sources.harian_jogja;
       expect(m.consecutiveFailures).toBe(0);
     });
 
     it("tanpa catatan langsung, laporan memakai keadaan TERSIMPAN (luring/restart): sukses terakhir tetap tampil", async () => {
-      await recordSourceCycle(db, {
+      await recordSourceCycle(opsDb, {
         nowMs: T0,
         sourcesStatus: { bnpb_geoportal: snap("ok", { lastSuccessMs: T0 - 30_000 }) },
       });
       // Server dimulai ulang & jaringan putus: tidak ada snapshot langsung.
-      const report = await buildMonitorReport(db, { nowMs: T0 + 2 * HOUR, sourcesStatus: {} });
+      const report = await buildMonitorReport(opsDb, { nowMs: T0 + 2 * HOUR, sourcesStatus: {} });
       const m = report.sources.bnpb_geoportal;
       expect(m.statusOrigin).toBe("tersimpan");
       expect(m.lastSuccessAt).toBe(iso(T0 - 30_000));
@@ -253,7 +255,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     });
 
     it("laporan memuat tepat seluruh sumber tersedia di registri (sumber tidak tersedia tidak ikut)", async () => {
-      const report = await buildMonitorReport(db, { nowMs: T0, sourcesStatus: {} });
+      const report = await buildMonitorReport(opsDb, { nowMs: T0, sourcesStatus: {} });
       expect(Object.keys(report.sources).sort()).toEqual(getAvailableSources().map((s) => s.id).sort());
       expect(Object.keys(report.sources)).not.toContain("tribun_jogja");
       expect(report.windowDays).toBe(7);
@@ -275,7 +277,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
           [target]: snap("backoff", { lastSuccessMs: T0 - HOUR, retryMs: now + 10 * 60_000 }),
         };
         if (opts.healthyOther) sourcesStatus.antara_terkini = snap("ok", { lastSuccessMs: now });
-        const res = await recordSourceCycle(db, { nowMs: now, sourcesStatus });
+        const res = await recordSourceCycle(opsDb, { nowMs: now, sourcesStatus });
         if (res.newlyPaused.includes(target)) pausedAt.push(now);
       }
       return pausedAt;
@@ -284,9 +286,9 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     it("sumber mati ≥ 6 jam dengan ≥ 10 kegagalan sementara sumber lain sehat ⇒ dijeda tepat sekali + audit", async () => {
       const pausedAt = await runDeadSource({ cycles: 44, healthyOther: true });
       expect(pausedAt).toEqual([T0 + 36 * 10 * 60_000]); // tepat 6 jam sejak kegagalan pertama
-      expect(await loadPausedSourceIds(db)).toEqual(["harian_jogja"]);
+      expect(await loadPausedSourceIds(opsDb)).toEqual(["harian_jogja"]);
 
-      const audits = await auditRows(db, "source_health.auto_paused");
+      const audits = await auditRows(opsDb, "source_health.auto_paused");
       expect(audits).toHaveLength(1);
       expect(audits[0].entityId).toBe("harian_jogja");
       expect(audits[0].actorRole).toBe(MONITOR_ACTOR_ROLE);
@@ -295,7 +297,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
       expect(detail.officialStatusMutated).toBe(false);
       expect(String(detail.reason)).toMatch(/berturut-turut/);
 
-      const report = await buildMonitorReport(db, { nowMs: T0 + 44 * 10 * 60_000, sourcesStatus: {} });
+      const report = await buildMonitorReport(opsDb, { nowMs: T0 + 44 * 10 * 60_000, sourcesStatus: {} });
       expect(report.sources.harian_jogja.paused.paused).toBe(true);
       expect(report.sources.harian_jogja.alerts.map((a) => a.code)).toContain("DIJEDA_OTOMATIS");
     });
@@ -303,34 +305,34 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     it("sebelum 6 jam tidak dijeda", async () => {
       const pausedAt = await runDeadSource({ cycles: 30, healthyOther: true }); // 5 jam
       expect(pausedAt).toEqual([]);
-      expect(await loadPausedSourceIds(db)).toEqual([]);
+      expect(await loadPausedSourceIds(opsDb)).toEqual([]);
     });
 
     it("jaringan lokal mati (tak ada sumber lain yang berhasil) ⇒ TIDAK dijeda meski mati 7 jam", async () => {
       const pausedAt = await runDeadSource({ cycles: 44, healthyOther: false });
       expect(pausedAt).toEqual([]);
-      expect(await loadPausedSourceIds(db)).toEqual([]);
-      expect(await auditRows(db, "source_health.auto_paused")).toHaveLength(0);
+      expect(await loadPausedSourceIds(opsDb)).toEqual([]);
+      expect(await auditRows(opsDb, "source_health.auto_paused")).toHaveLength(0);
     });
 
     it("adaptor khusus otoritas (BMKG autogempa) tidak pernah dijeda otomatis", async () => {
       const pausedAt = await runDeadSource({ cycles: 44, healthyOther: true, sourceId: "bmkg_autogempa" });
       expect(pausedAt).toEqual([]);
-      expect(await loadPausedSourceIds(db)).toEqual([]);
+      expect(await loadPausedSourceIds(opsDb)).toEqual([]);
     });
 
     it("sumber dijeda tidak lagi menaikkan hitungan kegagalan (tidak ada percobaan)", async () => {
       await runDeadSource({ cycles: 40, healthyOther: true });
-      const before = await buildMonitorReport(db, { nowMs: T0 + 40 * 10 * 60_000, sourcesStatus: {} });
+      const before = await buildMonitorReport(opsDb, { nowMs: T0 + 40 * 10 * 60_000, sourcesStatus: {} });
       const failures = before.sources.harian_jogja.consecutiveFailures;
-      await recordSourceCycle(db, {
+      await recordSourceCycle(opsDb, {
         nowMs: T0 + 41 * 10 * 60_000,
         sourcesStatus: {
           harian_jogja: snap("backoff", { lastSuccessMs: T0 - HOUR, retryMs: T0 + 99 * HOUR }),
           antara_terkini: snap("ok", { lastSuccessMs: T0 + 41 * 10 * 60_000 }),
         },
       });
-      const after = await buildMonitorReport(db, { nowMs: T0 + 41 * 10 * 60_000, sourcesStatus: {} });
+      const after = await buildMonitorReport(opsDb, { nowMs: T0 + 41 * 10 * 60_000, sourcesStatus: {} });
       expect(after.sources.harian_jogja.consecutiveFailures).toBe(failures);
     });
   });
@@ -343,7 +345,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     async function seedPaused(): Promise<void> {
       for (let k = 0; k <= 40; k += 1) {
         const now = T0 + k * 10 * 60_000;
-        await recordSourceCycle(db, {
+        await recordSourceCycle(opsDb, {
           nowMs: now,
           sourcesStatus: {
             harian_jogja: snap("backoff", { lastSuccessMs: T0 - HOUR, retryMs: now + 10 * 60_000 }),
@@ -355,19 +357,19 @@ describe("N20-5 · pemantau sumber (DB)", () => {
 
     it("admin_pusat mengaktifkan kembali ⇒ tidak lagi dijeda, hitungan kegagalan mereset, audit tercatat dengan perannya", async () => {
       await seedPaused();
-      expect(await loadPausedSourceIds(db)).toEqual(["harian_jogja"]);
+      expect(await loadPausedSourceIds(opsDb)).toEqual(["harian_jogja"]);
       const nowMs = T0 + 41 * 10 * 60_000;
-      const result = await resumeSource(db, { sourceId: "harian_jogja", role: ROLE_MAP.admin_pusat, nowMs });
+      const result = await resumeSource(opsDb, { sourceId: "harian_jogja", role: ROLE_MAP.admin_pusat, nowMs });
       expect(result.ok).toBe(true);
-      expect(await loadPausedSourceIds(db)).toEqual([]);
+      expect(await loadPausedSourceIds(opsDb)).toEqual([]);
 
-      const m = (await buildMonitorReport(db, { nowMs, sourcesStatus: {} })).sources.harian_jogja;
+      const m = (await buildMonitorReport(opsDb, { nowMs, sourcesStatus: {} })).sources.harian_jogja;
       expect(m.paused.paused).toBe(false);
       expect(m.paused.resumedByRole).toBe("admin_pusat");
       expect(m.paused.resumedAt).toBe(iso(nowMs));
       expect(m.consecutiveFailures).toBe(0);
 
-      const audits = await auditRows(db, "source_health.resumed");
+      const audits = await auditRows(opsDb, "source_health.resumed");
       expect(audits).toHaveLength(1);
       expect(audits[0].actorRole).toBe("admin_pusat");
       expect(audits[0].entityId).toBe("harian_jogja");
@@ -375,21 +377,21 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     });
 
     it("sumber tidak dikenal ⇒ 404; sumber yang tidak sedang dijeda ⇒ 409; keduanya tanpa audit", async () => {
-      const unknown = await resumeSource(db, { sourceId: "tidak_ada", role: ROLE_MAP.admin_pusat, nowMs: T0 });
+      const unknown = await resumeSource(opsDb, { sourceId: "tidak_ada", role: ROLE_MAP.admin_pusat, nowMs: T0 });
       expect(unknown).toMatchObject({ ok: false, status: 404 });
-      const unavailable = await resumeSource(db, { sourceId: "tribun_jogja", role: ROLE_MAP.admin_pusat, nowMs: T0 });
+      const unavailable = await resumeSource(opsDb, { sourceId: "tribun_jogja", role: ROLE_MAP.admin_pusat, nowMs: T0 });
       expect(unavailable).toMatchObject({ ok: false, status: 404 });
-      const notPaused = await resumeSource(db, { sourceId: "harian_jogja", role: ROLE_MAP.admin_pusat, nowMs: T0 });
+      const notPaused = await resumeSource(opsDb, { sourceId: "harian_jogja", role: ROLE_MAP.admin_pusat, nowMs: T0 });
       expect(notPaused).toMatchObject({ ok: false, status: 409 });
-      expect(await auditRows(db, "source_health.resumed")).toHaveLength(0);
+      expect(await auditRows(opsDb, "source_health.resumed")).toHaveLength(0);
     });
 
     it("setelah diaktifkan kembali, sumber dapat dijeda lagi hanya jika kembali memenuhi seluruh syarat dari nol", async () => {
       await seedPaused();
-      await resumeSource(db, { sourceId: "harian_jogja", role: ROLE_MAP.admin_pusat, nowMs: T0 + 41 * 10 * 60_000 });
+      await resumeSource(opsDb, { sourceId: "harian_jogja", role: ROLE_MAP.admin_pusat, nowMs: T0 + 41 * 10 * 60_000 });
       // Satu kegagalan baru tepat sesudah diaktifkan: hitungan mulai dari 1, bukan melanjutkan yang lama.
       const now = T0 + 42 * 10 * 60_000;
-      const res = await recordSourceCycle(db, {
+      const res = await recordSourceCycle(opsDb, {
         nowMs: now,
         sourcesStatus: {
           harian_jogja: snap("backoff", { lastSuccessMs: T0 - HOUR, retryMs: now + 600_000 }),
@@ -397,7 +399,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
         },
       });
       expect(res.newlyPaused).toEqual([]);
-      expect((await buildMonitorReport(db, { nowMs: now, sourcesStatus: {} })).sources.harian_jogja.consecutiveFailures).toBe(1);
+      expect((await buildMonitorReport(opsDb, { nowMs: now, sourcesStatus: {} })).sources.harian_jogja.consecutiveFailures).toBe(1);
     });
   });
 
@@ -409,14 +411,14 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     it("item terbaru lebih tua dari ambang sumber ⇒ peringatan muncul SEKALI di audit meski banyak siklus; padam ⇒ tercatat sekali", async () => {
       const statusOk = { harian_jogja: snap("ok", { lastSuccessMs: T0 }) };
       for (let k = 0; k < 5; k += 1) {
-        const res = await recordSourceCycle(db, {
+        const res = await recordSourceCycle(opsDb, {
           nowMs: T0 + k * 60_000,
           sourcesStatus: statusOk,
           perSource: [cycle("harian_jogja", [{ key: "x", outcome: "lolos" }], T0 - 30 * HOUR)],
         });
         expect(res.raised.map((a) => a.code)).toEqual(k === 0 ? ["TANPA_DATA_BARU"] : []);
       }
-      const raised = await auditRows(db, "source_health.alert_raised");
+      const raised = await auditRows(opsDb, "source_health.alert_raised");
       expect(raised).toHaveLength(1);
       expect(raised[0].entityId).toBe("harian_jogja");
       expect(raised[0].actorRole).toBe(MONITOR_ACTOR_ROLE);
@@ -424,36 +426,36 @@ describe("N20-5 · pemantau sumber (DB)", () => {
       expect(detail.code).toBe("TANPA_DATA_BARU");
       expect(detail.officialStatusMutated).toBe(false);
 
-      const report = await buildMonitorReport(db, { nowMs: T0 + 4 * 60_000, sourcesStatus: statusOk });
+      const report = await buildMonitorReport(opsDb, { nowMs: T0 + 4 * 60_000, sourcesStatus: statusOk });
       expect(report.alerts.map((a) => `${a.sourceId}:${a.code}`)).toContain("harian_jogja:TANPA_DATA_BARU");
 
       // Berita baru terbit ⇒ peringatan padam, tercatat sekali.
-      const cleared = await recordSourceCycle(db, {
+      const cleared = await recordSourceCycle(opsDb, {
         nowMs: T0 + 10 * 60_000,
         sourcesStatus: statusOk,
         perSource: [cycle("harian_jogja", [{ key: "y", outcome: "lolos" }], T0 + 5 * 60_000)],
       });
       expect(cleared.cleared).toEqual([{ sourceId: "harian_jogja", code: "TANPA_DATA_BARU" }]);
-      expect(await auditRows(db, "source_health.alert_cleared")).toHaveLength(1);
-      expect((await auditRows(db, "source_health.alert_raised"))).toHaveLength(1);
+      expect(await auditRows(opsDb, "source_health.alert_cleared")).toHaveLength(1);
+      expect((await auditRows(opsDb, "source_health.alert_raised"))).toHaveLength(1);
     });
 
     it("ambang per sumber dihormati: BPBD Bantul sepi 10 hari wajar; 40 hari memicu", async () => {
       const ok = { bpbd_bantul: snap("ok", { lastSuccessMs: T0 }) };
-      const quiet = await recordSourceCycle(db, {
+      const quiet = await recordSourceCycle(opsDb, {
         nowMs: T0,
         sourcesStatus: ok,
         perSource: [cycle("bpbd_bantul", [{ key: "a", outcome: "lolos" }], T0 - 10 * DAY)],
       });
       expect(quiet.raised).toEqual([]);
-      const late = await recordSourceCycle(db, {
+      const late = await recordSourceCycle(opsDb, {
         nowMs: T0 + 1000,
         sourcesStatus: ok,
         perSource: [cycle("bpbd_bantul", [{ key: "b", outcome: "ditolak" }], T0 - 10 * DAY)],
       });
       expect(late.raised).toEqual([]);
 
-      const stale = await recordSourceCycle(db, {
+      const stale = await recordSourceCycle(opsDb, {
         nowMs: T0 + 40 * DAY,
         sourcesStatus: { bpbd_bantul: snap("ok", { lastSuccessMs: T0 + 40 * DAY }) },
         perSource: [cycle("bpbd_bantul", [{ key: "b", outcome: "ditolak" }], T0 - 10 * DAY)],
@@ -465,7 +467,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
       // Seluruh sumber gagal selama 30 jam, tak satu pun sehat ⇒ jaringan lokal mati ⇒ nol peringatan per sumber.
       for (let k = 0; k <= 6; k += 1) {
         const now = T0 + k * 5 * HOUR;
-        const res = await recordSourceCycle(db, {
+        const res = await recordSourceCycle(opsDb, {
           nowMs: now,
           sourcesStatus: {
             harian_jogja: snap("offline", { lastSuccessMs: T0 - 2 * HOUR, retryMs: now + 600_000 }),
@@ -474,8 +476,8 @@ describe("N20-5 · pemantau sumber (DB)", () => {
         });
         expect(res.raised, `siklus ${k}`).toEqual([]);
       }
-      expect(await auditRows(db, "source_health.alert_raised")).toHaveLength(0);
-      const report = await buildMonitorReport(db, { nowMs: T0 + 30 * HOUR, sourcesStatus: {} });
+      expect(await auditRows(opsDb, "source_health.alert_raised")).toHaveLength(0);
+      const report = await buildMonitorReport(opsDb, { nowMs: T0 + 30 * HOUR, sourcesStatus: {} });
       expect(report.networkUp).toBe(false);
       expect(report.alerts).toEqual([]);
     });
@@ -483,7 +485,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     it("sumber gagal ≥ 24 jam sementara sumber lain sehat ⇒ TIDAK_TERJANGKAU (satu kali di audit)", async () => {
       for (let k = 0; k <= 5; k += 1) {
         const now = T0 + k * 6 * HOUR; // 0..30 jam
-        await recordSourceCycle(db, {
+        await recordSourceCycle(opsDb, {
           nowMs: now,
           sourcesStatus: {
             okezone_news: snap("offline", { lastSuccessMs: T0 - HOUR, retryMs: now + 600_000 }),
@@ -491,7 +493,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
           },
         });
       }
-      const raised = (await auditRows(db, "source_health.alert_raised")).filter((r) => r.entityId === "okezone_news");
+      const raised = (await auditRows(opsDb, "source_health.alert_raised")).filter((r) => r.entityId === "okezone_news");
       expect(raised).toHaveLength(1);
       expect(JSON.parse(raised[0].detailJson).code).toBe("TIDAK_TERJANGKAU");
     });
@@ -508,7 +510,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
       createdAtMs: number,
       role = "operator_diy"
     ): Promise<void> {
-      await db.insert(newsFeedback).values({
+      await opsDb.insert(newsFeedback).values({
         id: `fb_${incidentId}_${role}`,
         incidentId,
         incidentTitle: `Judul fiktif ${incidentId}`,
@@ -522,7 +524,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     }
 
     async function seedSource(sourceId: string, ids: readonly string[]): Promise<void> {
-      await recordSourceCycle(db, {
+      await recordSourceCycle(opsDb, {
         nowMs: T0 - 2 * DAY,
         sourcesStatus: { [sourceId]: snap("ok", { lastSuccessMs: T0 - 2 * DAY }) },
         perSource: [
@@ -542,21 +544,21 @@ describe("N20-5 · pemantau sumber (DB)", () => {
         await giveFeedback(ids[i], i < 5 ? "SUDAH_BENAR" : "BUKAN_BENCANA_ALAM", T0 - DAY);
       }
       const nowMs = T0;
-      const res = await recordSourceCycle(db, {
+      const res = await recordSourceCycle(opsDb, {
         nowMs,
         sourcesStatus: { antara_terkini: snap("ok", { lastSuccessMs: nowMs }) },
         perSource: [cycle("antara_terkini", [], T0 - HOUR)],
       });
       expect(res.raised.map((a) => `${a.sourceId}:${a.code}`)).toEqual(["antara_terkini:PRESISI_RENDAH"]);
 
-      const report = await buildMonitorReport(db, {
+      const report = await buildMonitorReport(opsDb, {
         nowMs,
         sourcesStatus: { antara_terkini: snap("ok", { lastSuccessMs: nowMs }) },
       });
       const p = report.sources.antara_terkini.precision;
       expect(p).toMatchObject({ judged: 12, correct: 5, wrong: 7, threshold: 0.8, minJudged: 10, belowThreshold: true });
       expect(p.value).toBeCloseTo(5 / 12, 10);
-      expect((await auditRows(db, "source_health.alert_raised")).filter((r) => r.entityId === "antara_terkini")).toHaveLength(1);
+      expect((await auditRows(opsDb, "source_health.alert_raised")).filter((r) => r.entityId === "antara_terkini")).toHaveLength(1);
     });
 
     it("kurang dari 10 penilaian ⇒ presisi tampil tetapi tanpa peringatan; satu insiden dengan beberapa peran dihitung sekali", async () => {
@@ -565,7 +567,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
       await giveFeedback(ids[0], "SUDAH_BENAR", T0 - DAY, "operator_diy");
       await giveFeedback(ids[0], "SEREMONIAL", T0 - DAY, "ketua_mdmc_diy"); // peran lain menolak ⇒ insiden 'salah'
       await giveFeedback(ids[1], "METAFORA", T0 - DAY, "operator_diy");
-      const report = await buildMonitorReport(db, {
+      const report = await buildMonitorReport(opsDb, {
         nowMs: T0,
         sourcesStatus: { cnn_indonesia: snap("ok", { lastSuccessMs: T0 }) },
       });
@@ -582,7 +584,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
       await giveFeedback(ids[1], "SUDAH_BENAR", T0 - DAY);
       await giveFeedback("live_news_tanpa_atribusi", "BUKAN_BENCANA_ALAM", T0 - DAY);
       const p = (
-        await buildMonitorReport(db, {
+        await buildMonitorReport(opsDb, {
           nowMs: T0,
           sourcesStatus: { antara_terkini: snap("ok", { lastSuccessMs: T0 }) },
         })
@@ -592,7 +594,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     });
 
     it("sumber tanpa penilaian: value null dan tidak ada peringatan", async () => {
-      const m = (await buildMonitorReport(db, { nowMs: T0, sourcesStatus: {} })).sources.bpbd_diy;
+      const m = (await buildMonitorReport(opsDb, { nowMs: T0, sourcesStatus: {} })).sources.bpbd_diy;
       expect(m.precision).toMatchObject({ judged: 0, value: null, belowThreshold: false });
     });
   });
@@ -612,7 +614,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
         }
       ) as unknown as MdisDb;
       await expect(recordSourceCycleSafe(broken, { nowMs: T0, sourcesStatus: {} })).resolves.toBeNull();
-      const ok = await recordSourceCycleSafe(db, { nowMs: T0, sourcesStatus: {} });
+      const ok = await recordSourceCycleSafe(opsDb, { nowMs: T0, sourcesStatus: {} });
       expect(ok).not.toBeNull();
     });
   });
@@ -648,24 +650,24 @@ describe("N20-5 · pemantau sumber (DB)", () => {
 
     it("satu siklus Live mengisi keadaan sumber dan ledger; siklus ulang tidak menggandakan butir", async () => {
       const first = stub();
-      await aggregateLiveIncidents(db, { fetchFn: first.fetchFn, nowMs: () => T0 });
-      const state = await db.select().from(sourceHealthState).where(eq(sourceHealthState.sourceId, "harian_jogja"));
+      await aggregateLiveIncidents({ sim: db, ops: opsDb }, { fetchFn: first.fetchFn, nowMs: () => T0 });
+      const state = await opsDb.select().from(sourceHealthState).where(eq(sourceHealthState.sourceId, "harian_jogja"));
       expect(state).toHaveLength(1);
       expect(state[0].lastStatus).toBe("ok");
-      const ledgerRows = await db.select().from(sourceItemLog).where(eq(sourceItemLog.sourceId, "harian_jogja"));
+      const ledgerRows = await opsDb.select().from(sourceItemLog).where(eq(sourceItemLog.sourceId, "harian_jogja"));
       expect(ledgerRows).toHaveLength(3);
       expect(ledgerRows.filter((r) => r.outcome === "lolos")).toHaveLength(1);
 
       clearLiveAggregatorCache();
       clearConditionalSourceCache();
       const second = stub();
-      await aggregateLiveIncidents(db, { fetchFn: second.fetchFn, nowMs: () => T0 + 61_000 });
-      expect(await db.select().from(sourceItemLog).where(eq(sourceItemLog.sourceId, "harian_jogja"))).toHaveLength(3);
+      await aggregateLiveIncidents({ sim: db, ops: opsDb }, { fetchFn: second.fetchFn, nowMs: () => T0 + 61_000 });
+      expect(await opsDb.select().from(sourceItemLog).where(eq(sourceItemLog.sourceId, "harian_jogja"))).toHaveLength(3);
     });
 
     it("sumber yang dijeda tidak diambil pada siklus berikutnya; setelah diaktifkan kembali diambil lagi", async () => {
       const urlOf = (id: string): string => getRegistrySource(id)!.url;
-      await db.insert(sourceHealthState).values({
+      await opsDb.insert(sourceHealthState).values({
         sourceId: "harian_jogja",
         firstTrackedMs: T0 - DAY,
         lastStatus: "offline",
@@ -677,31 +679,31 @@ describe("N20-5 · pemantau sumber (DB)", () => {
       });
 
       const paused = stub();
-      await aggregateLiveIncidents(db, { fetchFn: paused.fetchFn, nowMs: () => T0 });
+      await aggregateLiveIncidents({ sim: db, ops: opsDb }, { fetchFn: paused.fetchFn, nowMs: () => T0 });
       expect(paused.requests).not.toContain(urlOf("harian_jogja"));
       expect(paused.requests).toContain(urlOf("radar_jogja"));
 
-      const resumed = await resumeSource(db, { sourceId: "harian_jogja", role: ROLE_MAP.admin_pusat, nowMs: T0 + 1000 });
+      const resumed = await resumeSource(opsDb, { sourceId: "harian_jogja", role: ROLE_MAP.admin_pusat, nowMs: T0 + 1000 });
       expect(resumed.ok).toBe(true);
       clearLiveAggregatorCache();
       clearConditionalSourceCache();
       const again = stub();
-      await aggregateLiveIncidents(db, { fetchFn: again.fetchFn, nowMs: () => T0 + 120_000 });
+      await aggregateLiveIncidents({ sim: db, ops: opsDb }, { fetchFn: again.fetchFn, nowMs: () => T0 + 120_000 });
       expect(again.requests).toContain(urlOf("harian_jogja"));
     });
 
     it("kegagalan DB pada pemantau tidak mengganggu siklus Live (fail-open): insiden tetap dihasilkan", async () => {
       const { fetchFn } = stub();
       // Hilangkan tabel pemantau: pencatatan gagal, tetapi agregator tetap mengembalikan hasil.
-      await db.run(sql`DROP TABLE source_item_log`);
-      const res = await aggregateLiveIncidents(db, { fetchFn, nowMs: () => T0 });
+      await opsDb.run(sql`DROP TABLE source_item_log`);
+      const res = await aggregateLiveIncidents({ sim: db, ops: opsDb }, { fetchFn, nowMs: () => T0 });
       expect(res.ok).toBe(true);
       expect(res.incidents.length).toBeGreaterThan(0);
     });
 
     it("Mode Simulasi tidak tersentuh: jumlah world_events sama sebelum dan sesudah siklus", async () => {
       const before = await worldEventCount(db);
-      await aggregateLiveIncidents(db, { fetchFn: stub().fetchFn, nowMs: () => T0 });
+      await aggregateLiveIncidents({ sim: db, ops: opsDb }, { fetchFn: stub().fetchFn, nowMs: () => T0 });
       expect(await worldEventCount(db)).toBe(before);
     });
   });
@@ -741,7 +743,7 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     });
 
     it("POST …/resume: tanpa peran 403 ROLE_REQUIRED; peran lain (termasuk pimpinan_pwm) 403 FORBIDDEN; admin_pusat berhasil", async () => {
-      await db.insert(sourceHealthState).values({
+      await opsDb.insert(sourceHealthState).values({
         sourceId: "radar_jogja",
         firstTrackedMs: T0 - DAY,
         lastStatus: "offline",
@@ -761,13 +763,13 @@ describe("N20-5 · pemantau sumber (DB)", () => {
         expect(res.status, role).toBe(403);
         expect(((await res.json()) as { code: string }).code, role).toBe("FORBIDDEN");
       }
-      expect(await loadPausedSourceIds(db)).toEqual(["radar_jogja"]);
+      expect(await loadPausedSourceIds(opsDb)).toEqual(["radar_jogja"]);
 
       const ok = await resumePost(req("POST", "/api/v1/live/sources/radar_jogja/resume", "admin_pusat"), ctx("radar_jogja"));
       expect(ok.status).toBe(200);
       const okBody = (await ok.json()) as { ok: boolean; sourceId: string; officialStatusMutated: boolean };
       expect(okBody).toMatchObject({ ok: true, sourceId: "radar_jogja", officialStatusMutated: false });
-      expect(await loadPausedSourceIds(db)).toEqual([]);
+      expect(await loadPausedSourceIds(opsDb)).toEqual([]);
     });
 
     it("POST …/resume: tidak dijeda ⇒ 409; tidak dikenal ⇒ 404; id janggal ⇒ 422", async () => {

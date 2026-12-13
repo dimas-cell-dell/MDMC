@@ -137,7 +137,11 @@ Untuk E2E pertama kali, pasang peramban Playwright: `npx.cmd playwright install 
 | `start` | Server produksi Next.js |
 | `db:push` | Mendorong skema SQLite/Drizzle ke `data/mdis.db` |
 | `db:seed` | Mengisi data awal secara idempoten |
-| `db:reset` | Menghapus lalu membangun ulang `data/mdis.db` + seed bersih |
+| `db:reset` | Menghapus lalu membangun ulang `data/mdis.db` + seed bersih (simDb saja; `opsDb` tidak disentuh) |
+| `db:push:ops` | Membuat/menyelaraskan skema `opsDb` (penyimpanan operasional persisten, N21-1) |
+| `db:backup` | Mencadangkan `opsDb` ke `data/backup/ops-backup-<UTC>.json` (`--out=<folder>` untuk folder lain) |
+| `db:restore` | Memulihkan `opsDb` dari cadangan: `--file=<path>` atau `--latest`; menolak target tidak kosong kecuali `--replace` |
+| `db:migrate:ops` | Sekali jalan setelah pembaruan: menyalin riwayat Live lama dari `data/mdis.db` ke `opsDb` (idempoten, tidak menghapus apa pun di simDb) |
 | `region:diy` | Menyusun paket wilayah GeoJSON DIY (`data/region/diy/`) |
 | `region:enrich` | Memperkaya batas wilayah DIY (provinsi/kabupaten/kalurahan) di `data/region/diy/` |
 | `check:static` | Memeriksa 0 pelanggaran determinisme (`world/` & `engines/`) dan larangan pustaka native C++ |
@@ -184,7 +188,7 @@ Semua *endpoint* berada di bawah `/api/v1/` (Route Handlers di `src/app/api/v1/`
 
 | Kelompok | Endpoint |
 |---|---|
-| Kesehatan | `GET health` |
+| Kesehatan & Sistem | `GET health`, `GET system/storage` (status penyimpanan operasional untuk spanduk; tanpa URL/token) |
 | Live | `live/bmkg`, `live/incidents`, `live/incidents/[id]`, `live/radar`, `live/weather`, `live/air-quality`, `live/volcanoes`, `live/sources`, `live/osint`, `live/verify` |
 | Dunia Simulasi | `world/state`, `world/advance`, `world/reset`, `world/fingerprint`, `world/audit`, `sim/incidents` |
 | Tata Kelola | `rules`, `rules/extract`, `rules/[id]/ratify`, `lanes/koordinasi`, `lanes/instruksi`, `lanes/report-up`, `lanes/escalations/check` |
@@ -201,6 +205,8 @@ Aplikasi berjalan penuh **tanpa** berkas `.env`. Semua variabel berikut opsional
 |---|---|
 | `MDIS_DB_URL` | Menimpa lokasi basis data (bawaan: `file:./data/mdis.db`; tes Vitest memakai `:memory:`). Bisa diarahkan ke basis data libSQL/Turso jarak jauh. |
 | `MDIS_DB_AUTH_TOKEN` | Token autentikasi untuk basis data libSQL jarak jauh. |
+| `MDIS_OPS_DB_URL` | Lokasi **opsDb** (riwayat Mode Live, umpan balik berita, penugasan verifikasi, log audit Live). Kosong = berkas saudara simDb (`data/mdis.db` → `data/mdis-ops.db`); `libsql://…` = basis data jarak jauh persisten (disarankan di Vercel). |
+| `MDIS_OPS_DB_AUTH_TOKEN` | Token untuk `MDIS_OPS_DB_URL` jarak jauh (rahasia; hanya lewat env). Bila kosong dan URL sama dengan `MDIS_DB_URL`, token `MDIS_DB_AUTH_TOKEN` dipakai. |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | Mengaktifkan ekstraksi usulan aturan berbasis LLM di `/aturan`; `GEMINI_API_KEY` juga dipakai mesin filter berita. Bila kosong/luring, otomatis memakai preset `"Mode Luring (Siap Pakai)"`. |
 
 ---
@@ -211,6 +217,8 @@ Proyek siap di-*deploy* ke Vercel tanpa konfigurasi tambahan:
 
 - Saat `VERCEL` terdeteksi dan `MDIS_DB_URL` tidak diisi, basis data SQLite dibuat di direktori sementara (`os.tmpdir()/mdis.db`) dan **di-seed otomatis saat *cold start***. Data ini **tidak persisten** antar-instance.
 - Untuk data persisten, isi `MDIS_DB_URL` (mis. `libsql://...`) dan `MDIS_DB_AUTH_TOKEN`.
+- **Dua penyimpanan (N21-1).** `simDb` = dunia simulasi deterministik (boleh dibuat ulang kapan saja; `world/reset` hanya menyentuh ini). `opsDb` = data operasional Mode Live yang harus selamat (kejadian + linimasa, umpan balik berita, kamus usulan, kesehatan sumber, penugasan verifikasi, cache BMKG, sinyal OSINT, log audit Live). Di Vercel **isi `MDIS_OPS_DB_URL`** (+ `MDIS_OPS_DB_AUTH_TOKEN`) ke basis data libSQL/Turso; bila tidak, `opsDb` berada di direktori sementara dan antarmuka menampilkan spanduk jujur **"Penyimpanan sementara — riwayat insiden dapat hilang"** (di `/sumber-data` dan panel Live beranda).
+- **Migrasi sekali jalan** untuk pemasangan lama yang sudah punya riwayat Live di `data/mdis.db`: `npm.cmd run db:migrate:ops` (idempoten; tabel lama di simDb dibiarkan tidak aktif, tidak dihapus). Cadangan rutin: `npm.cmd run db:backup`; pemulihan: `npm.cmd run db:restore -- --latest` (tambahkan `--replace` bila target sudah berisi). Folder `data/backup/` tidak masuk git.
 - Berkas data yang dibutuhkan API (`data/region/diy`, `data/fiktif`, `data/aturan`, `docs/NASKAH-PRESENTER.md`) sudah disertakan lewat `outputFileTracingIncludes` di `next.config.ts`.
 
 ---

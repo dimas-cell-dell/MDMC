@@ -7,7 +7,7 @@
  *   3. jeda otomatis sumber feed yang mati lama (hanya bila jaringan lokal tampak hidup);
  *   4. peringatan (tanpa data baru, tidak terjangkau, presisi rendah, dijeda) → audit log SEKALI per perubahan.
  *
- * Isolasi: hanya menulis tabel pemantau dan `audit_logs` (mode "live"). TIDAK PERNAH menyentuh `world_events`
+ * Isolasi: hanya menulis tabel pemantau dan `audit_logs_ops` (mode "live"), seluruhnya di `opsDb` (N21-1). TIDAK PERNAH menyentuh `world_events`
  * (master I-6), Status Resmi BMKG/PVMBG/BNPB/BPBD, Tingkat Siaga, atau Kelas Respons (AGENTS.md §4.1).
  *
  * Fail-open: kegagalan pemantau tidak boleh mengganggu siklus Live (`recordSourceCycleSafe`). Pemantau tidak
@@ -16,7 +16,8 @@
 
 import { count, eq, gte, lt, sql } from "drizzle-orm";
 import type { MdisDb } from "@/db";
-import { auditLogs, newsFeedback, sourceHealthState, sourceItemLog } from "@/db/schema";
+import { newsFeedback, sourceHealthState, sourceItemLog } from "@/db/schema";
+import { appendOpsAudit } from "@/lib/audit/opsAudit";
 import type { RoleDefinition } from "@/lib/auth/roles";
 import type { LiveSourceHealthStatus, LiveSourceStatusEntry } from "@/lib/live/singleFlight";
 import {
@@ -193,15 +194,14 @@ interface AuditEntry {
 
 async function writeAudits(db: MdisDb, nowMs: number, entries: readonly AuditEntry[]): Promise<void> {
   for (const entry of entries) {
-    await db.insert(auditLogs).values({
-      worldTime: iso(nowMs),
+    await appendOpsAudit(db, {
+      at: iso(nowMs),
       actorRole: entry.actorRole,
       action: entry.action,
       entityType: AUDIT_ENTITY_TYPE,
       entityId: entry.entityId,
       // Pemantau tidak pernah mengubah Status Resmi; dicatat eksplisit agar mudah diaudit.
-      detailJson: JSON.stringify({ ...entry.detail, officialStatusMutated: false }),
-      mode: "live",
+      detail: { ...entry.detail, officialStatusMutated: false },
     });
   }
 }

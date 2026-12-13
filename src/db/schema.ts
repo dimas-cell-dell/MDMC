@@ -517,7 +517,7 @@ export const liveIncidentTimeline = sqliteTable(
 /**
  * N20-3 — umpan balik manusia pada berita Live. Satu baris per (insiden, peran): peran yang sama mengubah
  * pendapatnya = baris diperbarui. Menyimpan potret judul agar antrean tinjauan tetap terbaca setelah berita
- * hilang dari peta. TIDAK pernah menyentuh `world_events`; pada N21-1 tabel ini pindah ke `opsDb`.
+ * hilang dari peta. TIDAK pernah menyentuh `world_events`; sejak N21-1 tabel ini hidup di `opsDb` (bukan `simDb`).
  */
 export const newsFeedback = sqliteTable(
   "news_feedback",
@@ -564,7 +564,7 @@ export const newsDictionaryCandidates = sqliteTable(
 /**
  * N20-5 — keadaan pemantau per sumber data Live (satu baris per `LiveSourceDef.id`): sukses terakhir, kegagalan
  * beruntun, butir feed terbaru, jeda otomatis, dan peringatan aktif (untuk audit sekali-per-perubahan). Hanya
- * jalur Live; TIDAK pernah menyentuh `world_events` (master I-6). Pada N21-1 tabel ini ikut `news_feedback` ke `opsDb`.
+ * jalur Live; TIDAK pernah menyentuh `world_events` (master I-6). Sejak N21-1 tabel ini ikut `news_feedback` di `opsDb`.
  */
 export const sourceHealthState = sqliteTable("source_health_state", {
   sourceId: text("source_id").primaryKey(),
@@ -610,9 +610,33 @@ export const sourceItemLog = sqliteTable(
   ]
 );
 
+/**
+ * N21-1 — log audit operasional (Mode Live & tata kelola) pada `opsDb`. Padanan `audit_logs` simulasi yang TIDAK
+ * dihapus `world/reset`. `prevHash`/`hash` diisi oleh rantai hash `N21-3`; sebelum itu `NULL`.
+ * Hanya hidup di `opsDb` (lihat `src/db/opsSchema.ts`).
+ */
+export const auditLogsOps = sqliteTable(
+  "audit_logs_ops",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    /** Waktu NYATA (ISO 8601) kejadian — bukan jam dunia simulasi. */
+    occurredAt: text("occurred_at").notNull(),
+    actorRole: text("actor_role").notNull(),
+    action: text("action").notNull(),
+    entityType: text("entity_type").notNull(),
+    entityId: text("entity_id").notNull(),
+    detailJson: text("detail_json").notNull(),
+    mode: text("mode").notNull().default("live"),
+    prevHash: text("prev_hash"),
+    hash: text("hash"),
+  },
+  (table) => [index("idx_audit_logs_ops_entity").on(table.entityType, table.entityId)]
+);
+
 export type WorldStateRow = typeof worldState.$inferSelect;
 export type WorldEventRow = typeof worldEvents.$inferSelect;
 export type AuditLogRow = typeof auditLogs.$inferSelect;
+export type AuditLogOpsRow = typeof auditLogsOps.$inferSelect;
 export type OrgUnitRow = typeof orgUnits.$inferSelect;
 export type AumAssetRow = typeof aumAssets.$inferSelect;
 export type FictionalPersonnelRow = typeof fictionalPersonnel.$inferSelect;

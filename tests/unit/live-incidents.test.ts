@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import { fieldReports, liveCache, osintSignals, worldEvents } from "@/db/schema";
 import { clearBmkgMemoryCache } from "@/lib/live/bmkg";
 import {
@@ -105,10 +105,11 @@ describe("RUX-2 Multi-Sumber Live Aggregator (/api/v1/live/incidents & /api/v1/l
     clearBmkgMemoryCache();
     clearLiveAggregatorCache();
     const { db } = await getReadyDb();
-    await db.delete(liveCache);
+    const { db: opsDb } = await getReadyOpsDb();
+    await opsDb.delete(liveCache);
     await db.delete(worldEvents);
     await db.delete(fieldReports);
-    await db.delete(osintSignals);
+    await opsDb.delete(osintSignals);
   });
 
   afterEach(() => {
@@ -162,6 +163,7 @@ describe("RUX-2 Multi-Sumber Live Aggregator (/api/v1/live/incidents & /api/v1/l
     // setelah fixture agar jendela kesegaran siklus hidup tidak bergantung pada jam mesin.
     vi.useFakeTimers({ now: new Date("2026-12-07T06:00:00Z"), toFake: ["Date"] });
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
 
     // 1. Masukkan 1 laporan relawan Mode LIVE dan 1 laporan Mode SIMULASI (harus terisolasi!)
     await db.insert(fieldReports).values([
@@ -230,7 +232,7 @@ describe("RUX-2 Multi-Sumber Live Aggregator (/api/v1/live/incidents & /api/v1/l
 
     // 3. Jalankan agregator multi-sumber dengan mock BMKG + RSS
     const mockFetch = makeMockMultiFetch("online");
-    const result = await aggregateLiveIncidents(db, {
+    const result = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       forceRefresh: true,
     });
@@ -402,7 +404,8 @@ describe("RUX-2 Multi-Sumber Live Aggregator (/api/v1/live/incidents & /api/v1/l
     });
 
     const { db } = await getReadyDb();
-    const diyOnly = await aggregateLiveIncidents(db, {
+    const { db: opsDb } = await getReadyOpsDb();
+    const diyOnly = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mixedFetch,
       forceRefresh: true,
       regionFilter: "DIY",
@@ -413,7 +416,7 @@ describe("RUX-2 Multi-Sumber Live Aggregator (/api/v1/live/incidents & /api/v1/l
       diyOnly.incidents.some((i) => /jakarta|aceh|ambon|maluku/i.test(i.title))
     ).toBe(false);
 
-    const nasionalOnly = await aggregateLiveIncidents(db, {
+    const nasionalOnly = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mixedFetch,
       regionFilter: "NASIONAL",
     });

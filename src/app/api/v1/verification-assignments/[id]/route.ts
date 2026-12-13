@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getReadyDb } from "@/db";
+import { getReadyOpsDb } from "@/db";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
@@ -44,7 +44,7 @@ export async function GET(
     );
   }
 
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const assignment = await getVerificationAssignmentById(db, cleanId);
   if (!assignment) {
     return NextResponse.json(
@@ -124,7 +124,7 @@ export async function PATCH(
     );
   }
 
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const updated = await updateVerificationAssignment(
     db,
     cleanId,
@@ -180,7 +180,7 @@ export async function DELETE(
     );
   }
 
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const deleted = await deleteVerificationAssignment(db, cleanId);
   if (!deleted) {
     return NextResponse.json(

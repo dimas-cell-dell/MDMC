@@ -2,10 +2,10 @@ import { createHash } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import type { MdisDb } from "@/db";
 import {
-  auditLogs,
   verificationAssignments,
   type VerificationAssignmentRow,
 } from "@/db/schema";
+import { appendOpsAudit } from "@/lib/audit/opsAudit";
 import type { RoleDefinition, RoleId } from "@/lib/auth/roles";
 import { geocodeIndonesiaText } from "@/lib/live/indonesiaGeocoder";
 import { appendIncidentTimelineEvent } from "@/lib/live/livePersistence";
@@ -411,19 +411,18 @@ export async function createVerificationAssignment(
 
   await db.insert(verificationAssignments).values(row);
 
-  await db.insert(auditLogs).values({
-    worldTime: nowIso,
+  await appendOpsAudit(db, {
+    at: nowIso,
     actorRole: role.id,
     action: "verification_assignment.created",
     entityType: "verification_assignment",
     entityId: id,
-    detailJson: JSON.stringify({
+    detail: {
       incidentId: row.incidentId,
       regionName: row.regionName,
       assignedUnit: row.assignedUnit,
       deadlineMinutes: row.deadlineMinutes,
-    }),
-    mode: "live",
+    },
   });
 
   try {
@@ -505,21 +504,20 @@ export async function updateVerificationAssignment(
     })
     .where(eq(verificationAssignments.id, id));
 
-  await db.insert(auditLogs).values({
-    worldTime: nowIso,
+  await appendOpsAudit(db, {
+    at: nowIso,
     actorRole: role.id,
     action: "verification_assignment.updated",
     entityType: "verification_assignment",
     entityId: id,
-    detailJson: JSON.stringify({
+    detail: {
       incidentId: existing.incidentId,
       previousStatus: existing.status,
       nextStatus: nextRow.status,
       confirmedHazardType: nextRow.confirmedHazardType,
       confirmedAffected: nextRow.confirmedAffected,
       confirmedDisplaced: nextRow.confirmedDisplaced,
-    }),
-    mode: "live",
+    },
   });
 
   if (

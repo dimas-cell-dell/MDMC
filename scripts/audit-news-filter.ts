@@ -23,7 +23,7 @@ import {
   parseGoldenSet,
   runGoldenAudit,
 } from "../src/lib/live/newsAudit";
-import { createDb, ensureSchema } from "../src/db";
+import { createOpsDb, ensureOpsSchema, labelDbUrl } from "../src/db";
 import { buildFeedbackExport } from "../src/lib/live/newsFeedback";
 import { listNewsFeedback } from "../src/lib/live/newsFeedbackStore";
 
@@ -41,9 +41,10 @@ function readOption(name: string): string | undefined {
  */
 async function exportFeedback(): Promise<void> {
   const outOption = readOption("out");
-  const { client, db, url } = createDb();
+  // Umpan balik berita Live hidup di opsDb (N21-1).
+  const { client, db, url } = createOpsDb();
   try {
-    await ensureSchema(client);
+    await ensureOpsSchema(client);
     const entries = await listNewsFeedback(db);
     const pkg = buildFeedbackExport(entries, new Date().toISOString());
     const json = JSON.stringify(pkg, null, 2);
@@ -56,7 +57,7 @@ async function exportFeedback(): Promise<void> {
       console.log(json);
     }
     console.error(
-      `[audit:news] ${pkg.jumlahKandidat} kandidat (${pkg.kandidatLolos} LOLOS, ${pkg.kandidatTolak} TOLAK) dari ${pkg.jumlahUmpanBalik} umpan balik pada ${url}.`
+      `[audit:news] ${pkg.jumlahKandidat} kandidat (${pkg.kandidatLolos} LOLOS, ${pkg.kandidatTolak} TOLAK) dari ${pkg.jumlahUmpanBalik} umpan balik pada ${labelDbUrl(url)}.`
     );
     console.error(`[audit:news] ${pkg.catatan}`);
   } finally {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Feature, Polygon } from "geojson";
-import { getReadyDb } from "@/db";
+import { getReadyDb, getReadyOpsDb } from "@/db";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import {
   getFieldReportsSnapshot,
@@ -174,8 +174,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       body.confirmationStatus === "CONFIRMED_SAFE"
         ? ("CONFIRMED_SAFE" as const)
         : ("CONFIRMED_DISASTER" as const);
+    const { db: opsDb } = await getReadyOpsDb(); // tiket penugasan hidup di opsDb (N21-1)
     linkedAssignment = await updateVerificationAssignment(
-      db,
+      opsDb,
       assignmentId,
       {
         status: nextStatus,

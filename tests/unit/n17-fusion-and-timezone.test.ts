@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import { fieldReports, liveCache, osintSignals, worldEvents } from "@/db/schema";
 import { clearBmkgMemoryCache } from "@/lib/live/bmkg";
 import {
@@ -36,9 +36,10 @@ describe("N17-1 — Filter Morfologi, Geocoder Nasional, Fusi Eskalasi BMKG × M
     clearBmkgMemoryCache();
     clearLiveAggregatorCache();
     const { db } = await getReadyDb();
-    await db.delete(liveCache);
+    const { db: opsDb } = await getReadyOpsDb();
+    await opsDb.delete(liveCache);
     await db.delete(fieldReports);
-    await db.delete(osintSignals);
+    await opsDb.delete(osintSignals);
     await db.delete(worldEvents);
   });
 
@@ -137,7 +138,8 @@ describe("N17-1 — Filter Morfologi, Geocoder Nasional, Fusi Eskalasi BMKG × M
     });
 
     const { db } = await getReadyDb();
-    const agg = await aggregateLiveIncidents(db, {
+    const { db: opsDb } = await getReadyOpsDb();
+    const agg = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,
@@ -261,7 +263,8 @@ describe("N17-1 — Filter Morfologi, Geocoder Nasional, Fusi Eskalasi BMKG × M
     });
 
     const { db } = await getReadyDb();
-    const agg = await aggregateLiveIncidents(db, {
+    const { db: opsDb } = await getReadyOpsDb();
+    const agg = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,

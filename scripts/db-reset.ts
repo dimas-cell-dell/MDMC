@@ -33,7 +33,7 @@ async function main(): Promise<void> {
     await ensureSchema(conn.client);
     const res = await seedDatabase(conn.db);
     console.log(
-      `[db:reset] Database direset dan diisi ulang (${res.orgUnitsCount} unit organisasi, ${res.aumAssetsCount} aset AUM, ${res.personnelCount} personil fiktif, ${res.rulesCount} aturan) pada ${conn.url}`
+      `[db:reset] Database direset dan diisi ulang (${res.orgUnitsCount} unit organisasi, ${res.aumAssetsCount} aset AUM, ${res.personnelCount} personil fiktif, ${res.rulesCount} aturan) pada ${conn.url}. opsDb (riwayat Live persisten) tidak disentuh.`
     );
   } finally {
     conn.client.close();

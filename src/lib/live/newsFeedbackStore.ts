@@ -2,7 +2,8 @@
  * Penyimpanan umpan balik manusia pada berita Live & antrean tinjauan kamus (N20-3).
  *
  * Isolasi: hanya menulis `news_feedback`, `news_dictionary_candidates`, `live_cache` (override siklus hidup,
- * mekanisme yang sama dengan tombol "Tolak" lama), dan `audit_logs` (mode "live"). TIDAK PERNAH menyentuh
+ * mekanisme yang sama dengan tombol "Tolak" lama), dan `audit_logs_ops` (mode "live"). Semua tabel itu hidup di
+ * `opsDb` (N21-1): parameter `db` fungsi-fungsi di sini adalah handle OPS. TIDAK PERNAH menyentuh
  * `world_events` (master I-6), dan tidak mengubah Status Resmi BMKG/PVMBG/BNPB/BPBD (AGENTS.md §4.1).
  *
  * Tidak ada pembelajaran otomatis: kandidat frasa lahir `USULAN`; hanya `decideDictionaryCandidate` (dipanggil
@@ -12,7 +13,8 @@
 import { createHash } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import type { MdisDb } from "@/db";
-import { auditLogs, newsDictionaryCandidates, newsFeedback } from "@/db/schema";
+import { newsDictionaryCandidates, newsFeedback } from "@/db/schema";
+import { appendOpsAudit } from "@/lib/audit/opsAudit";
 import type { RoleDefinition } from "@/lib/auth/roles";
 import {
   persistCoordinatorLifecycleOverride,
@@ -98,14 +100,13 @@ async function writeAudit(
     detail: Record<string, unknown>;
   }
 ): Promise<void> {
-  await db.insert(auditLogs).values({
-    worldTime: entry.nowIso,
+  await appendOpsAudit(db, {
+    at: entry.nowIso,
     actorRole: entry.role.id,
     action: entry.action,
     entityType: entry.entityType,
     entityId: entry.entityId,
-    detailJson: JSON.stringify(entry.detail),
-    mode: "live",
+    detail: entry.detail,
   });
 }
 

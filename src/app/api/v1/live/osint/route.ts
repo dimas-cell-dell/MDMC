@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { getReadyDb } from "@/db";
+import { getReadyOpsDb } from "@/db";
 import { liveCache, osintSignals } from "@/db/schema";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
@@ -46,7 +46,7 @@ const OsintPostSchema = z.object({
 });
 
 export async function GET(): Promise<NextResponse> {
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const items = await listOsintIncidents(db);
   return NextResponse.json(
     { ok: true, items },
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const role = resolveRequestRole(request);
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const incident = await createOsintSignal(db, {
     ...parsed.data,
     actorRole: role?.id ?? "operator_diy",
@@ -109,7 +109,7 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   await db.delete(osintSignals).where(eq(osintSignals.id, id));
   await db
     .delete(liveCache)

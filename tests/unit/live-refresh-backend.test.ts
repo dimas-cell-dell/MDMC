@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import { liveCache, worldEvents } from "@/db/schema";
 import { clearBmkgMemoryCache } from "@/lib/live/bmkg";
 import {
@@ -107,7 +107,8 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
     clearConditionalSourceCache();
     clearLiveAggregatorCache();
     const { db } = await getReadyDb();
-    await db.delete(liveCache);
+    const { db: opsDb } = await getReadyOpsDb();
+    await opsDb.delete(liveCache);
     await db.delete(worldEvents);
   });
 
@@ -174,9 +175,10 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
     });
 
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     const responses = await Promise.all(
       Array.from({ length: 5 }, () =>
-        aggregateLiveIncidents(db, {
+        aggregateLiveIncidents({ sim: db, ops: opsDb }, {
           fetchFn: mockFetch,
           nowMs: () => T0,
         })
@@ -270,9 +272,10 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
     );
 
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
 
     // Siklus 1 (t = 0): 200 OK menyimpan ETag & Last-Modified
-    const first = await aggregateLiveIncidents(db, {
+    const first = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => T0,
     });
@@ -283,7 +286,7 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
 
     // Siklus 2 (t = 61 detik, TTL 60 detik kedaluwarsa): kirim If-None-Match & If-Modified-Since -> 304 Not Modified
     cycle = 2;
-    const second = await aggregateLiveIncidents(db, {
+    const second = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => T0 + 61_000,
     });
@@ -349,9 +352,10 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
     });
 
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
 
     // 1. t = 0: Google News DIY mengembalikan 429 -> backoff 120 detik; BMKG & ANTARA tetap 200 OK
-    const r1 = await aggregateLiveIncidents(db, {
+    const r1 = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => T0,
     });
@@ -368,7 +372,7 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
     // 2. t = +65 detik (TTL 60s lewat, tapi masih < 120s backoff Google):
     // BMKG & ANTARA menyegarkan normal, Google News DIY dilewati (tetap hit=1, status='backoff')
     const t2 = T0 + 65_000;
-    const r2 = await aggregateLiveIncidents(db, {
+    const r2 = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => t2,
     });
@@ -380,7 +384,7 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
 
     // 3. t = +125 detik (lewat 120s): Google News DIY coba lagi, masih 429 -> naik ke 300 detik
     const t3 = T0 + 125_000;
-    const r3 = await aggregateLiveIncidents(db, {
+    const r3 = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => t3,
     });
@@ -391,7 +395,7 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
 
     // 4. t = t3 + 305 detik (lewat 300s): masih 429 -> naik ke maksimal 600 detik
     const t4 = t3 + 305_000;
-    const r4 = await aggregateLiveIncidents(db, {
+    const r4 = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => t4,
     });
@@ -403,7 +407,7 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
     // 5. t = t4 + 605 detik (lewat 600s): Google pulih 200 OK -> backoff di-reset ke normal!
     googleBehavior = "200";
     const t5 = t4 + 605_000;
-    const r5 = await aggregateLiveIncidents(db, {
+    const r5 = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => t5,
     });
@@ -444,9 +448,10 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
     });
 
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
 
     // 1. Panggilan forceRefresh pertama (t = 0) -> memanggil sumber eksternal; baseline cold-start newIncidentIds=[]
-    const r1 = await aggregateLiveIncidents(db, {
+    const r1 = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => T0,
       forceRefresh: true,
@@ -455,7 +460,7 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
     expect(r1.refreshMeta.newIncidentIds).toEqual([]);
 
     // 2. Panggilan forceRefresh kedua dalam < 15 detik (t = +5 detik) -> ditahan cooldown, TIDAK memukul sumber luar!
-    const r2 = await aggregateLiveIncidents(db, {
+    const r2 = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => T0 + 5_000,
       forceRefresh: true,
@@ -465,7 +470,7 @@ describe("N14-2 — Backend 60s Cache, Single-Flight, ETag 304, Per-Source Backo
 
     // 3. Panggilan forceRefresh ketiga setelah >= 15 detik (t = +16 detik) dengan gempa aktif baru -> memukul sumber luar & mendeteksi newIncidentIds!
     includeSecondQuake = true;
-    const r3 = await aggregateLiveIncidents(db, {
+    const r3 = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => T0 + 16_000,
       forceRefresh: true,

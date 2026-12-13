@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { getReadyDb } from "@/db";
+import { getReadyDb, getReadyOpsDb } from "@/db";
 import { fieldReports } from "@/db/schema";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import {
@@ -86,8 +86,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       Number.isFinite(body.confirmedDisplaced)
         ? body.confirmedDisplaced
         : undefined;
+    const { db: opsDb } = await getReadyOpsDb(); // tiket penugasan hidup di opsDb (N21-1)
     linkedAssignment = await updateVerificationAssignment(
-      db,
+      opsDb,
       assignmentId,
       {
         status: nextStatus,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getReadyDb } from "@/db";
+import { getReadyLiveDbs } from "@/db";
 import { aggregateLiveIncidents } from "@/lib/live/aggregator";
 import {
   getLiveIncidentWithTimeline,
@@ -22,13 +22,14 @@ export async function GET(
     );
   }
 
-  const { db } = await getReadyDb();
+  const dbs = await getReadyLiveDbs();
+  const db = dbs.ops; // insiden tersimpan, linimasa, dan tiket verifikasi hidup di opsDb (N21-1)
   let detail = await getLiveIncidentWithTimeline(db, cleanId);
 
   // Fallback jika kejadian Live ada di agregator aktif tetapi belum tersinkron ke live_incidents
   if (!detail && cleanId.startsWith("live_")) {
     try {
-      const aggregated = await aggregateLiveIncidents(db, { periodFilter: "30D" });
+      const aggregated = await aggregateLiveIncidents(dbs, { periodFilter: "30D" });
       const matched = aggregated.incidents.find((inc) => inc.id === cleanId);
       if (matched) {
         await upsertLiveIncidentsAndTimeline(db, [matched]);

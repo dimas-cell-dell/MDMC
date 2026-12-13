@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import { fieldReports, liveCache, osintSignals } from "@/db/schema";
 import { clearBmkgMemoryCache } from "@/lib/live/bmkg";
 import { classifyTrustTier } from "@/lib/live/trustEngine";
@@ -68,9 +68,10 @@ describe("N12-2 Trust Tier Engine & Agregator Multi-Sumber 3-Tier", () => {
     clearBmkgMemoryCache();
     clearLiveAggregatorCache();
     const { db } = await getReadyDb();
-    await db.delete(liveCache);
+    const { db: opsDb } = await getReadyOpsDb();
+    await opsDb.delete(liveCache);
     await db.delete(fieldReports);
-    await db.delete(osintSignals);
+    await opsDb.delete(osintSignals);
   });
 
   afterAll(async () => {
@@ -391,7 +392,8 @@ describe("N12-2 Trust Tier Engine & Agregator Multi-Sumber 3-Tier", () => {
     });
 
     const { db } = await getReadyDb();
-    const res = await aggregateLiveIncidents(db, {
+    const { db: opsDb } = await getReadyOpsDb();
+    const res = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       forceRefresh: true,
     });
@@ -411,7 +413,7 @@ describe("N12-2 Trust Tier Engine & Agregator Multi-Sumber 3-Tier", () => {
     expect(bantulCorroborated!.officialStatus).toBeNull();
 
     // Filter ?tier=TIER_1_OTORITAS bekerja
-    const tier1Only = await aggregateLiveIncidents(db, {
+    const tier1Only = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       tierFilter: "TIER_1_OTORITAS",
     });

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getReadyDb } from "@/db";
+import { getReadyOpsDb } from "@/db";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
@@ -26,7 +26,7 @@ const CreateAssignmentSchema = z.object({
 });
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const incidentId = request.nextUrl.searchParams.get("incidentId");
   const id = request.nextUrl.searchParams.get("id");
 
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const assignment = await createVerificationAssignment(
     db,
     {

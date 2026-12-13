@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import {
   liveCache,
   liveIncidents,
@@ -119,18 +119,19 @@ describe("N18-3 — Helper Direktori Bencana, Gunung Api, Sumber Data, & Route A
     clearConditionalSourceCache();
     clearLiveAggregatorCache();
     const { db } = await getReadyDb();
-    await db.delete(liveCache);
+    const { db: opsDb } = await getReadyOpsDb();
+    await opsDb.delete(liveCache);
     await db.delete(worldEvents);
-    await db.delete(verificationAssignments);
-    await db.delete(liveIncidentTimeline);
-    await db.delete(liveIncidents);
+    await opsDb.delete(verificationAssignments);
+    await opsDb.delete(liveIncidentTimeline);
+    await opsDb.delete(liveIncidents);
   });
 
   afterAll(async () => {
     try {
       if (createdIds.length > 0) {
-        const { db } = await getReadyDb();
-        await deleteLiveIncidentsByIds(db, createdIds);
+        const { db: opsDb } = await getReadyOpsDb();
+        await deleteLiveIncidentsByIds(opsDb, createdIds);
       }
     } catch {
       // Abaikan bila :memory: sudah ditutup
@@ -359,6 +360,7 @@ describe("N18-3 — Helper Direktori Bencana, Gunung Api, Sumber Data, & Route A
 
   it("3. API GET /api/v1/live/incidents/[id] mengembalikan detail kejadian + linimasa persisten + assignment tanpa menyentuh world_events", async () => {
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     const inc = makeTestIncident({
       id: "live_detail_gempa_test",
       title: "Gempa M5,4 BaratDaya Bantul DIY",
@@ -375,10 +377,10 @@ describe("N18-3 — Helper Direktori Bencana, Gunung Api, Sumber Data, & Route A
       feltReport: "IV Bantul, III Yogyakarta",
     });
 
-    await upsertLiveIncidentsAndTimeline(db, [inc], {
+    await upsertLiveIncidentsAndTimeline(opsDb, [inc], {
       nowIso: "2026-12-07T07:15:00.000Z",
     });
-    await appendIncidentTimelineEvent(db, {
+    await appendIncidentTimelineEvent(opsDb, {
       incidentId: inc.id,
       eventType: "GROUND_CHECK_ASSIGNED",
       sourceName: "Operator Pusdalops DIY → TRC MDMC PDM Bantul",

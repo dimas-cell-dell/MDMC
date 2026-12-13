@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb, ensureSchema, type DbConnection } from "@/db";
+import { createDb, createOpsDb, ensureOpsSchema, ensureSchema, type DbConnection } from "@/db";
 import {
   aumAssets,
   fictionalPersonnel,
@@ -224,10 +224,17 @@ describe("S-01 Integritas Nama Fiktif, Korpus Aturan, & Seed Persyarikatan", () 
       expect(person.dataStatus).toBe("SIMULASI");
     }
 
-    // Pastikan tabel Mode Live 100% bersih pasca seed/reset (0 sisa data uji OSINT/cache)
-    const liveOsintRows = await conn.db.select().from(osintSignals);
-    const liveCacheRows = await conn.db.select().from(liveCache);
-    expect(liveOsintRows).toHaveLength(0);
-    expect(liveCacheRows).toHaveLength(0);
+    // Pastikan tabel Mode Live 100% bersih pasca seed/reset (0 sisa data uji OSINT/cache). Sejak N21-1 tabel Live
+    // hidup di opsDb: seed simulasi tidak boleh meninggalkan apa pun di sana, dan simDb tidak lagi memuat tabelnya.
+    const ops = createOpsDb(":memory:");
+    try {
+      await ensureOpsSchema(ops.client);
+      expect(await ops.db.select().from(osintSignals)).toHaveLength(0);
+      expect(await ops.db.select().from(liveCache)).toHaveLength(0);
+    } finally {
+      ops.client.close();
+    }
+    await expect(conn.db.select().from(osintSignals)).rejects.toThrow();
+    await expect(conn.db.select().from(liveCache)).rejects.toThrow();
   });
 });

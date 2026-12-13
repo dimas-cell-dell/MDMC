@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import { fieldReports, liveCache, osintSignals } from "@/db/schema";
 import { seedDatabase } from "@/db/seed";
 import { resetWorld } from "@/lib/world/clock";
@@ -33,11 +33,12 @@ describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator 
     clearBmkgMemoryCache();
     clearLiveAggregatorCache();
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     await seedDatabase(db);
     await resetWorld(db, 2026);
-    await db.delete(liveCache);
+    await opsDb.delete(liveCache);
     await db.delete(fieldReports);
-    await db.delete(osintSignals);
+    await opsDb.delete(osintSignals);
   });
 
   afterEach(() => {
@@ -144,6 +145,7 @@ describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator 
 
   it("POST /api/v1/live/verify menolak peran non-koordinator (HTTP 403), menaikkan OSINT & berita Tier 3 menjadi TIER_2_TERKONFIRMASI tanpa mengubah officialStatus atau fingerprint", async () => {
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     const fpBefore = await computeFingerprint(db);
 
     // 1. Buat sinyal OSINT Tier 3
@@ -226,7 +228,7 @@ describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator 
       return new Response("Not Found", { status: 404 });
     });
 
-    const beforeAgg = await aggregateLiveIncidents(db, {
+    const beforeAgg = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: singleRssFetch,
       forceRefresh: true,
     });
@@ -252,7 +254,7 @@ describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator 
     );
     expect(okNewsRes.status).toBe(200);
 
-    const afterAgg = await aggregateLiveIncidents(db, {
+    const afterAgg = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: singleRssFetch,
       forceRefresh: true,
     });

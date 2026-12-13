@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { MdisDb } from "@/db";
+import type { LiveDbHandles, MdisDb } from "@/db";
 import { fieldReports, liveCache, osintSignals } from "@/db/schema";
 import type { RoleDefinition } from "@/lib/auth/roles";
 import type {
@@ -42,8 +42,12 @@ export function buildCoordinatorCorroboratingEntry(
   };
 }
 
+/**
+ * Menyimpan verifikasi koordinator. Menyentuh DUA basis data (N21-1): `dbs.ops` untuk sinyal OSINT & catatan
+ * verifikasi (`live_cache`), `dbs.sim` hanya untuk laporan relawan Live (`field_reports`, tabel yang dibagi dengan simulasi).
+ */
 export async function persistCoordinatorVerification(
-  db: MdisDb,
+  dbs: LiveDbHandles,
   input: {
     incidentId: string;
     sourceType: IncidentSourceType;
@@ -68,7 +72,7 @@ export async function persistCoordinatorVerification(
 
   // 1. Perbarui sumber DB langsung jika berasal dari OSINT atau Relawan Live
   if (input.sourceType === "OSINT") {
-    await db
+    await dbs.ops
       .update(osintSignals)
       .set({ osintStatus: "TERVERIFIKASI" })
       .where(eq(osintSignals.id, input.incidentId));
@@ -76,7 +80,7 @@ export async function persistCoordinatorVerification(
     const rawReportId = input.incidentId.startsWith("live_vol_")
       ? input.incidentId.slice("live_vol_".length)
       : input.incidentId;
-    await db
+    await dbs.sim
       .update(fieldReports)
       .set({
         status: "terverifikasi",
@@ -94,7 +98,7 @@ export async function persistCoordinatorVerification(
   // 2. Simpan catatan verifikasi koordinator di live_cache (terisolasi dari world_events simulasi)
   const cacheKey = `${LIVE_VERIFY_KEY_PREFIX}${input.incidentId}`;
   const fetchedAt = Date.parse(verifiedAt) || Date.now();
-  await db
+  await dbs.ops
     .insert(liveCache)
     .values({
       key: cacheKey,

@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import { liveCache, worldEvents } from "@/db/schema";
 import {
   clearBmkgMemoryCache,
@@ -78,7 +78,8 @@ describe("Mode Pantau Live BMKG (/api/v1/live/bmkg)", () => {
     await resetGlobalDbForTests();
     clearBmkgMemoryCache();
     const { db } = await getReadyDb();
-    await db.delete(liveCache);
+    const { db: opsDb } = await getReadyOpsDb();
+    await opsDb.delete(liveCache);
     await db.delete(worldEvents);
   });
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getReadyDb } from "@/db";
+import { getReadyOpsDb } from "@/db";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import { NEWS_FEEDBACK_REASONS, canSubmitNewsFeedback } from "@/lib/live/newsFeedbackReasons";
@@ -66,7 +66,7 @@ export async function GET(_request: NextRequest, context: RouteContext): Promise
   if (!incidentId) {
     return NextResponse.json({ ok: false, error: "ID kejadian tidak valid." }, { status: 422 });
   }
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const feedback = await listNewsFeedback(db, { incidentId });
   return NextResponse.json(
     { ok: true, incidentId, count: feedback.length, feedback },
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     );
   }
 
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const result = await recordNewsFeedback(db, {
     incidentId,
     reason: parsed.data.reason,
@@ -142,7 +142,7 @@ export async function DELETE(request: NextRequest, context: RouteContext): Promi
     return NextResponse.json({ ok: false, error: "ID kejadian tidak valid." }, { status: 422 });
   }
 
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const result = await revokeNewsFeedback(db, { incidentId, role });
   if (result.removed === 0) {
     return NextResponse.json(

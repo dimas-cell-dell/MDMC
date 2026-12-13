@@ -15,11 +15,10 @@
  * Jalankan terhadap server dan DB UJI (mis. `MDIS_DB_URL=file:./data/verify.db`, `MDIS_E2E_PORT=3101`); spek ini
  * menulis tabel pemantau untuk tiga sumber lalu membersihkannya.
  */
-import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { createClient, type Client } from "@libsql/client";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { resolveOpsDbUrl } from "../../src/db";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -62,12 +61,12 @@ interface SourcesPayload {
   } | null;
 }
 
-/** Mencerminkan `resolveDbUrl` server (jalur relatif dihitung dari cwd repo; bawaan `data/mdis.db`). */
+/**
+ * Data pemantau & audit Live hidup di opsDb (N21-1), bukan simDb. Memakai resolver YANG SAMA dengan server:
+ * `MDIS_OPS_DB_URL` atau berkas saudara simDb (`MDIS_DB_URL=file:./data/verify.db` ⇒ `data/verify-ops.db`).
+ */
 function testDbUrl(): string {
-  const configured = (process.env.MDIS_DB_URL ?? "").trim();
-  if (configured === "") return pathToFileURL(path.resolve(process.cwd(), "data", "mdis.db")).href;
-  if (!configured.startsWith("file:") || configured.startsWith("file://")) return configured;
-  return pathToFileURL(path.resolve(process.cwd(), configured.slice(5))).href;
+  return resolveOpsDbUrl();
 }
 
 /** Meneruskan pemuatan panel ke handler nyata dengan `probe=0` (tanpa pengambilan jaringan Live). */
@@ -99,7 +98,7 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
     await client.execute("DELETE FROM source_item_log WHERE item_key LIKE 'e2e\\_%' ESCAPE '\\'");
     await client.execute("DELETE FROM news_feedback WHERE id LIKE 'e2e\\_fb\\_%' ESCAPE '\\'");
     await client.execute({
-      sql: "DELETE FROM audit_logs WHERE id > ? AND action LIKE 'source_health.%' AND entity_id = ?",
+      sql: "DELETE FROM audit_logs_ops WHERE id > ? AND action LIKE 'source_health.%' AND entity_id = ?",
       args: [auditStartId, PAUSED_ID],
     });
   }
@@ -164,7 +163,7 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
     if (db) return db;
     const client = createClient({ url: testDbUrl() });
     await client.execute("PRAGMA busy_timeout = 5000");
-    const max = await client.execute("SELECT COALESCE(MAX(id), 0) AS m FROM audit_logs");
+    const max = await client.execute("SELECT COALESCE(MAX(id), 0) AS m FROM audit_logs_ops");
     auditStartId = Number(max.rows[0]?.m ?? 0);
     db = client;
     return client;
@@ -320,7 +319,7 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
     expect(String(state.rows[0]?.resumed_by_role)).toBe("admin_pusat");
 
     const audit = await client.execute({
-      sql: "SELECT actor_role, mode, entity_type, detail_json FROM audit_logs WHERE action = 'source_health.resumed' AND entity_id = ? AND id > ?",
+      sql: "SELECT actor_role, mode, entity_type, detail_json FROM audit_logs_ops WHERE action = 'source_health.resumed' AND entity_id = ? AND id > ?",
       args: [PAUSED_ID, auditStartId],
     });
     expect(audit.rows).toHaveLength(1);

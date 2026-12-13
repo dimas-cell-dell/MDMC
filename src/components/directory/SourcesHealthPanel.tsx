@@ -27,6 +27,7 @@ import {
   type LiveSourceHealthViewItem,
 } from "@/lib/live/sourceCatalog";
 import { FilterReviewPanel } from "@/components/news/FilterReviewPanel";
+import { StorageBanner } from "@/components/StorageBanner";
 import { useOptionalMdis } from "@/components/shell/MdisProvider";
 import { ROLE_MAP, isValidRoleId } from "@/lib/auth/roles";
 import type { LiveSourceHealthStatus } from "@/lib/live/singleFlight";
@@ -243,6 +244,9 @@ export function SourcesHealthPanel({
       data-testid="sources-health-page"
       className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6"
     >
+      {/* N21-1: spanduk jujur bila riwayat operasional tidak dijamin persisten (tidak tampil bila persisten). */}
+      <StorageBanner testId="sources-storage-banner" />
+
       {/* Header & Pernyataan Tata Kelola */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">

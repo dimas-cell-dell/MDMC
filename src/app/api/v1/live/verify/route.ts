@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getReadyDb } from "@/db";
+import { getReadyLiveDbs } from "@/db";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
@@ -74,8 +74,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const { db } = await getReadyDb();
-  const record = await persistCoordinatorVerification(db, {
+  const dbs = await getReadyLiveDbs();
+  const record = await persistCoordinatorVerification(dbs, {
     incidentId: parsed.data.incidentId,
     sourceType: parsed.data.sourceType,
     role,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getReadyDb } from "@/db";
+import { getReadyLiveDbs, getReadyOpsDb } from "@/db";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import { aggregateLiveIncidents } from "@/lib/live/aggregator";
 import {
@@ -30,7 +30,7 @@ async function loadMonitor(
   sourcesStatus: Record<string, LiveSourceStatusEntry>
 ): Promise<(SourceMonitorReport & { canResume: boolean }) | null> {
   try {
-    const { db } = await getReadyDb();
+    const { db } = await getReadyOpsDb();
     const report = await buildMonitorReport(db, { nowMs: Date.now(), sourcesStatus });
     // Hanya `admin_pusat` yang dapat mengaktifkan kembali sumber yang dijeda (peran lain melihat laporan saja).
     return { ...report, canResume: resolveRequestRole(request)?.id === "admin_pusat" };
@@ -52,8 +52,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   if (!skipProbe && (forceRefresh || Object.keys(sourcesStatus).length === 0)) {
     try {
-      const { db } = await getReadyDb();
-      const agg = await aggregateLiveIncidents(db, { forceRefresh });
+      const dbs = await getReadyLiveDbs();
+      const agg = await aggregateLiveIncidents(dbs, { forceRefresh });
       sourcesStatus = {
         ...agg.sourcesStatus,
         ...getConditionalSourcesSnapshot(),

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getReadyDb } from "@/db";
+import { getReadyOpsDb } from "@/db";
 import { requireRole } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import { clearConditionalSourceCache } from "@/lib/live/singleFlight";
@@ -33,7 +33,7 @@ export async function POST(
     return NextResponse.json({ ok: false, error: "ID sumber tidak valid." }, { status: 422 });
   }
 
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const result = await resumeSource(db, { sourceId, role: guard.role, nowMs: Date.now() });
   if (!result.ok) {
     return NextResponse.json(

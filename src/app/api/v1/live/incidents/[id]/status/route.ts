@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getReadyDb } from "@/db";
+import { getReadyOpsDb } from "@/db";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
@@ -94,7 +94,7 @@ export async function PATCH(
   const nextStatus: CoordinatorAssignableLifecycleStatus = (parsed.data
     .lifecycleStatus ?? parsed.data.status)!;
 
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const record = await persistCoordinatorLifecycleOverride(db, {
     incidentId,
     lifecycleStatus: nextStatus,

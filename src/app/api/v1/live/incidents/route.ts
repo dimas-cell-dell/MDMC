@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getReadyDb } from "@/db";
+import { getReadyLiveDbs } from "@/db";
 import { aggregateLiveIncidents } from "@/lib/live/aggregator";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const { db } = await getReadyDb();
+  const dbs = await getReadyLiveDbs();
   const forceRefresh =
     request.nextUrl.searchParams.get("force") === "1" ||
     request.nextUrl.searchParams.get("refresh") === "1";
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const lifecycleFilter = request.nextUrl.searchParams.get("lifecycle");
   const periodFilter = request.nextUrl.searchParams.get("period");
 
-  const payload = await aggregateLiveIncidents(db, {
+  const payload = await aggregateLiveIncidents(dbs, {
     forceRefresh,
     includeAudit,
     sourceFilter,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getReadyDb } from "@/db";
+import { getReadyDb, getReadyOpsDb } from "@/db";
 import { requirePermission } from "@/lib/auth/guard";
 import type { HazardType } from "@/lib/engines/impact";
 import {
@@ -83,7 +83,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       ? `${firstSurat} · ${result.issuedSuratTugas.length} relawan`
       : `${result.issuedSuratTugas.length} draf Surat Tugas`;
     try {
-      await appendIncidentTimelineEvent(db, {
+      const { db: opsDb } = await getReadyOpsDb(); // linimasa arsip Live hidup di opsDb (N21-1)
+      await appendIncidentTimelineEvent(opsDb, {
         incidentId: liveIncidentId,
         eventType: "QRD_DISPATCHED",
         sourceName: `${guard.role.jabatan} (${guard.role.unit})`,

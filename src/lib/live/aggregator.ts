@@ -1,5 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
-import type { MdisDb } from "@/db";
+import type { LiveDbHandles, MdisDb } from "@/db";
 import { commandPosts, fieldReports, type FieldReportRow } from "@/db/schema";
 import { fetchBmkgIncidents } from "@/lib/live/bmkgQuakeSource";
 import { fetchBmkgNowcastIncidents } from "@/lib/live/bmkgNowcastSource";
@@ -302,8 +302,12 @@ const VALID_LIFECYCLES: ReadonlySet<string> = new Set<LifecycleStatus>([
   "SELESAI_ARSIP",
 ]);
 
+/**
+ * `dbs.sim` hanya dipakai untuk tabel yang dibagi dengan mesin simulasi (laporan relawan & posko ber-`dataStatus` LIVE);
+ * semua tabel Live lain (insiden tersimpan, OSINT, verifikasi, umpan balik, pemantau, cache) ada di `dbs.ops` (N21-1).
+ */
 export async function aggregateLiveIncidents(
-  db: MdisDb,
+  dbs: LiveDbHandles,
   options: AggregateLiveOptions = {}
 ): Promise<LiveIncidentsResponse> {
   const now = (options.nowMs ?? (() => Date.now()))();
@@ -374,10 +378,10 @@ export async function aggregateLiveIncidents(
 
         // N20-3: frasa kamus berstatus DISAHKAN (keputusan manusia). Kamus hanya MENAMBAH penolakan, jadi bila DB
         // gagal dibaca daftar dianggap kosong (fail-open) — pemantauan Live tidak boleh macet karenanya.
-        const approvedRejectPhrases = await loadApprovedRejectPhrases(db).catch((): string[] => []);
+        const approvedRejectPhrases = await loadApprovedRejectPhrases(dbs.ops).catch((): string[] => []);
         // N20-5: sumber feed yang dijeda otomatis pemantau tidak diambil (dipulihkan manual oleh admin_pusat).
         // Fail-open: bila DB tak terbaca, tidak ada sumber yang dikecualikan.
-        const pausedSourceIds = await loadPausedSourceIds(db).catch((): string[] => []);
+        const pausedSourceIds = await loadPausedSourceIds(dbs.ops).catch((): string[] => []);
 
         const [
           bmkgSettled,
@@ -522,7 +526,7 @@ export async function aggregateLiveIncidents(
         // N20-5: pemantau kesehatan & mutu sumber — mencatat status, butir 7 hari, peringatan, dan jeda otomatis.
         // Fail-open (`null` bila gagal): pemantau tidak pernah mengganggu siklus Live; hanya menulis tabel pemantau
         // dan audit log mode "live" (bukan `world_events`, bukan Status Resmi).
-        await recordSourceCycleSafe(db, {
+        await recordSourceCycleSafe(dbs.ops, {
           nowMs: now,
           sourcesStatus,
           perSource: newsSettled.status === "fulfilled" ? newsSettled.value.perSource : undefined,
@@ -585,12 +589,12 @@ export async function aggregateLiveIncidents(
         };
       });
     })(),
-    loadLiveVolunteerIncidents(db),
-    listOsintIncidents(db),
-    loadCoordinatorVerifications(db),
-    loadLiveActivePoskos(db),
-    loadCoordinatorLifecycleOverrides(db),
-    loadLatestAssignmentsByIncident(db),
+    loadLiveVolunteerIncidents(dbs.sim),
+    listOsintIncidents(dbs.ops),
+    loadCoordinatorVerifications(dbs.ops),
+    loadLiveActivePoskos(dbs.sim),
+    loadCoordinatorLifecycleOverrides(dbs.ops),
+    loadLatestAssignmentsByIncident(dbs.ops),
   ]);
 
   const ext =
@@ -857,7 +861,7 @@ export async function aggregateLiveIncidents(
 
   // 4. Persistensi deterministik ke live_incidents & live_incident_timeline (100% terisolasi dari world_events)
   try {
-    await upsertLiveIncidentsAndTimeline(db, classified, {
+    await upsertLiveIncidentsAndTimeline(dbs.ops, classified, {
       nowIso: new Date(now).toISOString(),
     });
   } catch {
@@ -868,7 +872,7 @@ export async function aggregateLiveIncidents(
   const period = normalizeLivePeriodFilter(options.periodFilter);
   if (period !== "LIVE") {
     try {
-      const archived = await loadArchivedLiveIncidentsByPeriod(db, period, now);
+      const archived = await loadArchivedLiveIncidentsByPeriod(dbs.ops, period, now);
       const mergedById = new Map<string, IncidentRecord>();
       for (const item of archived) {
         if (isWithinLivePeriodWindow(item.occurredAt, period, now)) {

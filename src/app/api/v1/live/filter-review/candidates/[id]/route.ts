@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getReadyDb } from "@/db";
+import { getReadyOpsDb } from "@/db";
 import { requirePermission } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import { DICTIONARY_RATIFICATION_NOTICE } from "@/lib/live/newsFeedbackReasons";
@@ -49,7 +49,7 @@ export async function PATCH(
     );
   }
 
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const result = await decideDictionaryCandidate(db, {
     id: candidateId,
     decision: parsed.data.decision,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getReadyDb } from "@/db";
+import { getReadyOpsDb } from "@/db";
 import { resolveRequestRole } from "@/lib/auth/guard";
 import { buildFilterReview } from "@/lib/live/newsFeedbackStore";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const role = resolveRequestRole(request);
-  const { db } = await getReadyDb();
+  const { db } = await getReadyOpsDb();
   const review = await buildFilterReview(db, role);
   return NextResponse.json({ ok: true, ...review }, { status: 200, headers: { "cache-control": "no-store" } });
 }

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useAppMode, isLiveFetchAllowed } from "@/contexts/AppModeContext";
 import { useMdis } from "@/components/shell/MdisProvider";
+import { StorageBanner } from "@/components/StorageBanner";
 import {
   mergeSelectedIncidentSilently,
   useLiveIncidentPolling,
@@ -658,6 +659,9 @@ export function HomeWorkspace() {
   // Slot filter di Pojok Kiri Atas (terintegrasi bersih dalam kotak Layer Peta Radar)
   const topLeftExtraSlot = isLive ? (
     <div data-testid="live-source-filter-panel" className="space-y-2">
+      {/* N21-1: spanduk jujur bila riwayat Live tidak dijamin persisten (tidak tampil bila persisten). */}
+      <StorageBanner testId="live-storage-banner" compact />
+
       {/* Filter Trust Tier 3 Lapis Kepercayaan */}
       <div data-testid="live-trust-tier-filter" className="space-y-1">
         <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-slate-600">

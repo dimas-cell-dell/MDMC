@@ -7,9 +7,9 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { count, eq } from "drizzle-orm";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import {
-  auditLogs,
+  auditLogsOps,
   liveCache,
   newsDictionaryCandidates,
   newsFeedback,
@@ -130,10 +130,11 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
     clearBmkgMemoryCache();
     clearLiveAggregatorCache();
     const { db } = await getReadyDb();
-    await db.delete(liveCache);
-    await db.delete(newsFeedback);
-    await db.delete(newsDictionaryCandidates);
-    await db.delete(auditLogs);
+    const { db: opsDb } = await getReadyOpsDb();
+    await opsDb.delete(liveCache);
+    await opsDb.delete(newsFeedback);
+    await opsDb.delete(newsDictionaryCandidates);
+    await opsDb.delete(auditLogsOps);
     await db.delete(worldEvents);
   });
 
@@ -152,8 +153,8 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       const res = await postFeedback("inc_x", "METAFORA", undefined);
       expect(res.status).toBe(403);
       expect((await res.json()).code).toBe("ROLE_REQUIRED");
-      const { db } = await getReadyDb();
-      expect(await listNewsFeedback(db)).toEqual([]);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await listNewsFeedback(opsDb)).toEqual([]);
     });
 
     it.each(["relawan_sleman", "pcm_cangkringan", "prm_glagaharjo", "lazismu_diy", "medis_pku"])(
@@ -162,9 +163,9 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
         const res = await postFeedback("inc_x", "METAFORA", role);
         expect(res.status).toBe(403);
         expect((await res.json()).code).toBe("FORBIDDEN_NEWS_FEEDBACK");
-        const { db } = await getReadyDb();
-        expect(await listNewsFeedback(db)).toEqual([]);
-        expect(await db.select().from(liveCache)).toEqual([]);
+        const { db: opsDb } = await getReadyOpsDb();
+        expect(await listNewsFeedback(opsDb)).toEqual([]);
+        expect(await opsDb.select().from(liveCache)).toEqual([]);
       }
     );
 
@@ -177,8 +178,8 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
         ctx("inc_x")
       );
       expect(broken.status).toBe(400);
-      const { db } = await getReadyDb();
-      expect(await listNewsFeedback(db)).toEqual([]);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await listNewsFeedback(opsDb)).toEqual([]);
     });
 
     it("alasan menolak ⇒ 200, insiden DITOLAK_NON_KEJADIAN, tersimpan, teraudit (mode live), world_events tak tersentuh", async () => {
@@ -202,7 +203,8 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(typeof body.feedbackId).toBe("string");
 
       const { db } = await getReadyDb();
-      const rows = await db.select().from(newsFeedback);
+      const { db: opsDb } = await getReadyOpsDb();
+      const rows = await opsDb.select().from(newsFeedback);
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({
         incidentId: "live_news_abc",
@@ -212,7 +214,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       });
 
       // Penolakan memakai mekanisme override siklus hidup yang sama dengan tombol "Tolak" lama.
-      const override = await db.select().from(liveCache).where(eq(liveCache.key, "live_lifecycle:live_news_abc"));
+      const override = await opsDb.select().from(liveCache).where(eq(liveCache.key, "live_lifecycle:live_news_abc"));
       expect(override).toHaveLength(1);
       expect(JSON.parse(override[0].payloadJson)).toMatchObject({
         incidentId: "live_news_abc",
@@ -220,7 +222,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
         updatedByRole: "operator_diy",
       });
 
-      const logs = await db.select().from(auditLogs).where(eq(auditLogs.action, "news_feedback.submitted"));
+      const logs = await opsDb.select().from(auditLogsOps).where(eq(auditLogsOps.action, "news_feedback.submitted"));
       expect(logs).toHaveLength(1);
       expect(logs[0]).toMatchObject({
         actorRole: "operator_diy",
@@ -244,10 +246,10 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(body.lifecycleStatus).toBeNull();
       expect(body.officialStatusMutated).toBe(false);
 
-      const { db } = await getReadyDb();
-      expect(await db.select().from(liveCache)).toEqual([]);
-      expect((await listNewsFeedback(db)).map((e) => e.reason)).toEqual(["SUDAH_BENAR"]);
-      const logs = await db.select().from(auditLogs).where(eq(auditLogs.action, "news_feedback.submitted"));
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await opsDb.select().from(liveCache)).toEqual([]);
+      expect((await listNewsFeedback(opsDb)).map((e) => e.reason)).toEqual(["SUDAH_BENAR"]);
+      const logs = await opsDb.select().from(auditLogsOps).where(eq(auditLogsOps.action, "news_feedback.submitted"));
       expect(logs).toHaveLength(1);
     });
 
@@ -258,28 +260,28 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(again.duplicate).toBe(true);
       expect(again.feedbackId).toBe(first.feedbackId);
 
-      const { db } = await getReadyDb();
-      expect(await listNewsFeedback(db)).toHaveLength(1);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await listNewsFeedback(opsDb)).toHaveLength(1);
 
       const changed = await (await postFeedback("inc_1", "SEREMONIAL", "operator_diy", { incidentTitle: "Judul Satu" })).json();
       expect(changed.duplicate).toBe(false);
-      const rows = await listNewsFeedback(db);
+      const rows = await listNewsFeedback(opsDb);
       expect(rows).toHaveLength(1);
       expect(rows[0].reason).toBe("SEREMONIAL");
 
       // Peran berbeda ⇒ baris tersendiri.
       await postFeedback("inc_1", "SEREMONIAL", "pimpinan_pwm", { incidentTitle: "Judul Satu" });
-      expect(await listNewsFeedback(db)).toHaveLength(2);
+      expect(await listNewsFeedback(opsDb)).toHaveLength(2);
     });
 
     it("peran yang beralih dari penolakan ke SUDAH_BENAR memulihkan insiden bila tak ada penolakan lain", async () => {
       await postFeedback("inc_flip", "METAFORA", "operator_diy", { incidentTitle: "Judul Flip" });
-      const { db } = await getReadyDb();
-      expect(await db.select().from(liveCache)).toHaveLength(1);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await opsDb.select().from(liveCache)).toHaveLength(1);
 
       const flipped = await (await postFeedback("inc_flip", "SUDAH_BENAR", "operator_diy", { incidentTitle: "Judul Flip" })).json();
       expect(flipped.lifecycleStatus).toBeNull();
-      expect(await db.select().from(liveCache)).toEqual([]);
+      expect(await opsDb.select().from(liveCache)).toEqual([]);
     });
 
     it("potret judul disanitasi: markup dibuang, panjang dibatasi, dan judul kosong diganti penanda", async () => {
@@ -288,8 +290,8 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
         sourceName: "<i>Media</i> Uji",
       });
       await postFeedback("inc_blank", "METAFORA", "operator_diy", {});
-      const { db } = await getReadyDb();
-      const rows = await listNewsFeedback(db);
+      const { db: opsDb } = await getReadyOpsDb();
+      const rows = await listNewsFeedback(opsDb);
       const dirty = rows.find((r) => r.incidentId === "inc_dirty")!;
       expect(dirty.incidentTitle.startsWith("Judul Kotor")).toBe(true);
       expect(dirty.incidentTitle).not.toMatch(/[<>]/);
@@ -324,14 +326,14 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(forbidden.status).toBe(403);
       const missing = await feedbackDelete(req("DELETE", feedbackPath("inc_none"), { role: "operator_diy" }), ctx("inc_none"));
       expect(missing.status).toBe(404);
-      const { db } = await getReadyDb();
-      expect(await listNewsFeedback(db)).toHaveLength(1);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await listNewsFeedback(opsDb)).toHaveLength(1);
     });
 
     it("DELETE mencabut umpan balik + penolakan, memangkas kandidat USULAN yatim, dan mencatat audit; keputusan manusia tetap", async () => {
       await seedKopiCandidate();
-      const { db } = await getReadyDb();
-      let review = await buildFilterReview(db, ROLE_MAP.pimpinan_pwm);
+      const { db: opsDb } = await getReadyOpsDb();
+      let review = await buildFilterReview(opsDb, ROLE_MAP.pimpinan_pwm);
       expect(review.candidates.map((c) => c.phrase)).toEqual(["kedai kopi"]);
 
       const res = await feedbackDelete(req("DELETE", feedbackPath("fiktif_kopi_a"), { role: "operator_diy" }), ctx("fiktif_kopi_a"));
@@ -340,20 +342,20 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(body).toMatchObject({ ok: true, incidentId: "fiktif_kopi_a", removed: 1 });
       expect(body.lifecycleRestored).toBe(true);
 
-      const overrides = await db.select().from(liveCache).where(eq(liveCache.key, "live_lifecycle:fiktif_kopi_a"));
+      const overrides = await opsDb.select().from(liveCache).where(eq(liveCache.key, "live_lifecycle:fiktif_kopi_a"));
       expect(overrides).toEqual([]);
-      review = await buildFilterReview(db, ROLE_MAP.pimpinan_pwm);
+      review = await buildFilterReview(opsDb, ROLE_MAP.pimpinan_pwm);
       expect(review.candidates).toEqual([]);
-      const logs = await db.select().from(auditLogs).where(eq(auditLogs.action, "news_feedback.revoked"));
+      const logs = await opsDb.select().from(auditLogsOps).where(eq(auditLogsOps.action, "news_feedback.revoked"));
       expect(logs).toHaveLength(1);
       expect(logs[0].mode).toBe("live");
     });
 
     it("DELETE tidak menghapus penolakan koordinator yang dibuat di luar umpan balik (hanya override ber-umpan-balik)", async () => {
-      const { db } = await getReadyDb();
+      const { db: opsDb } = await getReadyOpsDb();
       // Koordinator menolak lewat PATCH status lama (catatan bebas), lalu ada umpan balik SUDAH_BENAR dari peran lain.
       const { persistCoordinatorLifecycleOverride } = await import("@/lib/live/lifecycleOverride");
-      await persistCoordinatorLifecycleOverride(db, {
+      await persistCoordinatorLifecycleOverride(opsDb, {
         incidentId: "inc_manual",
         lifecycleStatus: "DITOLAK_NON_KEJADIAN",
         role: ROLE_MAP.operator_diy,
@@ -363,7 +365,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       const res = await feedbackDelete(req("DELETE", feedbackPath("inc_manual"), { role: "pimpinan_pwm" }), ctx("inc_manual"));
       expect(res.status).toBe(200);
       expect((await res.json()).lifecycleRestored).toBe(false);
-      const overrides = await db.select().from(liveCache).where(eq(liveCache.key, "live_lifecycle:inc_manual"));
+      const overrides = await opsDb.select().from(liveCache).where(eq(liveCache.key, "live_lifecycle:inc_manual"));
       expect(overrides).toHaveLength(1);
     });
   });
@@ -413,14 +415,14 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       await postFeedback("inc_1", "METAFORA", "operator_diy", { incidentTitle: "Tsunami PHK Hantam Industri Tekstil" });
       await postFeedback("inc_2", "SUDAH_BENAR", "operator_diy", { incidentTitle: "Tsunami PHK Landa Pabrik Sepatu" });
       await postFeedback("inc_3", "USANG", "operator_diy", { incidentTitle: "Tsunami PHK Terjang Pabrik Garmen" });
-      const { db } = await getReadyDb();
-      expect((await buildFilterReview(db, ROLE_MAP.pimpinan_pwm)).candidates).toEqual([]);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect((await buildFilterReview(opsDb, ROLE_MAP.pimpinan_pwm)).candidates).toEqual([]);
     });
 
     it("kandidat lahir USULAN: tidak ada frasa aktif di gerbang sebelum klik pengesahan", async () => {
       await seedKopiCandidate();
-      const { db } = await getReadyDb();
-      expect(await loadApprovedRejectPhrases(db)).toEqual([]);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await loadApprovedRejectPhrases(opsDb)).toEqual([]);
     });
   });
 
@@ -445,10 +447,10 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
         expect(body.code).toBe("FORBIDDEN");
         expect(body.requiredPermission).toBe("rule:ratify");
       }
-      const { db } = await getReadyDb();
-      const [row] = await db.select().from(newsDictionaryCandidates);
+      const { db: opsDb } = await getReadyOpsDb();
+      const [row] = await opsDb.select().from(newsDictionaryCandidates);
       expect(row.status).toBe("USULAN");
-      expect(await loadApprovedRejectPhrases(db)).toEqual([]);
+      expect(await loadApprovedRejectPhrases(opsDb)).toEqual([]);
     });
 
     it.each(["pimpinan_pwm", "admin_pusat"])("peran %s berwenang: DISAHKAN ⇒ 200, tercatat siapa/kapan, banner demo, teraudit", async (role) => {
@@ -468,9 +470,9 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(body.candidate.decidedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
       expect(body.candidate.decidedByJabatan).toBe(ROLE_MAP[role as "pimpinan_pwm"].jabatan);
 
-      const { db } = await getReadyDb();
-      expect(await loadApprovedRejectPhrases(db)).toEqual(["kedai kopi"]);
-      const logs = await db.select().from(auditLogs).where(eq(auditLogs.action, "news_dictionary.ratified"));
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await loadApprovedRejectPhrases(opsDb)).toEqual(["kedai kopi"]);
+      const logs = await opsDb.select().from(auditLogsOps).where(eq(auditLogsOps.action, "news_dictionary.ratified"));
       expect(logs).toHaveLength(1);
       expect(logs[0]).toMatchObject({ actorRole: role, entityType: "news_dictionary_candidate", entityId: CANDIDATE_ID, mode: "live" });
       expect(JSON.parse(logs[0].detailJson)).toMatchObject({ phrase: "kedai kopi", fromStatus: "USULAN", toStatus: "DISAHKAN" });
@@ -481,9 +483,9 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       const res = await patchCandidate(CANDIDATE_ID, "admin_pusat", { decision: "DITOLAK" });
       expect(res.status).toBe(200);
       expect((await res.json()).candidate.status).toBe("DITOLAK");
-      const { db } = await getReadyDb();
-      expect(await loadApprovedRejectPhrases(db)).toEqual([]);
-      expect(await db.select().from(auditLogs).where(eq(auditLogs.action, "news_dictionary.rejected"))).toHaveLength(1);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await loadApprovedRejectPhrases(opsDb)).toEqual([]);
+      expect(await opsDb.select().from(auditLogsOps).where(eq(auditLogsOps.action, "news_dictionary.rejected"))).toHaveLength(1);
     });
 
     it("peralihan: DISAHKAN→DITOLAK boleh (cabut persetujuan); DITOLAK→DISAHKAN langsung dan status sama ⇒ 409", async () => {
@@ -494,8 +496,8 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect((await again.json()).code).toBe("INVALID_TRANSITION");
       const revoke = await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "DITOLAK" });
       expect(revoke.status).toBe(200);
-      const { db } = await getReadyDb();
-      expect(await loadApprovedRejectPhrases(db)).toEqual([]);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await loadApprovedRejectPhrases(opsDb)).toEqual([]);
       expect((await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "DISAHKAN" })).status).toBe(409);
     });
 
@@ -518,16 +520,16 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
         decidedAt: null,
       });
 
-      const { db } = await getReadyDb();
-      expect(await loadApprovedRejectPhrases(db)).toEqual([]);
-      const logs = await db.select().from(auditLogs).where(eq(auditLogs.action, "news_dictionary.reopened"));
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await loadApprovedRejectPhrases(opsDb)).toEqual([]);
+      const logs = await opsDb.select().from(auditLogsOps).where(eq(auditLogsOps.action, "news_dictionary.reopened"));
       expect(logs).toHaveLength(1);
       expect(logs[0]).toMatchObject({ actorRole: "admin_pusat", entityId: CANDIDATE_ID, mode: "live" });
       expect(JSON.parse(logs[0].detailJson)).toMatchObject({ fromStatus: "DITOLAK", toStatus: "USULAN" });
 
       // Setelah dibuka kembali, keputusan manusia baru tetap diperlukan sebelum frasa berlaku.
       expect((await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "DISAHKAN" })).status).toBe(200);
-      expect(await loadApprovedRejectPhrases(db)).toEqual(["kedai kopi"]);
+      expect(await loadApprovedRejectPhrases(opsDb)).toEqual(["kedai kopi"]);
     });
 
     it("buka kembali hanya dari DITOLAK: USULAN→USULAN dan DISAHKAN→USULAN ⇒ 409; tanpa rule:ratify ⇒ 403", async () => {
@@ -542,8 +544,8 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect((await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "DITOLAK" })).status).toBe(200);
       expect((await patchCandidate(CANDIDATE_ID, "operator_diy", { decision: "USULAN" })).status).toBe(403);
       expect((await patchCandidate(CANDIDATE_ID, undefined, { decision: "USULAN" })).status).toBe(403);
-      const { db } = await getReadyDb();
-      const [row] = await db.select().from(newsDictionaryCandidates);
+      const { db: opsDb } = await getReadyOpsDb();
+      const [row] = await opsDb.select().from(newsDictionaryCandidates);
       expect(row.status).toBe("DITOLAK");
     });
 
@@ -553,15 +555,15 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       // Keputusan manusia bertahan walau bukti dicabut; baru hilang bila dibuka kembali tanpa bukti.
       await feedbackDelete(req("DELETE", feedbackPath("fiktif_kopi_a"), { role: "operator_diy" }), ctx("fiktif_kopi_a"));
       await feedbackDelete(req("DELETE", feedbackPath("fiktif_kopi_b"), { role: "operator_diy" }), ctx("fiktif_kopi_b"));
-      const { db } = await getReadyDb();
-      expect((await db.select().from(newsDictionaryCandidates)).map((row) => row.status)).toEqual(["DITOLAK"]);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect((await opsDb.select().from(newsDictionaryCandidates)).map((row) => row.status)).toEqual(["DITOLAK"]);
 
       const res = await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "USULAN" });
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.removed).toBe(true);
       expect(body.candidate).toMatchObject({ id: CANDIDATE_ID, status: "USULAN" });
-      expect(await db.select().from(newsDictionaryCandidates)).toEqual([]);
+      expect(await opsDb.select().from(newsDictionaryCandidates)).toEqual([]);
     });
 
     it("id tak dikenal ⇒ 404; keputusan di luar enum atau JSON rusak ⇒ 422/400", async () => {
@@ -577,8 +579,8 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
     });
 
     it("frasa tersimpan yang tak lolos validasi (mis. terlalu umum) DITOLAK saat disahkan ⇒ 422 INVALID_PHRASE", async () => {
-      const { db } = await getReadyDb();
-      await db.insert(newsDictionaryCandidates).values({
+      const { db: opsDb } = await getReadyOpsDb();
+      await opsDb.insert(newsDictionaryCandidates).values({
         id: "nkc_non_alam_banjir_bandang",
         phrase: "banjir bandang",
         kind: "non_alam",
@@ -591,9 +593,9 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       const res = await patchCandidate("nkc_non_alam_banjir_bandang", "pimpinan_pwm", { decision: "DISAHKAN" });
       expect(res.status).toBe(422);
       expect((await res.json()).code).toBe("INVALID_PHRASE");
-      const [row] = await db.select().from(newsDictionaryCandidates);
+      const [row] = await opsDb.select().from(newsDictionaryCandidates);
       expect(row.status).toBe("USULAN");
-      expect(await loadApprovedRejectPhrases(db)).toEqual([]);
+      expect(await loadApprovedRejectPhrases(opsDb)).toEqual([]);
     });
 
     it("keputusan manusia bertahan setelah umpan balik berubah (kandidat DISAHKAN tidak dipangkas)", async () => {
@@ -601,9 +603,9 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "DISAHKAN" });
       // Pencabutan salah satu umpan balik memangkas kandidat USULAN, tetapi bukan yang sudah diputuskan manusia.
       await feedbackDelete(req("DELETE", feedbackPath("fiktif_kopi_a"), { role: "operator_diy" }), ctx("fiktif_kopi_a"));
-      const { db } = await getReadyDb();
-      expect(await loadApprovedRejectPhrases(db)).toEqual(["kedai kopi"]);
-      const review = await buildFilterReview(db, ROLE_MAP.pimpinan_pwm);
+      const { db: opsDb } = await getReadyOpsDb();
+      expect(await loadApprovedRejectPhrases(opsDb)).toEqual(["kedai kopi"]);
+      const review = await buildFilterReview(opsDb, ROLE_MAP.pimpinan_pwm);
       expect(review.candidates.map((c) => [c.phrase, c.status])).toEqual([["kedai kopi", "DISAHKAN"]]);
     });
   });
@@ -634,10 +636,11 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
 
     it("umpan balik 'bukan bencana alam' ⇒ insiden langsung hilang dari peta Live (masuk rejectedAudit); mencabutnya mengembalikannya", async () => {
       const { db } = await getReadyDb();
+      const { db: opsDb } = await getReadyOpsDb();
       const fetchFn = makeFetch(samigaluhRss());
       const opts = { fetchFn, nowMs: () => NOW_MS, forceRefresh: true, includeAudit: true } as const;
 
-      const before = await aggregateLiveIncidents(db, opts);
+      const before = await aggregateLiveIncidents({ sim: db, ops: opsDb }, opts);
       const samigaluh = before.incidents.find((i) => /Samigaluh Kulon Progo/i.test(i.title));
       expect(samigaluh).toBeDefined();
 
@@ -649,25 +652,26 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       });
       expect(res.status).toBe(200);
 
-      const after = await aggregateLiveIncidents(db, opts);
+      const after = await aggregateLiveIncidents({ sim: db, ops: opsDb }, opts);
       expect(after.incidents.some((i) => i.id === samigaluh!.id)).toBe(false);
       expect(after.rejectedAudit?.some((r) => r.id === samigaluh!.id || /Samigaluh/i.test(r.title))).toBe(true);
 
       const revoked = await feedbackDelete(req("DELETE", feedbackPath(samigaluh!.id), { role: "operator_diy" }), ctx(samigaluh!.id));
       expect(revoked.status).toBe(200);
-      const restored = await aggregateLiveIncidents(db, opts);
+      const restored = await aggregateLiveIncidents({ sim: db, ops: opsDb }, opts);
       expect(restored.incidents.some((i) => i.id === samigaluh!.id)).toBe(true);
     });
 
     it("kamus: USULAN tidak memengaruhi agregator; setelah DISAHKAN berita berfrasa itu ditolak; DITOLAK (cabut) memulihkannya", async () => {
       const { db } = await getReadyDb();
+      const { db: opsDb } = await getReadyOpsDb();
       const fetchFn = makeFetch(samigaluhRss());
       const opts = { fetchFn, nowMs: () => NOW_MS, forceRefresh: true, includeAudit: true } as const;
       const present = (agg: Awaited<ReturnType<typeof aggregateLiveIncidents>>): boolean =>
         agg.incidents.some((i) => /Samigaluh Kulon Progo/i.test(i.title));
 
       await seedKopiCandidate();
-      expect(present(await aggregateLiveIncidents(db, opts))).toBe(true); // USULAN: tidak berlaku
+      expect(present(await aggregateLiveIncidents({ sim: db, ops: opsDb }, opts))).toBe(true); // USULAN: tidak berlaku
 
       const patch = (decision: string, role: string): Promise<Response> =>
         candidatePatch(
@@ -676,22 +680,22 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
         );
 
       expect((await patch("DISAHKAN", "operator_diy")).status).toBe(403);
-      expect(present(await aggregateLiveIncidents(db, opts))).toBe(true); // ditolak ⇒ tetap tak berlaku
+      expect(present(await aggregateLiveIncidents({ sim: db, ops: opsDb }, opts))).toBe(true); // ditolak ⇒ tetap tak berlaku
 
       expect((await patch("DISAHKAN", "pimpinan_pwm")).status).toBe(200);
-      const blocked = await aggregateLiveIncidents(db, opts);
+      const blocked = await aggregateLiveIncidents({ sim: db, ops: opsDb }, opts);
       expect(present(blocked)).toBe(false);
       const audit = blocked.rejectedAudit?.find((r) => /Samigaluh/i.test(r.title));
       expect(audit?.filterAudit.rejectCode).toBe("DITOLAK_NON_KEJADIAN");
       expect(audit?.filterAudit.reason).toContain("kedai kopi");
 
       expect((await patch("DITOLAK", "admin_pusat")).status).toBe(200);
-      expect(present(await aggregateLiveIncidents(db, opts))).toBe(true);
+      expect(present(await aggregateLiveIncidents({ sim: db, ops: opsDb }, opts))).toBe(true);
     });
 
     it("recordNewsFeedback & revokeNewsFeedback dapat dipakai langsung (tanpa HTTP) dan konsisten dengan rute", async () => {
-      const { db } = await getReadyDb();
-      const recorded = await recordNewsFeedback(db, {
+      const { db: opsDb } = await getReadyOpsDb();
+      const recorded = await recordNewsFeedback(opsDb, {
         incidentId: "inc_direct",
         reason: "LUAR_CAKUPAN",
         role: ROLE_MAP.operator_pusat,
@@ -701,9 +705,9 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(recorded.duplicate).toBe(false);
       expect(recorded.lifecycleStatus).toBe("DITOLAK_NON_KEJADIAN");
       expect(recorded.entry.createdAt).toBe(NOW_ISO);
-      const revoked = await revokeNewsFeedback(db, { incidentId: "inc_direct", role: ROLE_MAP.operator_pusat, nowIso: NOW_ISO });
+      const revoked = await revokeNewsFeedback(opsDb, { incidentId: "inc_direct", role: ROLE_MAP.operator_pusat, nowIso: NOW_ISO });
       expect(revoked).toMatchObject({ removed: 1, lifecycleRestored: true });
-      expect(await listNewsFeedback(db)).toEqual([]);
+      expect(await listNewsFeedback(opsDb)).toEqual([]);
     });
   });
 
@@ -721,9 +725,10 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       ctx("nkc_non_alam_kedai_kopi")
     );
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     const [{ n }] = await db.select({ n: count() }).from(worldEvents);
     expect(n).toBe(0);
-    const modes = new Set((await db.select().from(auditLogs)).map((l) => l.mode));
+    const modes = new Set((await opsDb.select().from(auditLogsOps)).map((l) => l.mode));
     expect([...modes]).toEqual(["live"]);
   });
 });

@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { getReadyDb, resetGlobalDbForTests } from "@/db";
+import { getReadyDb, getReadyOpsDb, resetGlobalDbForTests } from "@/db";
 import {
   commandPosts,
   fieldReports,
@@ -131,10 +131,11 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
     clearBmkgMemoryCache();
     clearLiveAggregatorCache();
     const { db } = await getReadyDb();
-    await db.delete(liveCache);
+    const { db: opsDb } = await getReadyOpsDb();
+    await opsDb.delete(liveCache);
     await db.delete(worldEvents);
     await db.delete(fieldReports);
-    await db.delete(osintSignals);
+    await opsDb.delete(osintSignals);
     await db.delete(commandPosts);
   });
 
@@ -149,10 +150,11 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
 
   it("menolak berita BPK Kulon Progo Rp100 Juta & seremonial ke rejectedAudit (?includeAudit=1), meloloskan bencana nyata, dan melampirkan lifecycleStatus + crossCheckMeta pada seluruh item", async () => {
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     const mockFetch = makeMockFetch(makeMixedN13Rss());
 
     // 1. Tanpa includeAudit: tidak boleh ada BPK / seremonial di incidents, dan rejectedAudit tidak disertakan
-    const withoutAudit = await aggregateLiveIncidents(db, {
+    const withoutAudit = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,
@@ -214,7 +216,7 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
     ).toBe(true);
 
     // 2. Dengan includeAudit=1: berita BPK Kulon Progo & seremonial muncul di rejectedAudit lengkap dengan alasan skor
-    const withAudit = await aggregateLiveIncidents(db, {
+    const withAudit = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       includeAudit: true,
@@ -242,6 +244,7 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
 
   it("mempertahankan kejadian berumur 4 hari tetap AKTIF_TERKONFIRMASI jika ada Posko MDMC Mode LIVE aktif, dan mengisolasi Posko Mode SIMULASI", async () => {
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     const mockFetch = makeMockFetch(makeMixedN13Rss());
 
     // 1. Masukkan Posko Mode SIMULASI di Kota Yogyakarta -> TIDAK BOLEH memengaruhi Mode Live!
@@ -265,7 +268,7 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
       dataStatus: "SIMULASI",
     });
 
-    const withSimPoskoOnly = await aggregateLiveIncidents(db, {
+    const withSimPoskoOnly = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,
@@ -296,7 +299,7 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
       dataStatus: "LIVE",
     });
 
-    const withLivePosko = await aggregateLiveIncidents(db, {
+    const withLivePosko = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,
@@ -313,9 +316,10 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
 
   it("PATCH /api/v1/live/incidents/[id]/status menegakkan RBAC, menyimpan override di live_cache tanpa mutasi world_events/officialStatus, dan memengaruhi GET /api/v1/live/incidents", async () => {
     const { db } = await getReadyDb();
+    const { db: opsDb } = await getReadyOpsDb();
     const mockFetch = makeMockFetch(makeMixedN13Rss());
 
-    const initial = await aggregateLiveIncidents(db, {
+    const initial = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,
@@ -368,7 +372,7 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
     expect(confirmBody.lifecycleStatus).toBe("AKTIF_TERKONFIRMASI");
     expect(confirmBody.officialStatusMutated).toBe(false);
 
-    const afterConfirm = await aggregateLiveIncidents(db, {
+    const afterConfirm = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,
@@ -398,7 +402,7 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
     });
     expect(resolveRes.status).toBe(200);
 
-    const afterResolve = await aggregateLiveIncidents(db, {
+    const afterResolve = await aggregateLiveIncidents({ sim: db, ops: opsDb }, {
       fetchFn: mockFetch,
       nowMs: () => NOW_MS,
       forceRefresh: true,

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { desc, like } from "drizzle-orm";
-import { getReadyDb } from "@/db";
+import { getReadyOpsDb } from "@/db";
 import { liveIncidents } from "@/db/schema";
 import {
   PVMBG_CATALOG_RELEASE_DATE,
@@ -55,7 +55,7 @@ export async function GET(_request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const { db } = await getReadyDb();
+    const { db } = await getReadyOpsDb();
     const persistedVaacRows = await db
       .select()
       .from(liveIncidents)

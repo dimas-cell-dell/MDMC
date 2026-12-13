@@ -1,0 +1,200 @@
+/**
+ * N21-1 — Skema `opsDb`: basis data PERSISTEN untuk data operasional Mode Live dan tata kelola.
+ *
+ * Pemisahan dengan `simDb` (dunia simulasi: deterministik, luring, boleh dibuat ulang):
+ *  - tabel di berkas ini TIDAK PERNAH dibuat di `simDb`, dan tabel simulasi tidak pernah dibuat di `opsDb`;
+ *  - `world/reset`, `db:reset`, dan `/facts` hanya memakai `simDb` ⇒ tidak terpengaruh isi tabel di sini;
+ *  - di Vercel `opsDb` sebaiknya menunjuk basis data jarak jauh (`MDIS_OPS_DB_URL=libsql://…`); tanpa itu berkasnya
+ *    sementara dan antarmuka menampilkan spanduk "Penyimpanan sementara — riwayat insiden dapat hilang".
+ *
+ * `LIVE_TABLE_STATEMENTS` adalah DDL tabel Live yang sebelum N21-1 hidup di `simDb` (kolom identik, sehingga
+ * `db:migrate:ops` dapat menyalinnya apa adanya). Tabel baru fase N21 (`users`, `sessions`, `notification_outbox`,
+ * `resource_registry`, …) ditambahkan ke daftar ops, bukan ke `simDb`.
+ */
+
+export const LIVE_TABLE_STATEMENTS: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS live_cache (
+    key TEXT PRIMARY KEY,
+    payload_json TEXT NOT NULL,
+    fetched_at INTEGER NOT NULL,
+    source TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS osint_signals (
+    id TEXT PRIMARY KEY,
+    platform TEXT NOT NULL,
+    post_url TEXT,
+    title TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    location_text TEXT NOT NULL,
+    hazard_type TEXT NOT NULL,
+    lat REAL NOT NULL,
+    lng REAL NOT NULL,
+    kabupaten_codes_json TEXT NOT NULL DEFAULT '[]',
+    kabupaten_names_json TEXT NOT NULL DEFAULT '[]',
+    kalurahan_names_json TEXT NOT NULL DEFAULT '[]',
+    osint_status TEXT NOT NULL DEFAULT 'BELUM_DIVERIFIKASI',
+    actor_role TEXT NOT NULL DEFAULT 'operator_diy',
+    created_at TEXT NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'live'
+  )`,
+  `CREATE TABLE IF NOT EXISTS verification_assignments (
+    id TEXT PRIMARY KEY,
+    incident_id TEXT NOT NULL,
+    incident_title TEXT NOT NULL,
+    region_name TEXT NOT NULL,
+    hazard_type TEXT NOT NULL,
+    assigned_unit TEXT NOT NULL,
+    assignee_name TEXT NOT NULL,
+    assignee_contact TEXT,
+    deadline_minutes INTEGER NOT NULL DEFAULT 45,
+    checklist_json TEXT NOT NULL,
+    notes TEXT,
+    status TEXT NOT NULL DEFAULT 'ASSIGNED',
+    result_summary TEXT,
+    confirmed_hazard_type TEXT,
+    confirmed_affected INTEGER,
+    confirmed_displaced INTEGER,
+    confirmed_source TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_verification_assignments_incident_id ON verification_assignments (incident_id)`,
+  `CREATE TABLE IF NOT EXISTS live_incidents (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    hazard_type TEXT NOT NULL,
+    province TEXT NOT NULL,
+    regency TEXT NOT NULL,
+    local_mention TEXT,
+    lat REAL NOT NULL,
+    lng REAL NOT NULL,
+    geo_precision TEXT NOT NULL DEFAULT 'kabupaten',
+    trust_tier TEXT NOT NULL DEFAULT 'TIER_3_PERLU_VERIFIKASI',
+    lifecycle_status TEXT NOT NULL DEFAULT 'AKTIF_TERKONFIRMASI',
+    confirmation_state TEXT,
+    official_status TEXT,
+    internal_alert_level TEXT,
+    damaged_houses INTEGER,
+    submerged_houses INTEGER,
+    water_level_cm INTEGER,
+    affected_estimate INTEGER,
+    displaced_estimate INTEGER,
+    shakemap_url TEXT,
+    felt_report TEXT,
+    sources_json TEXT NOT NULL DEFAULT '[]',
+    metadata_json TEXT NOT NULL DEFAULT '{}',
+    first_seen_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL,
+    event_time TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_live_incidents_event_time ON live_incidents (event_time)`,
+  `CREATE INDEX IF NOT EXISTS idx_live_incidents_lifecycle ON live_incidents (lifecycle_status)`,
+  `CREATE TABLE IF NOT EXISTS live_incident_timeline (
+    id TEXT PRIMARY KEY,
+    incident_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    source_name TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    source_url TEXT,
+    occurred_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_live_incident_timeline_incident_id ON live_incident_timeline (incident_id)`,
+  `CREATE TABLE IF NOT EXISTS news_feedback (
+    id TEXT PRIMARY KEY,
+    incident_id TEXT NOT NULL,
+    incident_title TEXT NOT NULL,
+    hazard_type TEXT NOT NULL DEFAULT '',
+    source_name TEXT NOT NULL DEFAULT '',
+    incident_occurred_at TEXT NOT NULL DEFAULT '',
+    reason TEXT NOT NULL,
+    reported_by_role TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_news_feedback_incident_id ON news_feedback (incident_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_news_feedback_reason ON news_feedback (reason)`,
+  `CREATE TABLE IF NOT EXISTS news_dictionary_candidates (
+    id TEXT PRIMARY KEY,
+    phrase TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    support_count INTEGER NOT NULL,
+    example_titles_json TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'USULAN',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    decided_by_role TEXT,
+    decided_by_jabatan TEXT,
+    decided_at TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_news_dictionary_candidates_status ON news_dictionary_candidates (status)`,
+  `CREATE TABLE IF NOT EXISTS source_health_state (
+    source_id TEXT PRIMARY KEY,
+    first_tracked_ms INTEGER NOT NULL,
+    last_status TEXT NOT NULL DEFAULT 'offline',
+    last_status_ms INTEGER NOT NULL,
+    last_success_ms INTEGER,
+    retry_marker_ms INTEGER,
+    consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    first_failure_ms INTEGER,
+    newest_item_ms INTEGER,
+    paused INTEGER NOT NULL DEFAULT 0,
+    paused_at_ms INTEGER,
+    paused_reason TEXT,
+    resumed_at_ms INTEGER,
+    resumed_by_role TEXT,
+    active_alerts_json TEXT NOT NULL DEFAULT '[]',
+    updated_at_ms INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS source_item_log (
+    source_id TEXT NOT NULL,
+    item_key TEXT NOT NULL,
+    first_seen_ms INTEGER NOT NULL,
+    outcome TEXT NOT NULL,
+    incident_id TEXT,
+    PRIMARY KEY (source_id, item_key)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_source_item_log_seen ON source_item_log (first_seen_ms)`,
+  `CREATE INDEX IF NOT EXISTS idx_source_item_log_incident ON source_item_log (incident_id)`,
+];
+
+/**
+ * Log audit operasional (Mode Live & tata kelola). Kolom `prev_hash`/`hash` disediakan sejak N21-1 agar `N21-3`
+ * (rantai hash tak-dapat-diubah) tidak memerlukan `ALTER TABLE`; selama belum dirantai keduanya `NULL`.
+ * Berbeda dengan `audit_logs` simulasi, tabel ini TIDAK dihapus oleh `world/reset`.
+ */
+export const AUDIT_OPS_STATEMENTS: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS audit_logs_ops (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    occurred_at TEXT NOT NULL,
+    actor_role TEXT NOT NULL,
+    action TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    detail_json TEXT NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'live',
+    prev_hash TEXT,
+    hash TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_audit_logs_ops_entity ON audit_logs_ops (entity_type, entity_id)`,
+];
+
+/** Seluruh DDL `opsDb` (urutan = urutan pembuatan). */
+export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
+  ...LIVE_TABLE_STATEMENTS,
+  ...AUDIT_OPS_STATEMENTS,
+];
+
+/** Nama tabel dari daftar pernyataan `CREATE TABLE IF NOT EXISTS <nama> (`, urutan kemunculan. */
+export function tableNamesFromStatements(statements: readonly string[]): string[] {
+  const names: string[] = [];
+  for (const statement of statements) {
+    const match = /^\s*CREATE TABLE IF NOT EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/.exec(statement);
+    if (match) names.push(match[1]);
+  }
+  return names;
+}
+
+/** Tabel Live yang dahulu ada di `simDb` (sumber `db:migrate:ops`). */
+export const LEGACY_LIVE_TABLE_NAMES: readonly string[] = tableNamesFromStatements(LIVE_TABLE_STATEMENTS);
+
+/** Semua tabel `opsDb`. */
+export const OPS_TABLE_NAMES: readonly string[] = tableNamesFromStatements(OPS_SCHEMA_STATEMENTS);

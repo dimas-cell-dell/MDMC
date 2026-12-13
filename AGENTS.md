@@ -44,7 +44,11 @@ Proyek ini dikembangkan dan dijalankan pada **Windows (PowerShell)** dengan stac
 4. **Driver SQLite Bebas Kompilasi C++:**
    - Gunakan **`@libsql/client`** dengan koneksi file lokal (`file:./data/mdis.db`) bersama **`drizzle-orm/libsql`**.
    - **DILARANG KERAS** memasang `better-sqlite3`, `sqlite3`, atau pustaka native C++ lain yang membutuhkan `node-gyp` / Visual Studio Build Tools di Windows.
-5. **TypeScript Ketat Ujung ke Ujung:**
+5. **Pengkodean Teks UTF-8 (Cegah Simbol Aneh):**
+   - Windows PowerShell 5.1 membaca/menulis berkas dengan pengkodean ANSI bila `-Encoding` tidak disebut; teks UTF-8 yang melewatinya berubah menjadi simbol aneh (mis. tanda pisah en/em dan titik tengah tampil sebagai deretan karakter `â`/`Â`).
+   - **DILARANG** mengubah berkas proyek lewat `Get-Content`/`Set-Content`/`Out-File`/`>`/`>>` tanpa `-Encoding utf8`. Gunakan alat Edit/Write, atau skrip Node/TS (`fs.readFileSync(path, "utf8")`).
+   - `npm run check:static` menolak teks rusak; perbaikan otomatis: `npm run fix:encoding`.
+6. **TypeScript Ketat Ujung ke Ujung:**
    - Seluruh kode backend (Route Handlers, mesin simulasi, mesin domain, skema DB) dan frontend ditulis dalam TypeScript dengan `strict: true` di `tsconfig.json`. Dilarang menggunakan `any` tanpa alasan kuat yang terdokumentasi.
 
 ---

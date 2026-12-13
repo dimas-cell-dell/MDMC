@@ -1,6 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { scanRepositoryForSecrets } from "../src/lib/security/secretScanFiles";
+import {
+  SECRET_SCAN_MAX_BYTES,
+  collectScannableFiles,
+  scanRepositoryForSecrets,
+} from "../src/lib/security/secretScanFiles";
+import { findMojibake } from "../src/lib/security/mojibake";
 
 interface Violation {
   file: string;
@@ -214,12 +219,40 @@ function checkSecrets(rootDir: string): Violation[] {
   }));
 }
 
+/**
+ * Menolak teks rusak ("mojibake": UTF-8 terbaca sebagai Windows-1252, tampil sebagai simbol aneh di layar).
+ * Perbaikan otomatis: `npm.cmd run fix:encoding`.
+ */
+function checkMojibake(rootDir: string): Violation[] {
+  const violations: Violation[] = [];
+  for (const relativePath of collectScannableFiles(rootDir)) {
+    const absolutePath = path.join(rootDir, relativePath);
+    let text: string;
+    try {
+      if (fs.statSync(absolutePath).size > SECRET_SCAN_MAX_BYTES) continue;
+      text = fs.readFileSync(absolutePath, "utf8");
+    } catch {
+      continue;
+    }
+    for (const hit of findMojibake(text)) {
+      violations.push({
+        file: relativePath,
+        line: hit.line,
+        rule: "Teks rusak (UTF-8 terbaca sebagai Windows-1252); jalankan npm.cmd run fix:encoding",
+        snippet: `U+${(hit.fixed.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`,
+      });
+    }
+  }
+  return violations;
+}
+
 function main(): void {
   const rootDir = process.cwd();
   const violations = [
     ...checkDeterminismDirs(rootDir),
     ...checkForbiddenNativePackages(rootDir),
     ...checkSecrets(rootDir),
+    ...checkMojibake(rootDir),
   ];
 
   if (violations.length > 0) {

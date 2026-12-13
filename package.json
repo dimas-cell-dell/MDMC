@@ -22,6 +22,7 @@
     "test:unit": "cross-env NODE_ENV=test vitest run",
     "test:e2e": "cross-env NODE_ENV=test playwright test",
     "check:static": "tsx scripts/check-static.ts",
+    "fix:encoding": "tsx scripts/fix-mojibake.ts",
     "audit:tour": "tsx scripts/audit-tour-hooks.ts",
     "audit:news": "tsx scripts/audit-news-filter.ts",
     "audit:verify": "tsx scripts/audit-verify.ts",

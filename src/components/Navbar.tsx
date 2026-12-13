@@ -153,14 +153,14 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
       },
       {
         href: "/asesmen",
-        label: "Asesmen Iâ€“X",
-        description: "Kaji cepat 3â€“12 jam & kondisi AUM",
+        label: "Asesmen I–X",
+        description: "Kaji cepat 3–12 jam & kondisi AUM",
         icon: ClipboardList,
       },
       {
         href: "/qrd",
         label: "Radio & Sinyal Putus",
-        description: "QRD â‰¤ 5 dtk & naskah ORARI/RAPI",
+        description: "QRD ≤ 5 dtk & naskah ORARI/RAPI",
         icon: Zap,
       },
     ],
@@ -195,8 +195,8 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
       },
       {
         href: "/sitrep",
-        label: "SITREP Aâ€“L",
-        description: "Laporan harian & versi WA â‰¤ 1.500 kar",
+        label: "SITREP A–L",
+        description: "Laporan harian & versi WA ≤ 1.500 kar",
         icon: FileText,
       },
       {
@@ -325,7 +325,7 @@ export function Navbar() {
               )}
             </div>
             <span className="hidden xl:block text-[10px] text-slate-400">
-              MDMC Â· LRB PP Muhammadiyah
+              MDMC · LRB PP Muhammadiyah
             </span>
           </div>
         </Link>
@@ -446,7 +446,7 @@ export function Navbar() {
             <span className="lg:hidden">Pilot</span>
           </Link>
 
-          {/* 6. Tur 20 Bab â€” HANYA DIRENDER SAAT MODE SIMULASI (TIDAK ADA DI DOM SAAT MODE LIVE) */}
+          {/* 6. Tur 20 Bab — HANYA DIRENDER SAAT MODE SIMULASI (TIDAK ADA DI DOM SAAT MODE LIVE) */}
           {showTourMenu && (
             <Link
               href="/tur"
@@ -544,11 +544,11 @@ export function Navbar() {
               <UserCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
               <span
                 data-testid="session-chip-label"
-                title={`${session.user.displayName} â€” ${session.user.jabatan} (${session.user.unit}) Â· sesi login Mode Live`}
+                title={`${session.user.displayName} — ${session.user.jabatan} (${session.user.unit}) · sesi login Mode Live`}
                 className="max-w-[120px] truncate text-[11px] font-medium text-white xl:max-w-[230px]"
               >
                 {session.user.displayName}
-                <span className="hidden text-emerald-200 xl:inline"> Â· {session.user.jabatan}</span>
+                <span className="hidden text-emerald-200 xl:inline"> · {session.user.jabatan}</span>
               </span>
               <button
                 type="button"
@@ -598,7 +598,7 @@ export function Navbar() {
                   <optgroup key={group.tier} label={group.label}>
                     {group.items.map((role) => (
                       <option key={role.id} value={role.id}>
-                        {role.jabatan} â€” {role.unit}
+                        {role.jabatan} — {role.unit}
                       </option>
                     ))}
                   </optgroup>
@@ -618,10 +618,10 @@ export function Navbar() {
           <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <span className="h-2 w-2 rounded-full bg-[#10B981] animate-pulse" />
-              <strong>MODE LIVE Â· MULTI-SUMBER</strong> â€” BMKG TEWS, Radar RainViewer, Berita Bencana, Relawan &amp; OSINT. Data simulasi fiktif disembunyikan.
+              <strong>MODE LIVE · MULTI-SUMBER</strong> — BMKG TEWS, Radar RainViewer, Berita Bencana, Relawan &amp; OSINT. Data simulasi fiktif disembunyikan.
             </span>
             <span className="rounded border border-cyan-400/40 bg-cyan-950/70 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
-              Status Resmi â‰  Internal MDMC (usulan)
+              Status Resmi ≠ Internal MDMC (usulan)
             </span>
           </div>
         </div>
@@ -633,9 +633,9 @@ export function Navbar() {
           <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-extrabold">
               <FlaskConical className="h-3.5 w-3.5 text-indigo-950" aria-hidden="true" />
-              MODE SIMULASI Â· DATA FIKTIF â€” DATA LIVE DINONAKTIFKAN
+              MODE SIMULASI · DATA FIKTIF — DATA LIVE DINONAKTIFKAN
               <span className="hidden md:inline font-semibold text-slate-900">
-                Â· Katalog 7 Bencana DIY &amp; Skenario 7 Des 2026 (Seed 2026)
+                · Katalog 7 Bencana DIY &amp; Skenario 7 Des 2026 (Seed 2026)
               </span>
             </span>
             <button

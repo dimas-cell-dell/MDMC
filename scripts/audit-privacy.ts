@@ -9,7 +9,7 @@ import { maskSecret, scanTextForSecrets } from "../src/lib/security/secretScan";
  *   npm.cmd run audit:privacy                 (berkas repositori: nama berhonorifik, nomor HP, rekening, NIK, email; 0 temuan = lulus)
  *   npm.cmd run audit:privacy -- --history    (tambahan: pola rahasia dikenal pada SELURUH riwayat git, `git log --all -p`)
  *
- * Kode keluar: 0 = bersih Â· 1 = ada temuan Â· 2 = galat. Keluaran hanya memuat pratinjau tersamar, tidak pernah nilai utuh.
+ * Kode keluar: 0 = bersih · 1 = ada temuan · 2 = galat. Keluaran hanya memuat pratinjau tersamar, tidak pernah nilai utuh.
  * Hanya MEMBACA repositori; tidak menyentuh basis data.
  */
 function scanHistory(): Promise<{ commitsLines: number; findings: Array<{ rule: string; preview: string }> }> {

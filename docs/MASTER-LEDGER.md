@@ -167,7 +167,7 @@ Status: `BELUM` · `SEDANG` · `SELESAI` · `DITUNDA`. Kolom *Unit*/*E2E* = tota
 | Kartu | Status | Commit | Unit lulus | E2E lulus | Sidik jejak | Catatan/Deviasi |
 |---|---|---|---|---|---|---|
 | `N25-0` Orientasi, garis dasar, pendaftaran kartu | SELESAI | `chore(n25-0)` (lihat `git log`) | 1596 (131 berkas) | 157 | =B | Hanya dokumen: addendum ini + `PROGRESS.md`. |
-| `N25-1` Bukti diagnosis: fixture sintetis, tes RED, `audit:coverage` | BELUM | | | | | |
+| `N25-1` Bukti diagnosis: fixture sintetis, tes RED, `audit:coverage` | SELESAI | `test(n25-1)` (lihat `git log`) | 1611 (132 berkas; +15 tes `n25-coverage-diagnosis`) | - (tanpa UI) | =B | Fixture `news-coverage-n25.json`: 69 butir (47 kejadian dari 6 peristiwa, 22 negatif). Gerbang kini menolak/membuang 6 dari 47 butir nyata (D-1), 0 dari 22 negatif bocor. 8 tes `it.fails` (D-1, D-2 x3, D-3 x2, D-4, D-5) dibalik pada N25-2/N25-3/N25-4. `audit:coverage` dijalankan sekali: H-1 terbukti sebagian, **H-2: layanan ArcGIS BNPB "Service not found"**, H-3 terbukti; lihat `docs/AUDIT-COVERAGE-N25.md`. |
 | `N25-2` Cakupan umpan: gelombang kueri, seleksi adil, klaster kejadian | BELUM | | | | | |
 | `N25-3` Celah saringan & geocoder (D-1, D-3) | BELUM | | | | | |
 | `N25-4` Ekstraktor angka dampak | BELUM | | | | | |

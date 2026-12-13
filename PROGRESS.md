@@ -398,7 +398,7 @@
 > Lampiran L5 (`prompt_fase_n25_cakupan_berita_nasional_dan_sistem_penentuan_terdampak.md`). Status per kartu dan hash: `docs/MASTER-LEDGER.md` ("Track G — Addendum N25"). Garis dasar 2026-12-14: unit 131 berkas / 1596 tes, sidik jejak `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920`.
 
 - [x] **`N25-0`** Orientasi, garis dasar, pendaftaran kartu
-- [ ] **`N25-1`** Bukti diagnosis: fixture sintetis, tes RED, `audit:coverage`
+- [x] **`N25-1`** Bukti diagnosis: fixture sintetis, tes RED, `audit:coverage`
 - [ ] **`N25-2`** Cakupan umpan: gelombang kueri, seleksi adil, klaster kejadian
 - [ ] **`N25-3`** Celah saringan & geocoder
 - [ ] **`N25-4`** Ekstraktor angka dampak

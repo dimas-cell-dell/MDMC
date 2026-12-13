@@ -802,3 +802,11 @@ Setiap kartu Master Run punya satu bagian di bawah, berurutan: `M-0`, `N19-1`..`
 5. **Dokumen:** `README.md` (variabel `MDIS_NEWS_MAX_AGE_HOURS`, `MDIS_DIST_DIR`, `MDIS_E2E_PORT`, bagian "Audit mutu", daftar dokumen), `USER_MANUAL` §2.15, `NASKAH-PRESENTER` (bagian "Satu Daerah, Berita Akurat, & Kesiapan Produksi" tanpa angka tetap, sesuai aturan satu sumber angka), `AUDIT-TUR-GAMADA-VS-MDIS` §6 (hasil akhir), `AUDIT-FILTER-BERITA` (rujukan "§10.6" yang tidak ada diperbaiki menjadi §10.1-§10.5), indeks per-kartu di awal bagian Master Run pada `DEVIATIONS`, `MASTER-LEDGER` final, `PROGRESS.md`.
 6. **Durasi Tur 1x** tidak diukur ulang pada kartu ini (437,9 dtk dari `N19-6`; kode tur tidak berubah sejak itu selain gaya Navbar). Putaran laju cepat di `verify`: desktop 75,2 dtk, ponsel 80,9 dtk, `fallbacks = 0`.
 7. **Basis data:** `db:reset` dijalankan hanya terhadap `data/verify.db` (exit 0); berkas verifikasi dan `.next-verify` dihapus setelah selesai.
+
+## N25-1 - Bukti diagnosis: fixture sintetis, tes RED, `audit:coverage` (Track G)
+
+1. **Fixture memakai kunci `snippet` (bukan `description`)** agar sebentuk dengan `news-golden.json`; kunci kejadian `expect` = `TERIMA`/`TOLAK` sesuai lampiran. Seluruh teks ditulis ulang tanpa nama orang; penerbit adalah label generik.
+2. **Tes D-4 memakai impor dinamis modul yang belum ada** (`@/lib/live/impact/impactExtractor`, fungsi `detectImpactPhase`) di dalam `it.fails`, sehingga berkas tes tetap dapat dimuat; dibalik pada N25-4.
+3. **`audit:coverage` menjalankan satu permintaan ArcGIS BNPB sendiri** (di luar `singleFlight` karena adaptor lama dikemas bersama normalisasi insiden) dan satu pengambilan tiap umpan; hasil hanya angka. Penyelidikan tambahan (daftar layanan `gis.bnpb.go.id/server/rest/services`, hanya baca) dilakukan sekali manual untuk H-2; skrip sementara berada di luar repo.
+4. **Temuan baru di luar lampiran:** layanan `Kejadian_Bencana` ArcGIS BNPB sudah tidak ada ("Service not found", HTTP 200). Tidak ada URL pengganti yang dikarang (D9); ditangani pada N25-2 (galat ArcGIS = kegagalan sumber) dan dicatat di `LIMITATIONS`.
+5. **Tes bukti tertaut ke id fixture** (`K002`, `K010`, `K021`, `K022`, `K025`, `K029`, `K037`, `K043`); mengubah urutan fixture harus memperbarui tes.

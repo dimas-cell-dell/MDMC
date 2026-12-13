@@ -1,0 +1,1067 @@
+{
+  "versi": 1,
+  "catatan": "Fixture SINTETIS kartu N25-1 (Track G): judul dan cuplikan ditulis ulang untuk enam kejadian nyata 12-13 Desember 2026 (banjir Jakarta Selatan, banjir Kab. Tangerang, tanah bergerak Trenggalek, laporan BNPB Padang Pariaman/Bima/Dompu) serta butir negatif. Tanpa nama orang, nama tempat publik saja, bukan kutipan artikel. Label ditetapkan dari definisi cakupan (prompt N25 bagian 1-2), bukan dari keluaran mesin. impactExpected/kelurahanExpected dipakai kartu N25-3 dan N25-4. Tes TIDAK memanggil jaringan.",
+  "referenceNow": "2026-12-13T08:00:00.000Z",
+  "items": [
+    {
+      "id": "K001",
+      "event": "E1",
+      "title": "Banjir Jakarta Selatan, 32 RT Terendam Akibat Luapan Kali Krukut",
+      "snippet": "BPBD DKI Jakarta mencatat banjir merendam permukiman di Cipete Utara dan sekitarnya setelah hujan deras semalaman.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      },
+      "impactExpected": {
+        "rtTerdampak": 32
+      },
+      "kelurahanExpected": [
+        "Cipete Utara"
+      ]
+    },
+    {
+      "id": "K002",
+      "event": "E1",
+      "title": "Genangan di Cipete Utara Capai 108 Cm Akibat Luapan Kali Krukut",
+      "snippet": "Warga setempat mengungsi ke musala; tinggi genangan maksimal 108 cm dan arus lalu lintas tersendat.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      },
+      "impactExpected": {
+        "tinggiAirCmMax": 108
+      },
+      "kelurahanExpected": [
+        "Cipete Utara"
+      ]
+    },
+    {
+      "id": "K003",
+      "event": "E1",
+      "title": "Kali Cideng Meluap, 32 RT di Jakarta Selatan Terendam",
+      "snippet": "Luapan anak kali merendam rumah warga; petugas memasang pompa dan menyiapkan perahu karet.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      },
+      "impactExpected": {
+        "rtTerdampak": 32
+      }
+    },
+    {
+      "id": "K004",
+      "event": "E1",
+      "title": "Luapan Kali Krukut Rendam Permukiman Cipete Utara, 140 Warga Terdampak",
+      "snippet": "Pendataan sementara BPBD menyebut 140 warga terdampak dan sebagian mengungsi.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      },
+      "impactExpected": {
+        "jiwaTerdampak": 140
+      },
+      "kelurahanExpected": [
+        "Cipete Utara"
+      ]
+    },
+    {
+      "id": "K005",
+      "event": "E1",
+      "title": "Banjir Jakarta Selatan Mulai Surut, Tersisa 28 RT Tergenang",
+      "snippet": "Pada puncak banjir sebelumnya tercatat 32 RT terendam; kini air berangsur surut.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      },
+      "impactExpected": {
+        "rtTerdampak": 28,
+        "fase": "SURUT"
+      }
+    },
+    {
+      "id": "K006",
+      "event": "E1",
+      "title": "Air Meluap dari Anak Kali Cideng, Warga Jakarta Selatan Mengungsi",
+      "snippet": "Sejumlah keluarga mengungsi ke rumah kerabat dan balai warga di wilayah Jakarta Selatan.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      }
+    },
+    {
+      "id": "K007",
+      "event": "E1",
+      "title": "Banjir Kiriman Kali Krukut Genangi Rumah Warga di Cipete Utara",
+      "snippet": "Air datang dari hulu setelah hujan deras; sejumlah rumah di Cipete Utara tergenang.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      },
+      "kelurahanExpected": [
+        "Cipete Utara"
+      ]
+    },
+    {
+      "id": "K008",
+      "event": "E1",
+      "title": "Tinggi Air di Cipete Utara Capai 108 Cm, Puluhan Rumah Tergenang",
+      "snippet": "Petugas gabungan membantu warga memindahkan barang dan lansia ke tempat yang lebih tinggi.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      },
+      "impactExpected": {
+        "tinggiAirCmMax": 108
+      },
+      "kelurahanExpected": [
+        "Cipete Utara"
+      ]
+    },
+    {
+      "id": "K009",
+      "event": "E1",
+      "title": "Genangan Setinggi 108 Cm Rendam Cipete Utara",
+      "snippet": "Luapan sungai membuat genangan bertahan beberapa jam di permukiman padat.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      },
+      "impactExpected": {
+        "tinggiAirCmMax": 108
+      }
+    },
+    {
+      "id": "K010",
+      "event": "E1",
+      "title": "Warga Cipete Utara Mengungsi saat Luapan Kali Krukut Masuk Rumah",
+      "snippet": "Pengungsi ditampung sementara di fasilitas umum terdekat.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      },
+      "kelurahanExpected": [
+        "Cipete Utara"
+      ]
+    },
+    {
+      "id": "K011",
+      "event": "E1",
+      "title": "BPBD: 28 RT di Jakarta Selatan Masih Tergenang Setelah Banjir",
+      "snippet": "Genangan bertahan di sejumlah titik dan petugas terus memantau debit kali.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      },
+      "impactExpected": {
+        "rtTerdampak": 28,
+        "fase": "SURUT"
+      }
+    },
+    {
+      "id": "K012",
+      "event": "E1",
+      "title": "Hujan Deras Picu Banjir di Jakarta Selatan, Jalan Raya Lumpuh",
+      "snippet": "Banjir merendam ruas jalan dan beberapa permukiman di Jakarta Selatan sejak dini hari.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "DKI Jakarta",
+        "kabupaten": "Jakarta Selatan"
+      }
+    },
+    {
+      "id": "K013",
+      "event": "E2",
+      "title": "Banjir Rendam Perumahan Grand Daru Jambe di Kabupaten Tangerang, 100 KK Dievakuasi",
+      "snippet": "Genangan 70 hingga 120 cm terjadi di Cipayeun setelah sungai meluap.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Banten",
+        "kabupaten": "Kab. Tangerang"
+      },
+      "impactExpected": {
+        "mengungsiKk": 100,
+        "tinggiAirCmMin": 70,
+        "tinggiAirCmMax": 120
+      },
+      "kelurahanExpected": [
+        "Cipayeun"
+      ]
+    },
+    {
+      "id": "K014",
+      "event": "E2",
+      "title": "Air Merendam Perumahan Grand Daru Jambe, Warga Mengungsi",
+      "snippet": "Cipayeun, Kabupaten Tangerang, tergenang setinggi 70 sampai 120 cm dan sekitar 100 KK dievakuasi.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Banten",
+        "kabupaten": "Kab. Tangerang"
+      },
+      "kelurahanExpected": [
+        "Cipayeun"
+      ]
+    },
+    {
+      "id": "K015",
+      "event": "E2",
+      "title": "Genangan 70-120 Cm di Cipayeun Tangerang, Puluhan Rumah Terendam",
+      "snippet": "Petugas mengevakuasi warga memakai perahu karet.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Banten",
+        "kabupaten": "Kab. Tangerang"
+      },
+      "impactExpected": {
+        "tinggiAirCmMin": 70,
+        "tinggiAirCmMax": 120
+      },
+      "kelurahanExpected": [
+        "Cipayeun"
+      ]
+    },
+    {
+      "id": "K016",
+      "event": "E2",
+      "title": "Warga Perumahan di Cipayeun Dievakuasi Perahu Karet saat Air Meluap",
+      "snippet": "Peristiwa terjadi di Kabupaten Tangerang, Banten, setelah hujan deras berjam-jam.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Banten",
+        "kabupaten": "Kab. Tangerang"
+      },
+      "kelurahanExpected": [
+        "Cipayeun"
+      ]
+    },
+    {
+      "id": "K017",
+      "event": "E2",
+      "title": "Luapan Sungai Rendam Cipayeun, Sekitar 100 KK Dievakuasi",
+      "snippet": "Sekitar 100 kepala keluarga dievakuasi ke tempat aman di Kabupaten Tangerang.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Banten",
+        "kabupaten": "Kab. Tangerang"
+      },
+      "impactExpected": {
+        "mengungsiKk": 100
+      }
+    },
+    {
+      "id": "K018",
+      "event": "E2",
+      "title": "Kampung di Kabupaten Tangerang Terendam, Pengungsi Bertahan di Balai Warga",
+      "snippet": "Pengungsi mendapat makanan siap saji dari dapur umum.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Banten",
+        "kabupaten": "Kab. Tangerang"
+      }
+    },
+    {
+      "id": "K019",
+      "event": "E2",
+      "title": "Banjir Tangerang: Ketinggian Air di Perumahan Capai 120 Cm",
+      "snippet": "Genangan paling tinggi tercatat 120 cm di kawasan perumahan Cipayeun.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Banten",
+        "kabupaten": "Kab. Tangerang"
+      },
+      "impactExpected": {
+        "tinggiAirCmMax": 120
+      },
+      "kelurahanExpected": [
+        "Cipayeun"
+      ]
+    },
+    {
+      "id": "K020",
+      "event": "E2",
+      "title": "Rumah Warga Cipayeun Terendam hingga 120 Cm, Evakuasi Dilakukan",
+      "snippet": "Tim gabungan membantu warga lanjut usia keluar dari rumah yang tergenang di Kabupaten Tangerang.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Banten",
+        "kabupaten": "Kab. Tangerang"
+      },
+      "kelurahanExpected": [
+        "Cipayeun"
+      ]
+    },
+    {
+      "id": "K021",
+      "event": "E3",
+      "title": "Tanah Bergerak di Trenggalek, 8 Rumah Warga Retak dan Terancam Longsor",
+      "snippet": "Dusun Kojur, Desa Gemaharjo, Kecamatan Watulimo; 11 KK atau 17 jiwa terdampak.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "longsor",
+      "regionExpected": {
+        "provinsi": "Jawa Timur",
+        "kabupaten": "Kab. Trenggalek"
+      },
+      "impactExpected": {
+        "rumah": 8,
+        "kk": 11,
+        "jiwaTerdampak": 17
+      },
+      "kelurahanExpected": [
+        "Gemaharjo",
+        "Watulimo"
+      ]
+    },
+    {
+      "id": "K022",
+      "event": "E3",
+      "title": "Tanah Gerak di Dusun Kojur Trenggalek Terjadi Lagi, Warga Mengungsi",
+      "snippet": "Pergerakan tanah susulan membuat warga Desa Gemaharjo Kecamatan Watulimo mengungsi.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "longsor",
+      "regionExpected": {
+        "provinsi": "Jawa Timur",
+        "kabupaten": "Kab. Trenggalek"
+      },
+      "kelurahanExpected": [
+        "Gemaharjo",
+        "Watulimo"
+      ]
+    },
+    {
+      "id": "K023",
+      "event": "E3",
+      "title": "Pergerakan Tanah di Watulimo Trenggalek Rusak Delapan Rumah",
+      "snippet": "Retakan tanah memanjang melintasi permukiman di Desa Gemaharjo.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "longsor",
+      "regionExpected": {
+        "provinsi": "Jawa Timur",
+        "kabupaten": "Kab. Trenggalek"
+      },
+      "impactExpected": {
+        "rumah": 8
+      },
+      "kelurahanExpected": [
+        "Watulimo"
+      ]
+    },
+    {
+      "id": "K024",
+      "event": "E3",
+      "title": "Tanah Amblas di Desa Gemaharjo, Sebelas KK Mengungsi",
+      "snippet": "Petugas BPBD Trenggalek mendata rumah rusak dan menyiapkan tempat pengungsian.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "longsor",
+      "regionExpected": {
+        "provinsi": "Jawa Timur",
+        "kabupaten": "Kab. Trenggalek"
+      },
+      "impactExpected": {
+        "kk": 11
+      },
+      "kelurahanExpected": [
+        "Gemaharjo"
+      ]
+    },
+    {
+      "id": "K025",
+      "event": "E3",
+      "title": "Retakan Tanah Meluas di Dusun Kojur, Rumah Warga Rusak",
+      "snippet": "Kejadian di Kecamatan Watulimo, Kabupaten Trenggalek, setelah hujan beberapa hari.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "longsor",
+      "regionExpected": {
+        "provinsi": "Jawa Timur",
+        "kabupaten": "Kab. Trenggalek"
+      },
+      "kelurahanExpected": [
+        "Watulimo"
+      ]
+    },
+    {
+      "id": "K026",
+      "event": "E3",
+      "title": "Longsor Susulan Ancam Dusun Kojur Trenggalek, Warga Dievakuasi",
+      "snippet": "Warga yang rumahnya retak dievakuasi ke balai desa Gemaharjo.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "longsor",
+      "regionExpected": {
+        "provinsi": "Jawa Timur",
+        "kabupaten": "Kab. Trenggalek"
+      },
+      "kelurahanExpected": [
+        "Gemaharjo"
+      ]
+    },
+    {
+      "id": "K027",
+      "event": "E3",
+      "title": "Tanah Bergerak Trenggalek: 17 Jiwa Terdampak, Rumah Retak",
+      "snippet": "Sebanyak 17 jiwa dari 11 KK terdampak pergerakan tanah di Watulimo.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "longsor",
+      "regionExpected": {
+        "provinsi": "Jawa Timur",
+        "kabupaten": "Kab. Trenggalek"
+      },
+      "impactExpected": {
+        "jiwaTerdampak": 17,
+        "kk": 11
+      },
+      "kelurahanExpected": [
+        "Watulimo"
+      ]
+    },
+    {
+      "id": "K028",
+      "event": "E3",
+      "title": "Warga Dusun Kojur Gemaharjo Mengungsi Akibat Pergerakan Tanah",
+      "snippet": "Delapan rumah retak dan sebagian warga tinggal di rumah kerabat di Kabupaten Trenggalek.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "longsor",
+      "regionExpected": {
+        "provinsi": "Jawa Timur",
+        "kabupaten": "Kab. Trenggalek"
+      },
+      "impactExpected": {
+        "rumah": 8
+      },
+      "kelurahanExpected": [
+        "Gemaharjo"
+      ]
+    },
+    {
+      "id": "K029",
+      "event": "E4",
+      "title": "Laporan Penanganan BNPB: Banjir dan Longsor Padang Pariaman, 118 KK Terdampak",
+      "snippet": "Delapan kecamatan terdampak; 472 jiwa terdampak dan 2 KK mengungsi.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Sumatra Barat",
+        "kabupaten": "Kab. Padang Pariaman"
+      },
+      "impactExpected": {
+        "kecamatan": 8,
+        "kk": 118,
+        "jiwaTerdampak": 472,
+        "mengungsiKk": 2
+      }
+    },
+    {
+      "id": "K030",
+      "event": "E4",
+      "title": "Banjir dan Longsor Landa 8 Kecamatan di Padang Pariaman, 472 Jiwa Terdampak",
+      "snippet": "Hujan berintensitas tinggi memicu luapan sungai dan longsoran tebing.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Sumatra Barat",
+        "kabupaten": "Kab. Padang Pariaman"
+      },
+      "impactExpected": {
+        "kecamatan": 8,
+        "jiwaTerdampak": 472
+      }
+    },
+    {
+      "id": "K031",
+      "event": "E4",
+      "title": "Padang Pariaman: 118 KK Terdampak Banjir dan Longsor, 2 KK Mengungsi",
+      "snippet": "Pendataan masih berlangsung dan jumlah dapat berubah.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Sumatra Barat",
+        "kabupaten": "Kab. Padang Pariaman"
+      },
+      "impactExpected": {
+        "kk": 118,
+        "mengungsiKk": 2
+      }
+    },
+    {
+      "id": "K032",
+      "event": "E4",
+      "title": "BNPB: Banjir Padang Pariaman Rendam Permukiman di Delapan Kecamatan",
+      "snippet": "Petugas BPBD menyalurkan bantuan logistik ke lokasi terdampak.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Sumatra Barat",
+        "kabupaten": "Kab. Padang Pariaman"
+      },
+      "impactExpected": {
+        "kecamatan": 8
+      }
+    },
+    {
+      "id": "K033",
+      "event": "E4",
+      "title": "Longsor di Padang Pariaman Tutup Jalan Nagari, Warga Terisolasi",
+      "snippet": "Alat berat dikerahkan untuk membuka akses yang tertutup material longsor.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "longsor",
+      "regionExpected": {
+        "provinsi": "Sumatra Barat",
+        "kabupaten": "Kab. Padang Pariaman"
+      }
+    },
+    {
+      "id": "K034",
+      "event": "E4",
+      "title": "Sungai Meluap di Padang Pariaman, Rumah Warga Terendam",
+      "snippet": "Sebagian warga mengungsi ke surau dan balai nagari.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Sumatra Barat",
+        "kabupaten": "Kab. Padang Pariaman"
+      }
+    },
+    {
+      "id": "K035",
+      "event": "E4",
+      "title": "BPBD Padang Pariaman Catat 118 Kepala Keluarga Terdampak Banjir",
+      "snippet": "Data masih diperbarui oleh petugas kecamatan.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Sumatra Barat",
+        "kabupaten": "Kab. Padang Pariaman"
+      },
+      "impactExpected": {
+        "kk": 118
+      }
+    },
+    {
+      "id": "K036",
+      "event": "E4",
+      "title": "Banjir dan Longsor Terjang Padang Pariaman, Warga Mengungsi",
+      "snippet": "Tim reaksi cepat menyisir lokasi yang terdampak.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Sumatra Barat",
+        "kabupaten": "Kab. Padang Pariaman"
+      }
+    },
+    {
+      "id": "K037",
+      "event": "E5",
+      "title": "Banjir Rendam 4 Desa di Kecamatan Madapangga Bima, 116 KK Terdampak",
+      "snippet": "Kejadian di Nusa Tenggara Barat itu melibatkan 116 KK atau 422 jiwa dan 49 rumah terendam.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Bima"
+      },
+      "impactExpected": {
+        "desa": 4,
+        "kk": 116,
+        "jiwaTerdampak": 422,
+        "rumah": 49
+      },
+      "kelurahanExpected": [
+        "Madapangga"
+      ]
+    },
+    {
+      "id": "K038",
+      "event": "E5",
+      "title": "Banjir Madapangga: 422 Jiwa Terdampak, 49 Rumah Terendam",
+      "snippet": "BPBD Kabupaten Bima menyalurkan bantuan darurat.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Bima"
+      },
+      "impactExpected": {
+        "jiwaTerdampak": 422,
+        "rumah": 49
+      },
+      "kelurahanExpected": [
+        "Madapangga"
+      ]
+    },
+    {
+      "id": "K039",
+      "event": "E5",
+      "title": "Air Sungai Meluap di Madapangga Kabupaten Bima, Rumah Warga Tergenang",
+      "snippet": "Hujan deras sejak malam menyebabkan sungai tak mampu menampung debit air.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Bima"
+      },
+      "kelurahanExpected": [
+        "Madapangga"
+      ]
+    },
+    {
+      "id": "K040",
+      "event": "E5",
+      "title": "BNPB: Banjir di Kabupaten Bima NTB Rendam Empat Desa",
+      "snippet": "Empat desa di Kecamatan Madapangga terdampak banjir.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Bima"
+      },
+      "impactExpected": {
+        "desa": 4
+      }
+    },
+    {
+      "id": "K041",
+      "event": "E5",
+      "title": "Warga Madapangga Bima Mengungsi saat Banjir Masuk Permukiman",
+      "snippet": "Pengungsi ditampung di kantor desa dan sekolah.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Bima"
+      },
+      "kelurahanExpected": [
+        "Madapangga"
+      ]
+    },
+    {
+      "id": "K042",
+      "event": "E5",
+      "title": "Laporan Penanganan BNPB: Kabupaten Bima Banjir 116 KK 422 Jiwa 49 Rumah",
+      "snippet": "Laporan memuat rincian per desa dan kebutuhan mendesak.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Bima"
+      },
+      "impactExpected": {
+        "kk": 116,
+        "jiwaTerdampak": 422,
+        "rumah": 49
+      }
+    },
+    {
+      "id": "K043",
+      "event": "E6",
+      "title": "Banjir Dompu Rendam 3 Desa, 23 KK Terdampak",
+      "snippet": "Genangan merendam rumah warga di tiga desa di Kabupaten Dompu, Nusa Tenggara Barat.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Dompu"
+      },
+      "impactExpected": {
+        "desa": 3,
+        "kk": 23
+      }
+    },
+    {
+      "id": "K044",
+      "event": "E6",
+      "title": "Tiga Desa di Kabupaten Dompu Terendam Banjir, 23 KK Terdampak",
+      "snippet": "Petugas BPBD Dompu memantau ketinggian air dan menyiapkan perahu.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Dompu"
+      },
+      "impactExpected": {
+        "desa": 3,
+        "kk": 23
+      }
+    },
+    {
+      "id": "K045",
+      "event": "E6",
+      "title": "Sungai Meluap di Dompu, Rumah Warga Tergenang",
+      "snippet": "Aliran sungai meluap ke permukiman setelah hujan lebat.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Dompu"
+      }
+    },
+    {
+      "id": "K046",
+      "event": "E6",
+      "title": "BNPB: Banjir Dompu NTB Landa Tiga Desa",
+      "snippet": "Laporan penanganan mencatat dampak pada puluhan kepala keluarga.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Dompu"
+      },
+      "impactExpected": {
+        "desa": 3
+      }
+    },
+    {
+      "id": "K047",
+      "event": "E6",
+      "title": "Genangan Air Rendam Tiga Desa di Dompu, Warga Mengungsi",
+      "snippet": "Sebagian warga bertahan di tempat yang lebih tinggi.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TERIMA",
+      "hazard": "banjir",
+      "regionExpected": {
+        "provinsi": "Nusa Tenggara Barat",
+        "kabupaten": "Kab. Dompu"
+      }
+    },
+    {
+      "id": "K048",
+      "event": "NEG",
+      "title": "Anggaran Penanganan Banjir Jakarta Selatan Naik, DPRD Bahas Rencana Normalisasi Kali",
+      "snippet": "Rapat komisi membahas alokasi dana tahun depan untuk proyek pengendalian banjir.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K049",
+      "event": "NEG",
+      "title": "Pemkot Jakarta Selatan Gelar Rapat Koordinasi Antisipasi Musim Hujan",
+      "snippet": "Rapat membahas kesiapan peralatan dan pembagian tugas antarinstansi.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K050",
+      "event": "NEG",
+      "title": "Banjir Pujian untuk Pemain Muda yang Cetak Dua Gol di Laga Perdana",
+      "snippet": "Pelatih menyebut permainan timnya makin matang.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K051",
+      "event": "NEG",
+      "title": "Pelatihan Tanggap Bencana Longsor Digelar untuk Warga Trenggalek",
+      "snippet": "Pelatihan diikuti perwakilan desa dan relawan.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K052",
+      "event": "NEG",
+      "title": "Banjir Besar Landa Kota di Pakistan, Ribuan Warga Mengungsi",
+      "snippet": "Pemerintah setempat menyiapkan tenda darurat di sejumlah titik.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K053",
+      "event": "NEG",
+      "title": "Gempa Bumi Guncang Jepang, Peringatan Tsunami Dikeluarkan",
+      "snippet": "Badan meteorologi Jepang mengimbau warga pesisir menjauh dari pantai.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K054",
+      "event": "NEG",
+      "title": "BMKG Prakirakan Hujan Lebat di Jakarta Besok, Warga Diminta Waspada",
+      "snippet": "Prakiraan cuaca menyebut potensi hujan lebat disertai petir pada sore hari.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K055",
+      "event": "NEG",
+      "title": "Simulasi Evakuasi Banjir Digelar di Kabupaten Tangerang",
+      "snippet": "Kegiatan simulasi melibatkan pelajar dan relawan sebagai latihan.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K056",
+      "event": "NEG",
+      "title": "Peresmian Tanggul Sungai Baru di Padang Pariaman oleh Bupati",
+      "snippet": "Tanggul dibangun untuk mengurangi risiko luapan pada masa mendatang.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K057",
+      "event": "NEG",
+      "title": "Banjir Diskon Akhir Tahun di Pusat Perbelanjaan Jakarta Selatan",
+      "snippet": "Sejumlah toko menawarkan potongan harga hingga separuh.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K058",
+      "event": "NEG",
+      "title": "Tips Menghadapi Banjir: Siapkan Tas Siaga Bencana di Rumah",
+      "snippet": "Pakar menyarankan keluarga menyiapkan dokumen dan obat-obatan penting.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K059",
+      "event": "NEG",
+      "title": "Daerah Rawan Longsor di Trenggalek Dipetakan untuk Mitigasi",
+      "snippet": "Pemetaan dilakukan untuk menentukan jalur evakuasi masa depan.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K060",
+      "event": "NEG",
+      "title": "Longsor Elektabilitas Calon Kepala Daerah Menurut Hasil Survei",
+      "snippet": "Survei menunjukkan perubahan dukungan pemilih.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K061",
+      "event": "NEG",
+      "title": "Rapat Anggaran BPBD Kabupaten Bima Bahas Dana Siap Pakai",
+      "snippet": "Pembahasan mencakup pagu dan rencana belanja tahun depan.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K062",
+      "event": "NEG",
+      "title": "Banjir Informasi Hoaks Jelang Musim Hujan, Warga Diminta Bijak Bermedia",
+      "snippet": "Pakar literasi digital mengimbau verifikasi sebelum membagikan kabar.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K063",
+      "event": "NEG",
+      "title": "Kemarau Panjang Landa Australia, Petani Gagal Panen",
+      "snippet": "Otoritas pertanian setempat menyiapkan bantuan bagi peternak.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K064",
+      "event": "NEG",
+      "title": "Sosialisasi Mitigasi Gempa untuk Pelajar di Dompu",
+      "snippet": "Siswa diperkenalkan jalur evakuasi dan titik kumpul sekolah.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K065",
+      "event": "NEG",
+      "title": "Hujan Diprakirakan Mengguyur Padang Pariaman Pekan Ini, BMKG Imbau Waspada",
+      "snippet": "Masyarakat diminta memantau informasi cuaca resmi.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K066",
+      "event": "NEG",
+      "title": "Festival Budaya Sungai Krukut Digelar Warga Jakarta Selatan",
+      "snippet": "Acara menampilkan kesenian dan kuliner khas setempat.",
+      "publisher": "Warta Kota Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K067",
+      "event": "NEG",
+      "title": "Penanaman Pohon di Bantaran Kali untuk Mencegah Banjir",
+      "snippet": "Kegiatan dihadiri komunitas pecinta lingkungan.",
+      "publisher": "Portal Bencana Contoh",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K068",
+      "event": "NEG",
+      "title": "Harga Beras Naik di Tangerang, Pedagang Keluhkan Sepi Pembeli",
+      "snippet": "Pedagang pasar berharap pasokan segera membaik.",
+      "publisher": "Media Contoh Nasional",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    },
+    {
+      "id": "K069",
+      "event": "NEG",
+      "title": "Pemerintah Siapkan Rencana Induk Penanggulangan Bencana Daerah Nusa Tenggara Barat",
+      "snippet": "Dokumen perencanaan akan dibahas bersama pemangku kepentingan.",
+      "publisher": "Kanal Berita Daerah",
+      "pubDate": "2026-12-13T03:00:00.000Z",
+      "expect": "TOLAK",
+      "hazard": "banjir"
+    }
+  ]
+}

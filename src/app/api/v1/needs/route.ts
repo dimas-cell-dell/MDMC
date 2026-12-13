@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyDb } from "@/db";
+import { loadLiveCapacityOverlay } from "@/lib/resources/overlayLoader";
 import { orgUnits } from "@/db/schema";
 import { seedDatabase } from "@/db/seed";
 import { isoToHhmm } from "@/lib/time";
@@ -48,6 +49,8 @@ const NeedsPostSchema = z.object({
   riverLengthKm: z.number().min(0).max(200).optional(),
   sitesCount: z.number().int().min(1).max(200).optional(),
   sarSites: z.number().int().min(1).max(200).optional(),
+  /** N21-5: true ⇒ kapasitas tersedia dari registri sumber daya Live (bukan data seed Simulasi). */
+  live: z.boolean().optional(),
 });
 
 function isValidHazard(value: string | null): value is HazardType {
@@ -230,9 +233,11 @@ export async function POST(request: NextRequest) {
         ? data.kabupatenList
         : ["Sleman"];
 
-    const capacitySummary = await loadAvailableCapacityFromDb(db, kabupatenList);
+    const { live, ...profileInput } = data;
+    const overlay = live === true ? await loadLiveCapacityOverlay() : undefined;
+    const capacitySummary = await loadAvailableCapacityFromDb(db, kabupatenList, { overlay });
     const profile = computeNeedsProfile({
-      ...data,
+      ...profileInput,
       kabupatenList,
       capacitySummary,
     });

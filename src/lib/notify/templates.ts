@@ -14,6 +14,9 @@ export interface TemplateParams {
   deadlineMinutes?: number;
   minutes?: number;
   responseClass?: string;
+  unitName?: string;
+  hoursSinceUpdate?: number;
+  staleHours?: number;
 }
 
 export type RenderResult =
@@ -69,6 +72,18 @@ export function renderTemplate(templateId: TemplateId, params: TemplateParams): 
         kind: "peringatan",
         title: "[Koordinasi MDMC] Usulan Kelas Respons berubah",
         body: `Koordinasi MDMC: Kelas Respons ${cls} (${INTERNAL_LABEL}) diusulkan untuk ${region}. Ini usulan internal, bukan status resmi BMKG/BNPB/BPBD.`,
+      };
+    }
+    case "pengingat_sumber_daya": {
+      const unit = text(params.unitName);
+      const since = positiveInt(params.hoursSinceUpdate);
+      const stale = positiveInt(params.staleHours);
+      if (!unit || since === null || stale === null) return { ok: false, error: "Parameter templat pengingat tidak lengkap." };
+      return {
+        ok: true,
+        kind: "permintaan_data",
+        title: "[Koordinasi MDMC] Mohon perbarui data sumber daya",
+        body: `Koordinasi MDMC: data sumber daya ${unit} terakhir diperbarui ${since} jam lalu. Mohon konfirmasi atau perbarui di halaman Sumber Daya; data lebih dari ${stale} jam dianggap tidak diketahui (unknown) dan tidak dihitung tersedia.`,
       };
     }
     default:

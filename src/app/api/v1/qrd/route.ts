@@ -8,6 +8,7 @@ import {
   type QrdCommsStatus,
   type QrdScenarioKey,
 } from "@/lib/engines/qrd";
+import { loadLiveCapacityOverlay } from "@/lib/resources/overlayLoader";
 
 const VALID_SCENARIOS = new Set<string>([
   "lahar_sleman",
@@ -45,6 +46,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const rawProvince = url.searchParams.get("province")?.trim();
   const rawScope = url.searchParams.get("regionScope")?.trim().toUpperCase();
   const rawClass = url.searchParams.get("responseClass")?.trim().toUpperCase();
+  // N21-5: `live=1` ⇒ kapasitas unit dari registri sumber daya Live (Mode Simulasi tetap data seed).
+  const overlay = url.searchParams.get("live") === "1" ? await loadLiveCapacityOverlay() : undefined;
 
   const scenarioKey =
     rawScenario && VALID_SCENARIOS.has(rawScenario)
@@ -80,7 +83,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         rawClass === "A" || rawClass === "B" || rawClass === "C"
           ? rawClass
           : undefined,
-    }),
+    }, { overlay }),
     listQrdDispatches(db),
   ]);
 
@@ -111,6 +114,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     provinceName?: string;
     regionScope?: string;
     responseClass?: string;
+    /** N21-5: true ⇒ kapasitas dari registri sumber daya Live. */
+    live?: boolean;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -134,6 +139,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       ? body.commsStatus
       : undefined;
 
+  const overlay = body.live === true ? await loadLiveCapacityOverlay() : undefined;
   const [plan, dispatches] = await Promise.all([
     computeQrdPlan(db, {
       scenarioKey,
@@ -164,7 +170,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         body.responseClass === "C"
           ? body.responseClass
           : undefined,
-    }),
+    }, { overlay }),
     listQrdDispatches(db),
   ]);
 

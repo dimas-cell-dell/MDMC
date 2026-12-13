@@ -152,3 +152,12 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Penerima tanpa akun (`rcp_…`) belum punya antarmuka pendaftaran**; saat ini pendaftaran lewat akun login. Persetujuan atas nama penerima (admin) belum tersedia di UI.
 - **Pemicu Kelas Respons** hanya pada persetujuan pengerahan QRD Live yang menyertakan kelas; belum ada pemantau perubahan kelas otomatis di Mode Live.
 - **Alamat kanal tidak ikut cadangan**: setelah `db:restore`, penerima harus mendaftar ulang (persetujuan tetap tersimpan).
+
+## 11. Registri sumber daya mandiri (N21-5)
+
+- **Hanya unit pemilik atau Pimpinan induk yang dapat mengubah** entri; `admin_pusat` dan unit MDMC induk/saudara tidak otomatis berhak (sengaja, agar angka berasal dari unit yang tahu kondisinya). Relawan hanya membaca.
+- **Aset AUM tetap `unknown` di Mode Live**: belum ada registri aset AUM; hanya kapasitas unit organisasi yang dicakup.
+- **Jenis `kendaraan`, `logistik`, `tenaga_medis` bersifat informasional**: tersimpan dan tampil, tetapi belum dipetakan ke kunci kapasitas mesin kebutuhan/QRD.
+- **Mode Live memakai registri hanya bila dipanggil dengan `live`** (panel perintah insiden Live). Halaman `/qrd` dan `/kebutuhan` mandiri tetap memakai data seed Simulasi dan belum sadar-Live.
+- **Pengingat bergantung pada penjadwalan `notify:run`** (tidak ada penjadwal bawaan) dan pada penerima yang telah menyetujui notifikasi; unit yang tidak punya penerima tidak mendapat pengingat.
+- **Nilai tidak diverifikasi silang**: registri berisi pernyataan unit; "keyakinan" adalah isian pengisi, bukan hasil verifikasi.

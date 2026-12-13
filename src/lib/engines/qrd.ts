@@ -21,6 +21,7 @@ import {
   isCoordinatesInDiyBox,
 } from "@/lib/live/indonesiaGeocoder";
 import { PWM_38_LIST, type PwmProvince } from "@/lib/live/pwm-roadmap";
+import type { LiveCapacityOverlay } from "@/lib/resources/overlay";
 import { WORLD_START_ISO, hhmmToMinutes, isoToHhmm } from "@/lib/time";
 
 export type QrdUnitCategory = "mdmc" | "rs_pku" | "aum" | "ortom";
@@ -1053,13 +1054,18 @@ function buildNationalPwmQrdCandidates(params: {
 
 export async function computeQrdPlan(
   db: MdisDb,
-  input?: QrdPlanInput
+  input?: QrdPlanInput,
+  /** N21-5: hanya Mode Live. Kapasitas unit dari registri sumber daya; basi/tanpa entri = unknown. */
+  options: { overlay?: LiveCapacityOverlay } = {}
 ): Promise<QrdPlanResult> {
-  const [worldTime, orgs, assets] = await Promise.all([
+  const [worldTime, rawOrgs, rawAssets] = await Promise.all([
     getCurrentWorldTimeIso(db),
     db.select().from(orgUnits).orderBy(asc(orgUnits.id)),
     db.select().from(aumAssets).orderBy(asc(aumAssets.id)),
   ]);
+  const overlay = options.overlay;
+  const orgs = overlay ? rawOrgs.map((org) => overlay.apply(org)) : rawOrgs;
+  const assets = overlay ? rawAssets.map((asset) => overlay.applyAsset(asset)) : rawAssets;
 
   const resolved = resolveScenarioInput(input, worldTime);
   const outsideDiy = isTargetOutsideDiy(resolved, input);

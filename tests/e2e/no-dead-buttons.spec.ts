@@ -70,6 +70,8 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   { path: "/privasi", name: "Privasi & Pelindungan Data Pribadi", ready: "privasi-page" },
   // N21-4: notifikasi relawan (kotak keluar, persetujuan, kanal).
   { path: "/notifikasi", name: "Notifikasi Relawan", ready: "notifikasi-page" },
+  // N21-5: registri sumber daya Live (formulir, konfirmasi, kedaluwarsa => unknown).
+  { path: "/sumber-daya", name: "Sumber Daya Unit (Live)", ready: "sumber-daya-page" },
 ];
 
 interface DomAuditResult {

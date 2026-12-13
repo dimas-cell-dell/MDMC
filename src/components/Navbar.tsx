@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   BellRing,
+  Layers,
   BookOpen,
   Building2,
   ChevronDown,
@@ -118,6 +119,12 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
         label: "Notifikasi Relawan",
         description: "Kotak keluar, persetujuan & kanal",
         icon: BellRing,
+      },
+      {
+        href: "/sumber-daya",
+        label: "Sumber Daya Unit",
+        description: "Registri kapasitas Live & kedaluwarsa",
+        icon: Layers,
       },
       {
         href: "/asesmen",

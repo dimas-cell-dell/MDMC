@@ -277,6 +277,27 @@ export const NOTIFICATION_TABLE_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_notification_endpoints_recipient ON notification_endpoints (recipient_id)`,
 ];
 
+/**
+ * N21-5 — registri sumber daya yang diperbarui unit sendiri (Mode Live). Satu baris per (unit, jenis). `status` ∈
+ * tersedia | bertugas | tidak_tersedia; entri yang `updated_at`-nya lewat ambang (bawaan 72 jam) diperlakukan `unknown`
+ * saat dibaca (tidak diubah di basis data). `updated_by` hanya id akun pseudonim (`usr_…`), bukan nama.
+ */
+export const RESOURCE_TABLE_STATEMENTS: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS resource_registry (
+    id TEXT PRIMARY KEY,
+    unit_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    qty INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    confidence TEXT NOT NULL DEFAULT 'sedang',
+    updated_by TEXT NOT NULL,
+    updated_role TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (unit_id, kind)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_resource_registry_unit ON resource_registry (unit_id)`,
+];
+
 /** Seluruh DDL `opsDb` (urutan = urutan pembuatan). */
 export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...LIVE_TABLE_STATEMENTS,
@@ -284,6 +305,7 @@ export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...AUTH_TABLE_STATEMENTS,
   ...PRIVACY_TABLE_STATEMENTS,
   ...NOTIFICATION_TABLE_STATEMENTS,
+  ...RESOURCE_TABLE_STATEMENTS,
 ];
 
 /** Nama tabel dari daftar pernyataan `CREATE TABLE IF NOT EXISTS <nama> (`, urutan kemunculan. */

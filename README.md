@@ -174,6 +174,7 @@ Jalankan dengan `npm.cmd run <skrip>`.
 | `/masuk` | Masuk (login) Mode Live: formulir nama pengguna + kata sandi, ganti kata sandi sekali pakai, keluar. Hanya aksi **tulis** Mode Live yang butuh login (N21-2) |
 | `/privasi` | Privasi & pelindungan data pribadi Mode Live: katalog data pribadi, tujuan, masa simpan (dari env), siapa yang melihat, hak subjek data, keterbatasan. **Draf — belum ditinjau penasihat hukum** (N21-3) |
 | `/notifikasi` | Notifikasi relawan (N21-4): banner mode `DRY_RUN`/`LIVE`, daftar kanal terkonfigurasi, formulir persetujuan + pendaftaran kanal (Web Push/Telegram/WhatsApp), kanal aktif akun, kotak keluar (semua penerima bagi MDMC; milik sendiri bagi peran lain), tombol "Jalankan siklus" untuk operator/admin |
+| `/sumber-daya` | Registri sumber daya Mode Live (N21-5): daftar unit + jumlah/status/keyakinan, badge "diperbarui X jam lalu" dan "unknown (data basi)", formulir pembaruan untuk unit pemilik/Pimpinan induk, tombol "Konfirmasi masih benar"; relawan hanya membaca; anonim hanya melihat |
 | `/siaga` | Tingkat Siaga MDMC (4 RGB BMKG) terpisah dari Status Resmi + Panel `"Mengapa?"` |
 | `/aturan` | Pustaka Aturan (`USULAN` → `DISAHKAN`), `verifyCitation`, cek `KONFLIK` SK264, & ekstraksi luring |
 | `/jalur` | Dua Jalur Komunikasi (Koordinasi MDMC vs. Instruksi Pimpinan) + Eskalasi `>= 30 mnt` + Lapor Naik |
@@ -199,6 +200,7 @@ Semua *endpoint* berada di bawah `/api/v1/` (Route Handlers di `src/app/api/v1/`
 |---|---|
 | Kesehatan & Sistem | `GET health`, `GET system/storage` (status penyimpanan operasional untuk spanduk; tanpa URL/token) |
 | Notifikasi (N21-4) | `GET notifications/config` (publik, tanpa rahasia), `GET notifications/outbox` (sesi; MDMC melihat semua, lainnya miliknya), `POST/GET/DELETE notifications/subscribe` (sesi; persetujuan eksplisit `consent:true`), `POST notifications/run` (operator/admin MDMC; pindai eskalasi merah + kirim kotak keluar) |
+| Sumber daya (N21-5) | `GET resources` (publik, baca saja; `editableUnits` bila ada sesi), `PUT resources` (sesi; unit pemilik atau Pimpinan induk, selain itu 403 `FORBIDDEN_UNIT`), `POST resources/confirm` (satu ketukan "masih benar"); `qrd?live=1` dan `needs` dengan `live:true` memakai registri sebagai kapasitas Live (Simulasi tidak berubah) |
 | Audit & Privasi (N21-3) | `GET audit/verify` (`admin_pusat`; memeriksa rantai hash, opsional `?expectHead=`), `POST privacy/export` dan `POST privacy/erase` (`admin_pusat` + sesi nyata; hapus nyata wajib `confirm:true`, `dryRun:true` hanya menghitung) |
 | Autentikasi (N21-2) | `auth/login`, `auth/logout`, `auth/me`, `auth/password` (ganti kata sandi sendiri), `auth/users` (daftar/buat akun, `admin_pusat`), `auth/users/[id]` (aktifkan/nonaktifkan), `auth/users/[id]/reset-password` |
 | Live | `live/bmkg`, `live/incidents`, `live/incidents/[id]`, `live/radar`, `live/weather`, `live/air-quality`, `live/volcanoes`, `live/sources`, `live/osint`, `live/verify` |
@@ -220,6 +222,7 @@ Aplikasi berjalan penuh **tanpa** berkas `.env`. Semua variabel berikut opsional
 | `MDIS_OPS_DB_URL` | Lokasi **opsDb** (riwayat Mode Live, umpan balik berita, penugasan verifikasi, log audit Live). Kosong = berkas saudara simDb (`data/mdis.db` → `data/mdis-ops.db`); `libsql://…` = basis data jarak jauh persisten (disarankan di Vercel). |
 | `MDIS_OPS_DB_AUTH_TOKEN` | Token untuk `MDIS_OPS_DB_URL` jarak jauh (rahasia; hanya lewat env). Bila kosong dan URL sama dengan `MDIS_DB_URL`, token `MDIS_DB_AUTH_TOKEN` dipakai. |
 | `MDIS_NOTIFY_MODE` | `LIVE` untuk benar-benar mengirim; apa pun selain persis `LIVE` = `DRY_RUN` (bawaan: pesan hanya masuk Kotak Keluar, tidak ada permintaan jaringan). |
+| `MDIS_RESOURCE_STALE_HOURS` | Ambang kedaluwarsa entri sumber daya (jam, bilangan bulat 1-720; bawaan 72). Entri lebih tua dianggap `unknown` dan tidak dihitung tersedia. |
 | `MDIS_NOTIFY_QUIET_HOURS` / `MDIS_NOTIFY_TZ_OFFSET_MINUTES` / `MDIS_NOTIFY_RATE_PER_HOUR` | Jam tenang `HH:MM-HH:MM` atau `off` (bawaan `22:00-05:00`; hanya pesan non-mendesak ditunda, `peringatan` tidak), selisih zona waktu menit (bawaan `420` = WIB), batas pesan per penerima per jam (bawaan `5`). |
 | `MDIS_VAPID_PUBLIC_KEY` / `MDIS_VAPID_PRIVATE_KEY` / `MDIS_VAPID_SUBJECT` | Web Push (pustaka `web-push`, JS murni). Ketiganya wajib agar kanal aktif. Bangkitkan sekali dengan `node -e "console.log(require('web-push').generateVAPIDKeys())"` dan simpan HANYA di env (jangan di repo). |
 | `MDIS_TELEGRAM_BOT_TOKEN` | Kanal Telegram opsional (aktif hanya bila terisi dan mode `LIVE`). |
@@ -249,6 +252,16 @@ Aplikasi berjalan penuh **tanpa** berkas `.env`. Semua variabel berikut opsional
 - **Pemicu:** penugasan ground check (N17), eskalasi merah (Awas ≥ 30 menit tanpa konfirmasi lapangan/pengerahan; dijalankan oleh `POST notifications/run` atau `npm.cmd run notify:run`), dan usulan Kelas Respons Live pada persetujuan pengerahan QRD.
 - **Aturan domain:** pesan unit MDMC berjenis **Koordinasi** (permintaan jenis `instruksi` ditolak dengan pesan SK PP 264/2012); penerima PCM/PRM **tidak dihubungi langsung** (hanya jalur Pimpinan); label **Internal MDMC (usulan)** pada pesan yang menyebut siaga/kelas.
 - **Mode `DRY_RUN` bawaan:** tidak ada permintaan jaringan; pesan dapat dilihat di `/notifikasi`. Tes TIDAK PERNAH mengirim pesan sungguhan (semua adapter diuji dengan tiruan). Alamat kanal (langganan/chat id/nomor) adalah data pribadi: tidak masuk cadangan, audit, atau log, dan dihapus saat persetujuan ditarik.
+
+### Registri sumber daya mandiri (N21-5)
+
+- **Tabel esource_registry (opsDb):** satu baris per (unit, jenis): jumlah, status (	ersedia/ertugas/	idak_tersedia), keyakinan, pengisi (id pseudonim + peran) dan cap waktu. Tidak ada nama orang.
+- **Kedaluwarsa = unknown:** entri lebih tua dari ambang (MDIS_RESOURCE_STALE_HOURS, bawaan 72 jam) dan unit tanpa entri dihitung unknown: tidak dijumlahkan sebagai tersedia dan tidak menurunkan Kelas Respons (aturan domain 8). Aset AUM tetap unknown di Mode Live karena belum ada registrinya.
+- **Hak ubah:** unit pemilik (mis. mdmc_pdm_sleman) atau Pimpinan induknya; unit lain termasuk dmin_pusat mendapat 403 FORBIDDEN_UNIT. Relawan hanya membaca. Setiap perubahan dan konfirmasi masuk log audit berantai.
+- **Pengingat:** 
+otify:run / POST notifications/run membuat Koordinasi permintaan_data kepada penerima unit yang entri terbarunya >= 2/3 ambang (48 jam bawaan), sekali per hari, hanya bagi penerima yang menyetujui; PCM/PRM tidak dihubungi langsung.
+- **Kapasitas Live:** panel perintah insiden Live memanggil qrd dan 
+eeds dengan live sehingga memakai registri; Mode Simulasi tetap memakai data seed (sidik jejak dunia tidak berubah).
 
 ---
 

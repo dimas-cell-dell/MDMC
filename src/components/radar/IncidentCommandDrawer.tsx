@@ -240,6 +240,7 @@ export function IncidentCommandDrawer({
         kabupatenList,
         mmi: inc.mmi ?? 6,
         riverLengthKm: inc.corridorKm,
+        live: inc.mode === "live",
       }),
     });
 
@@ -271,6 +272,7 @@ export function IncidentCommandDrawer({
         maxUnits: 5,
         provinceName: inc.provinceName,
         regionScope: inc.regionScope,
+        live: inc.mode === "live",
       }),
     });
 

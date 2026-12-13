@@ -5,6 +5,7 @@
  */
 import type { MdisDb } from "@/db";
 import { clientOfDb } from "@/lib/audit/opsAudit";
+import { listResources } from "@/lib/resources/registry";
 import type { NotifyConfig } from "./config";
 import { dispatchOutbox, type DispatchReport } from "./dispatch";
 import { listEndpointsByLevels, listEndpointsForUnit, type NotificationEndpoint } from "./endpoints";
@@ -155,16 +156,69 @@ export async function scanRedEscalations(db: MdisDb, config: NotifyConfig, now: 
   return { ...total, recipients: endpoints.length, incidents };
 }
 
+export interface ReminderOptions {
+  /** Ambang kedaluwarsa registri (jam); pengingat dikirim saat entri terbaru unit berumur ≥ `reminderAfterHours`. */
+  staleHours: number;
+  /** Bawaan: dua pertiga ambang (membulat ke bawah), yaitu sebelum data menjadi `unknown`. */
+  reminderAfterHours?: number;
+  /** id unit ⇒ nama unit (dari `org_units`); unit tanpa nama dilewati. */
+  unitNames: ReadonlyMap<string, string>;
+}
+
+export interface ReminderReport extends TriggerReport {
+  units: number;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * N21-5 — pengingat pembaruan berkala registri sumber daya lewat kotak keluar (hanya dengan persetujuan). Paling banyak
+ * satu pengingat per penerima per kanal per hari kalender UTC (kunci idempotensi memuat nomor hari).
+ */
+export async function scanResourceReminders(db: MdisDb, config: NotifyConfig, now: Date, options: ReminderOptions): Promise<ReminderReport> {
+  const reminderAfter = options.reminderAfterHours ?? Math.max(1, Math.floor((options.staleHours * 2) / 3));
+  const entries = await listResources(db, {});
+  const newest = new Map<string, number>();
+  for (const entry of entries) {
+    const at = Date.parse(entry.updatedAt);
+    if (Number.isFinite(at)) newest.set(entry.unitId, Math.max(newest.get(entry.unitId) ?? 0, at));
+  }
+  let total = emptyReport();
+  let units = 0;
+  const day = Math.floor(now.getTime() / DAY_MS);
+  for (const [unitId, updatedAt] of newest) {
+    const hoursSince = Math.floor((now.getTime() - updatedAt) / 3_600_000);
+    const unitName = options.unitNames.get(unitId);
+    if (!unitName || hoursSince < reminderAfter) continue;
+    units += 1;
+    const endpoints = await listEndpointsForUnit(db, unitName);
+    const part = await fanOut(db, config, now, endpoints, (endpoint) => ({
+      recipientId: endpoint.recipientId,
+      channel: endpoint.channel,
+      templateId: "pengingat_sumber_daya",
+      params: { unitName, hoursSinceUpdate: hoursSince, staleHours: options.staleHours },
+      idempotencyKey: `resrem:${unitId}:${day}:${endpoint.recipientId}:${endpoint.channel}`,
+    }));
+    total = addReports(total, part);
+  }
+  return { ...total, units };
+}
+
 export interface NotificationCycleResult {
   escalation: EscalationReport;
+  /** Hanya bila `resourceReminders` diberikan. */
+  reminders: ReminderReport | null;
   dispatch: DispatchReport;
 }
 
 export async function runNotificationCycle(
   db: MdisDb,
-  options: { now: Date; config: NotifyConfig; adapters?: AdapterSet }
+  options: { now: Date; config: NotifyConfig; adapters?: AdapterSet; resourceReminders?: ReminderOptions }
 ): Promise<NotificationCycleResult> {
   const escalation = await scanRedEscalations(db, options.config, options.now);
+  const reminders = options.resourceReminders
+    ? await scanResourceReminders(db, options.config, options.now, options.resourceReminders)
+    : null;
   const dispatch = await dispatchOutbox(db, { now: options.now, config: options.config, adapters: options.adapters });
-  return { escalation, dispatch };
+  return { escalation, reminders, dispatch };
 }

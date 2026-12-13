@@ -1,6 +1,7 @@
 import { asc } from "drizzle-orm";
 import type { MdisDb } from "@/db";
 import { aumAssets, orgUnits } from "@/db/schema";
+import type { LiveCapacityOverlay } from "@/lib/resources/overlay";
 import {
   buildRange,
   getGempaDisplacedRateByMmi,
@@ -589,9 +590,15 @@ function parseCapacityJson(raw: string | null): Record<string, number> | null {
   }
 }
 
+/**
+ * Memuat kapasitas tersedia. Tanpa `options.overlay` (Mode Simulasi) memakai data seed. Dengan `overlay` (Mode Live,
+ * N21-5) kapasitas unit organisasi hanya dari registri sumber daya Live; entri basi/unit tanpa entri = `unknown` dan
+ * tidak pernah dihitung tersedia.
+ */
 export async function loadAvailableCapacityFromDb(
   db: MdisDb,
-  kabupatenFilter?: readonly string[]
+  kabupatenFilter?: readonly string[],
+  options: { overlay?: LiveCapacityOverlay } = {}
 ): Promise<AvailableCapacitySummary> {
   const [orgs, assets] = await Promise.all([
     db
@@ -616,8 +623,9 @@ export async function loadAvailableCapacityFromDb(
       .orderBy(asc(aumAssets.id)),
   ]);
 
+  const overlay = options.overlay;
   const records: CapacityUnitRecord[] = [
-    ...orgs.map((o) => ({
+    ...(overlay ? orgs.map((o) => overlay.apply(o)) : orgs).map((o) => ({
       id: o.id,
       name: o.name,
       kind: "org_unit" as const,
@@ -625,7 +633,7 @@ export async function loadAvailableCapacityFromDb(
       capacityStatus: o.capacityStatus,
       capacity: o.capacityStatus === "known" ? parseCapacityJson(o.capacityJson) : null,
     })),
-    ...assets.map((a) => ({
+    ...(overlay ? assets.map((a) => overlay.applyAsset(a)) : assets).map((a) => ({
       id: a.id,
       name: a.name,
       kind: "aum_asset" as const,

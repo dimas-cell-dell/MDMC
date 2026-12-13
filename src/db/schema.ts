@@ -739,6 +739,24 @@ export const notificationEndpoints = sqliteTable(
   (table) => [index("idx_notification_endpoints_recipient").on(table.recipientId)]
 );
 
+export const resourceRegistry = sqliteTable(
+  "resource_registry",
+  {
+    id: text("id").primaryKey(),
+    unitId: text("unit_id").notNull(),
+    kind: text("kind").notNull(),
+    qty: integer("qty").notNull(),
+    status: text("status").notNull(),
+    confidence: text("confidence").notNull().default("sedang"),
+    updatedBy: text("updated_by").notNull(),
+    updatedRole: text("updated_role").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  // Keunikan (unit_id, kind) ditegakkan oleh DDL `opsSchema.ts` (UNIQUE).
+  (table) => [index("idx_resource_registry_unit").on(table.unitId)]
+);
+
+export type ResourceRegistryRow = typeof resourceRegistry.$inferSelect;
 export type NotificationOutboxRow = typeof notificationOutbox.$inferSelect;
 export type NotificationEndpointRow = typeof notificationEndpoints.$inferSelect;
 export type UserRow = typeof users.$inferSelect;

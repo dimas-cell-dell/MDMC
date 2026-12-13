@@ -233,6 +233,7 @@ export function NotificationCenter() {
         error?: string;
         mode?: string;
         escalation?: { enqueued: number; incidents: number };
+        reminders?: { enqueued: number; units: number } | null;
         dispatch?: { sent: number; failed: number; pending: number };
       };
       if (!res.ok || !body.ok) {
@@ -240,7 +241,7 @@ export function NotificationCenter() {
       } else {
         setMessage({
           tone: "ok",
-          text: `Siklus selesai (mode ${body.mode}): ${body.escalation?.enqueued ?? 0} pesan eskalasi baru dari ${body.escalation?.incidents ?? 0} insiden; terkirim ${body.dispatch?.sent ?? 0}, gagal ${body.dispatch?.failed ?? 0}, menunggu ${body.dispatch?.pending ?? 0}.`,
+          text: `Siklus selesai (mode ${body.mode}): ${body.escalation?.enqueued ?? 0} pesan eskalasi baru dari ${body.escalation?.incidents ?? 0} insiden, ${body.reminders?.enqueued ?? 0} pengingat sumber daya baru dari ${body.reminders?.units ?? 0} unit; terkirim ${body.dispatch?.sent ?? 0}, gagal ${body.dispatch?.failed ?? 0}, menunggu ${body.dispatch?.pending ?? 0}.`,
         });
         await loadPrivate();
       }

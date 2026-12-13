@@ -74,6 +74,11 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mo
 - **PCM/PRM:** boleh mendaftar, tetapi MDMC tidak mengirim pesan langsung kepada mereka — mereka dijangkau lewat jalur Pimpinan (PDM → PCM → PRM).
 - **Kapan pesan dibuat:** saat tiket ground check ditugaskan ke unit penerima; saat kejadian **Awas** ≥ 30 menit belum ada konfirmasi lapangan/pengerahan; saat pengerahan QRD Live menyertakan usulan Kelas Respons. Pemicu yang sama tidak membuat pesan dua kali; ada batas pesan per jam per penerima dan **jam tenang** (22:00–05:00 WIB bawaan; peringatan mendesak tidak ditunda).
 - **Kotak Keluar:** unit MDMC dan Pimpinan PWM/PDM melihat semua pesan; peran lain hanya pesannya sendiri. Status: Diantrikan, Terkirim, Gagal (setelah 3 percobaan), Ditahan — belum setuju. Operator/admin MDMC dapat menekan **Jalankan siklus** (atau menjadwalkan `npm.cmd run notify:run`) untuk memindai eskalasi dan mengirim.
+### 2.6 Sumber Daya Unit (N21-5)
+- **Halaman `/sumber-daya`** (menu **Lapangan -> Sumber Daya Unit**) berisi registri kapasitas **Mode Live** yang diisi sendiri oleh unit. Data ini bukan data Simulasi dan tidak mengubah dunia simulasi.
+- **Memperbarui (perlu login):** pilih unit yang boleh Anda ubah (unit sendiri atau unit di bawah Pimpinan Anda), jenis sumber daya, jumlah, status, dan tingkat keyakinan, lalu **Simpan**. Relawan hanya dapat membaca; akun unit lain ditolak (403).
+- **Konfirmasi masih benar:** satu ketukan per entri atau per unit menyegarkan cap waktu tanpa mengubah angka.
+- **Kedaluwarsa:** entri yang tidak diperbarui lebih dari 72 jam (dapat diubah lewat `MDIS_RESOURCE_STALE_HOURS`) tampil **unknown (data basi)**; ia tidak dihitung tersedia dan tidak menurunkan Kelas Respons **Internal MDMC (usulan)**. Pengingat Koordinasi dikirim lewat notifikasi bila entri hampir basi.
 ---
 
 ## 3. Panduan Operasional Modul Utama

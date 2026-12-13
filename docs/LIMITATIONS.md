@@ -229,3 +229,8 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Deteksi misi:** sinyal "kunjungan" hanya mencatat jalur halaman di localStorage perangkat ini (hilang bila data peramban dihapus). Sinyal keadaan nyata hanya empat: rapat diekstrak, butir rapat disahkan, laporan warga terkirim, Koordinasi terkirim (Koordinasi hanya terdeteksi di Simulasi; di Live "hanya manual"). Misi tidak dapat mendeteksi interaksi dalam halaman (mis. membuka drawer, What-If); misi dirumuskan pada tingkat halaman/keadaan.
 - **Cerita Modul** hanya di Mode Simulasi (iframe `tourStage=1` memaksa Simulasi) dan tidak mengubah jam dunia atau keadaan (hanya menyorot, menggulir, dan bertanya baca-saja). Skrip memakai selector `data-testid` yang dijaga tes statis; perubahan UI modul yang menghapus selector akan membuat tes gagal. Durasi 60-90 detik adalah total jeda skrip pada kecepatan 1x (waktu muat modul tidak dihitung).
 - **Palet dan Misi tidak ikut Tur 20 Bab:** tidak dimuat pada rute `/tur` dan iframe panggung tur.
+
+## 20. Uji Hari Penuh (N24-1)
+
+- Langkah berita Live memakai muatan peta tiruan (bukan umpan RSS hidup) dan gerbang saringan atas fixture golden set; adaptor berita sisi server tidak diuji ujung-ke-ujung tanpa jaringan.
+- Pengiriman notifikasi nyata (Telegram/WhatsApp/email) tidak pernah diuji: hanya mode DRY_RUN dan kotak keluar.

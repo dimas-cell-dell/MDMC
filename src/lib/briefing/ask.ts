@@ -141,11 +141,17 @@ export const ASK_TEMPLATES: readonly AskTemplate[] = [
     example: "Tindak lanjut apa yang belum selesai?",
     keywords: ["tindak lanjut", "belum selesai", "jatuh tempo", "tenggat"],
     build: (input) => {
-      if (input.followUps === null) return { answer: "Sumber tindak lanjut belum tersedia pada mode ini.", sources: [SRC_ARSIP] };
-      if (input.followUps.length === 0) return { answer: "Tidak ada tindak lanjut yang melewati tenggat.", sources: [SRC_ARSIP] };
+      const meeting = input.meetingActions ?? [];
+      const meetingText = meeting.length > 0 ? ` Tindak lanjut rapat harian (disahkan) belum selesai: ${meeting.slice(0, 3).map((entry) => `${entry.text} — ${entry.ownerTitle}, tenggat ${entry.dueDate}`).join("; ")}.` : "";
+      const meetingSources = meeting.length > 0 ? [{ label: "Rapat Harian", href: "/rapat" }] : [];
+      if (input.followUps === null) {
+        if (meeting.length > 0) return { answer: `Sumber tindak lanjut AAR belum tersedia pada mode ini.${meetingText}`, sources: meetingSources };
+        return { answer: "Sumber tindak lanjut belum tersedia pada mode ini.", sources: [SRC_ARSIP] };
+      }
+      if (input.followUps.length === 0) return { answer: `Tidak ada tindak lanjut yang melewati tenggat.${meetingText}`, sources: [SRC_ARSIP, ...meetingSources] };
       const shown = input.followUps.slice(0, 3).map((entry) => `${entry.text} — ${entry.ownerTitle}, tenggat ${entry.dueDate}`);
-      const sources = [...input.followUps.slice(0, 3).map((entry) => ({ label: `Tindak lanjut: ${entry.incidentTitle}`, href: entry.href })), SRC_ARSIP];
-      return { answer: `${fmtNum(input.followUps.length)} tindak lanjut melewati tenggat: ${shown.join("; ")}.`, sources };
+      const sources = [...input.followUps.slice(0, 3).map((entry) => ({ label: `Tindak lanjut: ${entry.incidentTitle}`, href: entry.href })), SRC_ARSIP, ...meetingSources];
+      return { answer: `${fmtNum(input.followUps.length)} tindak lanjut melewati tenggat: ${shown.join("; ")}.${meetingText}`, sources };
     },
   },
   {

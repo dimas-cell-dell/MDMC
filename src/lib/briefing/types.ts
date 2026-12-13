@@ -119,6 +119,8 @@ export interface BriefingInput {
   capacity: { unknownCount: number | null; totalCount: number | null };
   /** `null` = sumber tindak lanjut tidak tersedia pada mode ini; `[]` = tersedia dan tidak ada yang lewat tenggat. */
   followUps: FollowUpEntry[] | null;
+  /** N23-2: tindak lanjut rapat harian yang sudah DISAHKAN dan belum selesai (butir USULAN tidak ikut). Opsional. */
+  meetingActions?: FollowUpEntry[];
   hoaxes: HoaxEntry[] | null;
   /** Live saja. `null` = tidak berlaku/tidak tersedia. */
   hydro: { basins: HydroBasinEntry[] } | null;

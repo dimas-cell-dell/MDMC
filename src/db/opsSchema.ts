@@ -1,4 +1,5 @@
 import { POSTDISASTER_OPS_STATEMENTS } from "../lib/postdisaster/ddl";
+import { MEETING_OPS_STATEMENTS } from "../lib/meeting/ddl";
 import { USABILITY_OPS_STATEMENTS } from "../lib/usability/ddl";
 
 /**
@@ -334,6 +335,7 @@ export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...RESOURCE_TABLE_STATEMENTS,
   ...HYDRO_TABLE_STATEMENTS,
   ...POSTDISASTER_OPS_STATEMENTS,
+  ...MEETING_OPS_STATEMENTS,
   ...USABILITY_OPS_STATEMENTS,
 ];
 

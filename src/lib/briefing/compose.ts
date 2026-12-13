@@ -195,6 +195,26 @@ function buildKapasitas(input: BriefingInput): Built {
 }
 
 function buildTindakLanjut(input: BriefingInput): Built {
+  const base = buildOverdueFollowUps(input);
+  const actions = input.meetingActions ?? [];
+  if (actions.length === 0) return base;
+  const shown = actions.slice(0, 3).map((entry) => `${entry.text} — ${entry.ownerTitle}, tenggat ${entry.dueDate}`);
+  const rest = actions.length - shown.length;
+  return {
+    items: [
+      ...base.items,
+      {
+        id: "tindak-lanjut-rapat",
+        section: "tindak_lanjut",
+        text: `${fmtNum(actions.length)} tindak lanjut rapat harian (disahkan) belum selesai: ${shown.join("; ")}${rest > 0 ? `; dan ${fmtNum(rest)} lainnya` : ""}.`,
+        sources: [{ label: "Rapat Harian", href: "/rapat" }],
+      },
+    ],
+    held: base.held,
+  };
+}
+
+function buildOverdueFollowUps(input: BriefingInput): Built {
   const list = input.followUps;
   if (list === null) {
     return { items: [], held: [hold("tindak_lanjut", "Sumber tindak lanjut (AAR dan notulen) belum tersedia pada mode ini.")] };

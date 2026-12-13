@@ -1,3 +1,4 @@
+import { listOpenFollowUps } from "@/lib/meeting/store";
 import { createHash } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import type { MdisDb } from "@/db";
@@ -133,6 +134,16 @@ export async function generateSitrepDraft(
       db.select().from(lazismuDonations),
       db.select().from(lazismuDistributions),
     ]);
+
+  // N23-2: tindak lanjut rapat harian yang sudah DISAHKAN (butir USULAN tidak berlaku). Kosong => bagian L tidak berubah.
+  const meetingActions = await listOpenFollowUps(db, "simulation");
+  const meetingActionsText =
+    meetingActions.length > 0
+      ? ` Tindak lanjut rapat harian (disahkan, belum selesai): ${meetingActions
+          .slice(0, 5)
+          .map((entry) => `${entry.text} — ${entry.ownerTitle ?? "jabatan belum ditentukan"}${entry.dueDate ? `, tenggat ${entry.dueDate}` : ""}`)
+          .join("; ")}.`
+      : "";
 
   const sitrepNumber = opts?.sitrepNumber ?? facts.sitrep?.sitrepNumber ?? 1;
   const combined = facts.combinedImpact;
@@ -317,7 +328,7 @@ export async function generateSitrepDraft(
     {
       code: "L",
       title: "Rencana Operasi 24–72 Jam, Lapor Naik, & Penanggung Jawab",
-      body: `Rencana tindak lanjut: stabilisasi layanan 4 SPM di Posyan Sleman & Bantul, distribusi lanjutan Lazismu, penuntasan umpan balik air bersih/lansia, dan pengiriman Lapor Naik berjenjang kepada PWM DIY serta MDMC / LRB Pimpinan Pusat (PDB2019 hlm. 41). Penanggung jawab: Ketua MDMC PWM DIY & Ketua PWM DIY (Demo — tanpa nama orang nyata).`,
+      body: `Rencana tindak lanjut: stabilisasi layanan 4 SPM di Posyan Sleman & Bantul, distribusi lanjutan Lazismu, penuntasan umpan balik air bersih/lansia, dan pengiriman Lapor Naik berjenjang kepada PWM DIY serta MDMC / LRB Pimpinan Pusat (PDB2019 hlm. 41). Penanggung jawab: Ketua MDMC PWM DIY & Ketua PWM DIY (Demo — tanpa nama orang nyata).${meetingActionsText}`,
     },
   ];
 

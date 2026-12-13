@@ -245,24 +245,67 @@ export async function scanAarReminders(db: MdisDb, config: NotifyConfig, now: Da
   return { ...total, actions: actionsCount };
 }
 
+/** Menyesuaikan teks bebas ke pola parameter templat (huruf/angka/spasi dan tanda baca dasar, maks. 80 karakter). */
+function reminderText(value: string): string {
+  return value.replace(/[^\p{L}\p{N} .,'()/-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80).trim();
+}
+
+export interface MeetingReminderReport extends TriggerReport {
+  actions: number;
+}
+
+/**
+ * N23-2 - pengingat tindak lanjut rapat harian yang lewat tenggat (Live saja, lewat kotak keluar dan hanya dengan
+ * persetujuan). Hanya butir DISAHKAN, belum selesai, berpenanggung jawab unit; PCM/PRM tetap diblokir oleh
+ * `enqueueNotification`. Satu pengingat per butir per penerima per kanal per hari kalender UTC.
+ */
+export async function scanMeetingReminders(db: MdisDb, config: NotifyConfig, now: Date): Promise<MeetingReminderReport> {
+  const today = now.toISOString().slice(0, 10);
+  const day = Math.floor(now.getTime() / DAY_MS);
+  const rows = await clientOfDb(db).execute({
+    sql: `SELECT i.id, i.text, i.owner_unit, i.due_date, m.title FROM live_meeting_item i JOIN live_meeting m ON m.id = i.meeting_id
+     WHERE i.status = 'DISAHKAN' AND i.done = 0 AND i.type = 'tindak_lanjut' AND i.flag IS NULL AND i.due_date IS NOT NULL AND i.due_date < ?
+       AND i.owner_unit IS NOT NULL AND i.owner_unit <> '' ORDER BY i.id LIMIT 500`,
+    args: [today],
+  });
+  let total = emptyReport();
+  let actionsCount = 0;
+  for (const row of rows.rows) {
+    actionsCount += 1;
+    const endpoints = await listEndpointsForUnit(db, String(row.owner_unit));
+    const part = await fanOut(db, config, now, endpoints, (endpoint) => ({
+      recipientId: endpoint.recipientId,
+      channel: endpoint.channel,
+      templateId: "pengingat_tindak_lanjut_rapat",
+      params: { meetingTitle: reminderText(String(row.title)), actionText: reminderText(String(row.text)), dueDate: String(row.due_date) },
+      idempotencyKey: `mtgrem:${String(row.id)}:${day}:${endpoint.recipientId}:${endpoint.channel}`,
+    }));
+    total = addReports(total, part);
+  }
+  return { ...total, actions: actionsCount };
+}
+
 export interface NotificationCycleResult {
   escalation: EscalationReport;
   /** Hanya bila `resourceReminders` diberikan. */
   reminders: ReminderReport | null;
   /** Hanya bila `aarReminders: true` (N22-2). */
   aarReminders: AarReminderReport | null;
+  /** Hanya bila `meetingReminders: true` (N23-2). */
+  meetingReminders: MeetingReminderReport | null;
   dispatch: DispatchReport;
 }
 
 export async function runNotificationCycle(
   db: MdisDb,
-  options: { now: Date; config: NotifyConfig; adapters?: AdapterSet; resourceReminders?: ReminderOptions; aarReminders?: boolean }
+  options: { now: Date; config: NotifyConfig; adapters?: AdapterSet; resourceReminders?: ReminderOptions; aarReminders?: boolean; meetingReminders?: boolean }
 ): Promise<NotificationCycleResult> {
   const escalation = await scanRedEscalations(db, options.config, options.now);
   const reminders = options.resourceReminders
     ? await scanResourceReminders(db, options.config, options.now, options.resourceReminders)
     : null;
   const aarReminders = options.aarReminders ? await scanAarReminders(db, options.config, options.now) : null;
+  const meetingReminders = options.meetingReminders ? await scanMeetingReminders(db, options.config, options.now) : null;
   const dispatch = await dispatchOutbox(db, { now: options.now, config: options.config, adapters: options.adapters });
-  return { escalation, reminders, aarReminders, dispatch };
+  return { escalation, reminders, aarReminders, meetingReminders, dispatch };
 }

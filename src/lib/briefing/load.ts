@@ -10,6 +10,7 @@ import { HYDRO_BASINS } from "@/lib/hydro/basins";
 import { recentObservations } from "@/lib/hydro/store";
 import { readCoordinatorLifecycleOverride } from "@/lib/live/lifecycleOverride";
 import { getAvailableSources } from "@/lib/live/sourceRegistry";
+import { meetingActionsFor } from "@/lib/meeting/service";
 import { listOverdueFollowUps } from "@/lib/postdisaster/service";
 import { resolveStaleHours } from "@/lib/resources/config";
 import { effectiveStatus, listResources } from "@/lib/resources/registry";
@@ -119,6 +120,7 @@ export async function loadSimulationInput(dbs: BriefingDbs): Promise<BriefingInp
     responseClass: { value: facts.activeResponseClass, rasioDaerahPct: pct(facts.rasioCukupDaerah), rasioWilayahPct: pct(facts.rasioCukupWilayah) },
     capacity: { unknownCount: facts.unknownCapacityCount, totalCount: facts.orgUnitsCount + facts.aumAssetsCount },
     followUps: toFollowUps(overdue),
+    meetingActions: await meetingActionsFor("simulation", dbs),
     hoaxes: facts.hoax ? [{ title: facts.hoax.rumorTitle, channel: facts.hoax.channel }] : [],
     hydro: null,
     deadSources: null,
@@ -246,6 +248,7 @@ export async function loadLiveInput(dbs: BriefingDbs, now: Date): Promise<Briefi
     responseClass: { value: null, rasioDaerahPct: null, rasioWilayahPct: null },
     capacity: resources.length > 0 ? { unknownCount: unknownResources, totalCount: resources.length } : { unknownCount: null, totalCount: null },
     followUps: toFollowUps(overdue),
+    meetingActions: await meetingActionsFor("live", dbs),
     hoaxes: null,
     hydro: hydro ? { basins: hydro.basins } : null,
     deadSources,

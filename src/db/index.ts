@@ -7,6 +7,7 @@ import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import { OPS_SCHEMA_STATEMENTS, OPS_TABLE_NAMES, tableNamesFromStatements } from "./opsSchema";
 import { POSTDISASTER_SIM_STATEMENTS } from "../lib/postdisaster/ddl";
 import { EXERCISE_SIM_STATEMENTS } from "../lib/exercise/ddl";
+import { MEETING_SIM_STATEMENTS } from "../lib/meeting/ddl";
 import * as schema from "./schema";
 
 /**
@@ -546,6 +547,8 @@ const SCHEMA_STATEMENTS: readonly string[] = [
   // N22-2: tabel pascabencana Mode Simulasi (sim_aar, sim_recovery); bukan world_events.
   ...POSTDISASTER_SIM_STATEMENTS,
   ...EXERCISE_SIM_STATEMENTS,
+  // N23-2: tabel rapat harian Mode Simulasi (sim_meeting, sim_meeting_item); bukan world_events.
+  ...MEETING_SIM_STATEMENTS,
 ];
 
 export async function ensureSchema(client: Client): Promise<void> {

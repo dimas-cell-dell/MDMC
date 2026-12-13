@@ -16,7 +16,7 @@ export type OutboxStatus = (typeof OUTBOX_STATUSES)[number];
 export const COORDINATION_KINDS = ["informasi", "peringatan", "permintaan_data", "tawaran_asistensi"] as const;
 export type CoordinationKind = (typeof COORDINATION_KINDS)[number];
 
-export const TEMPLATE_IDS = ["ground_check_ditugaskan", "eskalasi_merah_30", "kelas_respons_berubah", "pengingat_sumber_daya", "pengingat_tindak_lanjut_aar"] as const;
+export const TEMPLATE_IDS = ["ground_check_ditugaskan", "eskalasi_merah_30", "kelas_respons_berubah", "pengingat_sumber_daya", "pengingat_tindak_lanjut_aar", "pengingat_tindak_lanjut_rapat"] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
 /** Tingkat organisasi penerima. `cabang` (PCM) dan `ranting` (PRM) tidak boleh dihubungi langsung oleh MDMC. */

@@ -9,6 +9,8 @@ import type { CoordinationKind, TemplateId } from "./types";
 export const INTERNAL_LABEL = "Internal MDMC (usulan)";
 
 export interface TemplateParams {
+  /** N23-2: judul rapat harian (templat `pengingat_tindak_lanjut_rapat`). */
+  meetingTitle?: string;
   incidentTitle?: string;
   actionText?: string;
   dueDate?: string;
@@ -99,6 +101,18 @@ export function renderTemplate(templateId: TemplateId, params: TemplateParams): 
         kind: "informasi",
         title: "[Koordinasi MDMC] Pengingat tindak lanjut AAR",
         body: `Koordinasi MDMC: tindak lanjut "${action.slice(0, 120)}" dari AAR ${incident.slice(0, 80)} melewati tenggat ${due}. Mohon perbarui statusnya di halaman Arsip & Pemulihan.`,
+      };
+    }
+    case "pengingat_tindak_lanjut_rapat": {
+      const meeting = text(params.meetingTitle);
+      const action = text(params.actionText);
+      const due = text(params.dueDate);
+      if (!meeting || !action || !due) return { ok: false, error: "Parameter templat pengingat tindak lanjut rapat tidak lengkap." };
+      return {
+        ok: true,
+        kind: "informasi",
+        title: "[Koordinasi MDMC] Pengingat tindak lanjut rapat harian",
+        body: `Koordinasi MDMC: tindak lanjut "${action.slice(0, 120)}" dari ${meeting.slice(0, 80)} melewati tenggat ${due}. Mohon perbarui statusnya di halaman Rapat Harian.`,
       };
     }
     default:

@@ -201,3 +201,13 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Belum ada di Live:** hoaks (tidak ada penyimpanan hoaks Live), Kelas Respons, perkiraan terdampak/pengungsi, kebutuhan, dan donasi; bagian itu ditahan atau dijawab "belum tersedia".
 - **Indeks risiko wilayah (Simulasi)** berasal dari mesin Siaga model konseptual berlabel `SIMULASI`, bukan peta bahaya resmi. Peringkat Live hanya dari curah hujan 1 jam hasil analisis model (bukan pos hujan).
 - **Dengarkan** bergantung pada suara id-ID di perangkat; tanpa suara hanya subtitel.
+
+## 17. Rapat Harian (N23-2)
+
+- **Ekstraksi berbasis aturan dan kamus, bukan pemahaman bahasa bebas:** kalimat majemuk, bernegasi, atau tanpa penanda (diputuskan/disepakati, jabatan + kata kerja, diteruskan/dikoordinasikan) dapat terlewat atau salah pilah. Kalimat yang tidak dijadikan butir selalu ditampilkan beserta alasannya; peninjau manusia tetap wajib memeriksa sebelum menekan Sahkan.
+- **Penjaga nama orang adalah heuristik:** sapaan/gelar (Pak, Bu, Bapak, Ibu, Dr, Prof) dan kata berhuruf kapital di luar kamus organisasi pada frasa jabatan dibuang. Nama pribadi yang menyerupai kata organisasi/wilayah tidak terdeteksi; jangan mengetik nama orang pada notulen.
+- **Tenggat relatif** dibaca terhadap jam dunia (Simulasi) atau jam server WIB (Live); frasa tenggat yang tidak dikenal menghasilkan "belum disebut" (bukan tebakan). Tidak ada penanggalan Hijriah.
+- **Teks mentah rapat tidak disimpan** (hanya sidik dan jumlah karakter); butir yang sudah diekstraksi tidak dapat disunting di antarmuka (ulangi ekstraksi dengan teks yang diperbaiki; rapat baru dibuat bila teks berbeda).
+- **Koordinasi Live hanya dicatat pada butir** (kolom "dikirim sebagai Koordinasi"); pengiriman nyata hanya lewat pengingat kotak keluar (DRY_RUN bawaan, butuh persetujuan penerima, label unit harus sama persis dengan registri kanal). Pada Simulasi pengiriman memakai mesin jalur Koordinasi dan mencatat baris koordinasi simulasi.
+- **Dikte** bergantung pada Web Speech API peramban (umumnya Chrome/Edge, sering memerlukan internet); tanpa dukungan tombol dikte tidak ditampilkan. Audio tidak pernah direkam atau dikirim oleh aplikasi ini.
+- **Tidak ada pemilihan peran jabatan nyata:** pada Simulasi peran demo; pada Live peran akun yang masuk. Pengesahan tetap "demo, bukan pengesahan resmi MDMC".

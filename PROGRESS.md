@@ -401,7 +401,7 @@
 - [x] **`N25-1`** Bukti diagnosis: fixture sintetis, tes RED, `audit:coverage`
 - [x] **`N25-2`** Cakupan umpan: gelombang kueri, seleksi adil, klaster kejadian
 - [x] **`N25-3`** Celah saringan & geocoder
-- [ ] **`N25-4`** Ekstraktor angka dampak
+- [x] **`N25-4`** Ekstraktor angka dampak
 - [ ] **`N25-5`** Fusi, turunan berlabel, `ImpactAssessment`
 - [ ] **`N25-6`** Data paparan nyata & kalibrasi empiris
 - [ ] **`N25-7`** Persistensi riwayat dan koreksi manusia

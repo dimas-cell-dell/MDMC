@@ -147,7 +147,7 @@ describe("N25-1 · D-3 geocoding turun ke provinsi (dibalik oleh N25-3)", () => 
 });
 
 describe("N25-1 · D-4 fase 'surut/tersisa' (dibalik oleh N25-4)", () => {
-  it.fails("detectImpactPhase mengenali 'Mulai Surut, Tersisa 28 RT' sebagai SURUT (D-4)", async () => {
+  it("detectImpactPhase mengenali 'Mulai Surut, Tersisa 28 RT' sebagai SURUT (D-4)", async () => {
     const mod = (await import("@/lib/live/impact/impactExtractor" as string)) as {
       detectImpactPhase: (text: string) => string;
     };

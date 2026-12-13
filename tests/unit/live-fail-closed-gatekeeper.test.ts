@@ -285,7 +285,10 @@ describe("Audit & Perbaikan Fail-Closed Gatekeeper Pipeline Berita Live & Isolas
     expect(isUnverifiedTier3(samigaluh!)).toBe(true);
     expect(samigaluh!.impactVerified).toBe(false);
     expect(samigaluh!.affected).toBe(0);
-    expect(samigaluh!.displaced).toBe(0);
+    // N25-5: angka pengungsi hanya boleh berasal dari angka yang TERTULIS di berita ("12 Jiwa
+    // Mengungsi") dan berlabel DILAPORKAN; tidak ada estimasi model/kepadatan yang dikarang.
+    expect(samigaluh!.displaced).toBe(12);
+    expect(samigaluh!.impactAssessment?.fields.mengungsiJiwa?.basis).toBe("DILAPORKAN");
     expect(samigaluh!.areaKm2).toBe(0);
     expect(samigaluh!.estimationLabel).toMatch(/Belum diverifikasi/i);
 
@@ -328,7 +331,11 @@ describe("Audit & Perbaikan Fail-Closed Gatekeeper Pipeline Berita Live & Isolas
     expect(verifiedSamigaluh.trustTier).toBe("TIER_2_TERKONFIRMASI");
     expect(verifiedSamigaluh.lifecycleStatus).toBe("AKTIF_TERKONFIRMASI");
     expect(verifiedSamigaluh.impactVerified).toBe(true);
-    expect(verifiedSamigaluh.affected).toBeGreaterThan(0);
+    // N25-5: verifikasi koordinator tidak lagi menimpa angka dengan rumus kepadatan; angka tetap
+    // yang tertulis di berita (12 mengungsi, DILAPORKAN) dan "warga terdampak" tidak dikarang.
+    expect(verifiedSamigaluh.displaced).toBe(12);
+    expect(verifiedSamigaluh.impactAssessment?.fields.mengungsiJiwa?.basis).toBe("DILAPORKAN");
+    expect(verifiedSamigaluh.affected).toBe(0);
     expect(verifiedSamigaluh.officialStatus).toBeNull();
 
     // 6) Koordinator menolak sebagai bukan bencana (DITOLAK_NON_KEJADIAN) -> hilang dari incidents & masuk rejectedAudit

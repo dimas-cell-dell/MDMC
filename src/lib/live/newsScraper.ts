@@ -4,6 +4,7 @@ import {
   makeIncidentCirclePolygon,
 } from "@/lib/live/indonesiaGeocoder";
 import { geocodeNewsArticle } from "@/lib/live/newsGeocoder";
+import { attachTextImpact, mergeIncidentImpacts } from "@/lib/live/impact/impactIncident";
 import {
   evaluateNewsRelevance,
   verifyAmbiguousNewsWithAI,
@@ -494,7 +495,7 @@ export async function fetchNewsIncidents(options: {
           : "waspada";
 
     // Tier 3 (berita media tunggal): DILARANG mengarang angka dampak/korban/pengungsi sebelum diverifikasi!
-    const record: IncidentRecord = {
+    const baseRecord: IncidentRecord = {
       id: `live_news_${digest}`,
       mode: "live",
       regionScope,
@@ -549,11 +550,18 @@ export async function fetchNewsIncidents(options: {
       estimationLabel: UNVERIFIED_TIER3_ESTIMATION_LABEL,
       filterAudit,
     };
+    // N25-5: angka yang TERTULIS pada berita diekstrak, dikutip, dan diberi basis DILAPORKAN (belum terverifikasi);
+    // tanpa angka tertulis hasilnya TIDAK_ADA dan `affected` tetap 0 (tidak ada angka karangan).
+    const record = attachTextImpact(
+      baseRecord,
+      { tier: "MEDIA", text: `${cleanTitle}. ${cleanDescription}`.trim() },
+      clockMs
+    );
 
     accepted.push({ record, entry: noteOutcome(sourceId, itemKey, "lolos", record.id) });
   }
 
-  const consolidated = consolidateAndCap(accepted, maxDiyItems, maxNationalItems);
+  const consolidated = consolidateAndCap(accepted, maxDiyItems, maxNationalItems, clockMs);
   stats.clusterMerged = consolidated.merged;
   stats.capHeld = consolidated.capHeld;
   const combined = consolidated.incidents;
@@ -582,7 +590,8 @@ export async function fetchNewsIncidents(options: {
 function consolidateAndCap(
   accepted: ReadonlyArray<{ record: IncidentRecord; entry: NewsSourceItemRecord | null }>,
   maxDiyItems: number,
-  maxNationalItems: number
+  maxNationalItems: number,
+  nowMs: number
 ): { incidents: IncidentRecord[]; merged: number; capHeld: number } {
   if (accepted.length === 0) return { incidents: [], merged: 0, capHeld: 0 };
   const timeOf = (record: IncidentRecord): number => {
@@ -616,7 +625,11 @@ function consolidateAndCap(
         sources.push(source);
       }
     }
-    const merged: IncidentRecord = { ...primary.record, corroboratingSources: sources };
+    const merged: IncidentRecord = mergeIncidentImpacts(
+      { ...primary.record, corroboratingSources: sources },
+      members.map((member) => member.record),
+      nowMs
+    );
     memberIdsByPrimary.set(merged.id, cluster.memberIds);
     primaries.push({ record: merged, index: primary.index });
   }

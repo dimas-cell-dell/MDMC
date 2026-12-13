@@ -402,7 +402,7 @@
 - [x] **`N25-2`** Cakupan umpan: gelombang kueri, seleksi adil, klaster kejadian
 - [x] **`N25-3`** Celah saringan & geocoder
 - [x] **`N25-4`** Ekstraktor angka dampak
-- [ ] **`N25-5`** Fusi, turunan berlabel, `ImpactAssessment`
+- [x] **`N25-5`** Fusi, turunan berlabel, `ImpactAssessment`
 - [ ] **`N25-6`** Data paparan nyata & kalibrasi empiris
 - [ ] **`N25-7`** Persistensi riwayat dan koreksi manusia
 - [ ] **`N25-8`** Mesin kartu tindakan

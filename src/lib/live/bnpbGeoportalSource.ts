@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { attachStructuredImpact } from "@/lib/live/impact/impactIncident";
+import type { StructuredImpactItem } from "@/lib/live/impact/impactAssessment";
 import {
   classifyHazardFromText,
   estimatePreliminaryLiveImpact,
@@ -303,13 +305,8 @@ export function parseBnpbGeoportalFeatures(
           : "waspada";
 
     const radiusKm = isDiy ? 2.5 : 5.0;
-    const fallbackEst = estimatePreliminaryLiveImpact(hazard, severity, radiusKm);
-    const affected =
-      reportedAffected !== null && reportedAffected > 0
-        ? reportedAffected
-        : fallbackEst.affected;
-    const displaced =
-      reportedDisplaced !== null ? reportedDisplaced : fallbackEst.displaced;
+    // N25-5: hanya angka yang tertulis pada atribut resmi (RESMI); tanpa rumus kepadatan bila atribut kosong.
+    const areaKm2 = estimatePreliminaryLiveImpact(hazard, severity, radiusKm).areaKm2;
 
     const occurredAt = parseBnpbEventTime(attrs, nowMs);
     const objectId = String(attrs.OBJECTID ?? attrs.objectid ?? attrs.id ?? "");
@@ -338,7 +335,21 @@ export function parseBnpbGeoportalFeatures(
       summaryParts.push(`Tinggi genangan tercatat: ${waterLevelCm} cm.`);
     }
 
-    incidents.push({
+    const officialItems: StructuredImpactItem[] = [];
+    const addOfficial = (field: StructuredImpactItem["field"], value: number | null | undefined): void => {
+      if (typeof value === "number" && Number.isFinite(value) && value > 0) officialItems.push({ field, min: value, max: value });
+    };
+    addOfficial("jiwaTerdampak", reportedAffected);
+    addOfficial("mengungsiJiwa", reportedDisplaced);
+    addOfficial("meninggal", casualties);
+    addOfficial("rumahTerendam", submergedHouses);
+    addOfficial("rumahRusakBerat", heavyDamaged);
+    addOfficial("rumahRusakSedang", modDamaged);
+    addOfficial("rumahRusakRingan", lightDamaged);
+    if (heavyDamaged + modDamaged + lightDamaged === 0) addOfficial("rumahRusak", damagedHouses);
+    addOfficial("tinggiAirCm", waterLevelCm);
+
+    const incident: IncidentRecord = {
       id: `live_bnpb_${digest}`,
       mode: "live",
       regionScope,
@@ -389,20 +400,23 @@ export function parseBnpbGeoportalFeatures(
           ? geoText.kalurahanNames
           : [kabupaten || placeLabel],
       kalurahanCount: Math.max(1, geoText.kalurahanNames.length),
-      areaKm2: fallbackEst.areaKm2,
+      areaKm2,
       corridorKm: 0,
-      affected,
-      affectedLow: Math.round(affected * 0.85),
-      affectedHigh: Math.round(affected * 1.15),
-      displaced,
-      vulnerable: fallbackEst.vulnerable,
+      affected: 0,
+      affectedLow: 0,
+      affectedHigh: 0,
+      displaced: 0,
+      vulnerable: { lansia: 0, balita: 0, ibuHamil: 0, disabilitas: 0 },
       damagedHouses,
       submergedHouses,
       waterLevelCm,
       summary: summaryParts.join(" "),
       estimationLabel:
         "Data resmi BNPB Geoportal ArcGIS; tinggi genangan hanya diisi jika tertulis eksplisit (cm/m).",
-    });
+    };
+    const withImpact = attachStructuredImpact(incident, officialItems, nowMs);
+    // Kolom rumah/tinggi air bawaan atribut resmi dipertahankan apa adanya (termasuk 0 dan null).
+    incidents.push({ ...withImpact, damagedHouses, submergedHouses, waterLevelCm });
   }
 
   return incidents;

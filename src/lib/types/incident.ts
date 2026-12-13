@@ -1,4 +1,5 @@
 import type { Feature, MultiPolygon, Polygon } from "geojson";
+import type { ImpactAssessment } from "@/lib/live/impact/impactTypes";
 
 export type HazardType =
   | "banjir"
@@ -228,6 +229,11 @@ export interface IncidentRecord {
   vulnerable: IncidentVulnerableBreakdown;
   summary: string;
   estimationLabel?: string;
+  /**
+   * N25-5: Penilaian Dampak per bidang (dasar, sumber, fase, keyakinan). INTERNAL MDMC (usulan); `affected*` dan
+   * `displaced` di atas diisi dari `impactAssessment.headline` (kompatibel mundur). Tidak pernah salinan status resmi.
+   */
+  impactAssessment?: ImpactAssessment;
   impactVerified?: boolean;
   mmi?: number;
   damagedHouses?: number;

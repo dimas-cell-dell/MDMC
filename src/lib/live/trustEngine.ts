@@ -3,6 +3,7 @@ import {
   geocodeIndonesiaText,
   makeIncidentCirclePolygon,
 } from "@/lib/live/indonesiaGeocoder";
+import { mergeIncidentImpacts } from "@/lib/live/impact/impactIncident";
 import { groupNewsDuplicates } from "@/lib/live/newsDedupe";
 import { evaluateNewsRelevance } from "@/lib/live/newsFilterEngine";
 import {
@@ -514,7 +515,7 @@ function buildFusedNowcastAndNewsIncident(
       ? nowcast.officialStatus
       : `BMKG Nowcast CAP: ${nowcast.title}`;
 
-  return {
+  const fused: IncidentRecord = {
     ...nowcast,
     title: primaryNews.title,
     hazard: escalatedHazard,
@@ -562,18 +563,20 @@ function buildFusedNowcastAndNewsIncident(
       "FUSI ESKALASI BMKG CAP × MEDIA KREDIBEL — ESTIMASI AWAL MENUNGGU KAJI CEPAT RELAWAN",
     filterAudit: primaryNews.filterAudit,
   };
+  // N25-5: BMKG Nowcast adalah model fisik (angka di atas berlabel MODEL/estimasi awal). Bila media melaporkan angka
+  // dampak yang TERTULIS, angka laporan itulah yang dipakai (DILAPORKAN) dan model tidak lagi menjadi headline.
+  const mediaMerged = mergeIncidentImpacts(fused, sortedNews);
+  const mediaBasis = mediaMerged.impactAssessment?.headline.basis;
+  return mediaBasis === "DILAPORKAN" || mediaBasis === "RESMI" ? mediaMerged : fused;
 }
 
 function promoteSingleFastTrackNews(single: IncidentRecord): IncidentRecord {
-  const shouldComputeImpact =
-    single.impactVerified === false || single.affected <= 0;
-  const est = shouldComputeImpact
-    ? estimatePreliminaryLiveImpact(
-        single.hazard,
-        single.severity,
-        single.regionScope === "DIY" ? 2.2 : 5.0
-      )
-    : null;
+  // N25-5: angka dampak = laporan yang tertulis (`impactAssessment`), BUKAN rumus kepadatan dari radius; radius hanya
+  // dipakai untuk luas gambar poligon.
+  const areaEst =
+    single.areaKm2 <= 0
+      ? estimatePreliminaryLiveImpact(single.hazard, single.severity, single.regionScope === "DIY" ? 2.2 : 5.0)
+      : null;
 
   return {
     ...single,
@@ -584,16 +587,7 @@ function promoteSingleFastTrackNews(single: IncidentRecord): IncidentRecord {
     trustTier: "TIER_2_TERKONFIRMASI",
     trustBadgeLabel: FAST_TRACK_MEDIA_BADGE_LABEL,
     impactVerified: true,
-    ...(est
-      ? {
-          areaKm2: est.areaKm2,
-          affected: est.affected,
-          affectedLow: est.affectedLow,
-          affectedHigh: est.affectedHigh,
-          displaced: est.displaced,
-          vulnerable: est.vulnerable,
-        }
-      : {}),
+    ...(areaEst ? { areaKm2: areaEst.areaKm2 } : {}),
     corroboratingSources: ensureCorroboratingSources(single, "MEDIA"),
     estimationLabel:
       "TERKONFIRMASI MEDIA KREDIBEL — ESTIMASI AWAL MENUNGGU KAJI CEPAT RELAWAN",
@@ -719,19 +713,14 @@ function mergeNewsCluster(cluster: IncidentRecord[]): IncidentRecord {
     .map((s) => s.sourceName)
     .join(" + ");
 
-  // Estimasi awal HANYA dihitung setelah naik ke TIER_2_TERKONFIRMASI (>= 2 media kredibel berbeda)
-  const shouldComputeImpact =
-    isMultiSourceConfirmed &&
-    (primary.impactVerified === false || primary.affected <= 0);
-  const est = shouldComputeImpact
-    ? estimatePreliminaryLiveImpact(
-        primary.hazard,
-        maxSeverity,
-        primary.regionScope === "DIY" ? 2.2 : 5.0
-      )
-    : null;
+  // N25-5: luas poligon dari radius hanya untuk gambar; angka orang berasal dari `impactAssessment` (fusi laporan
+  // seluruh anggota klaster), bukan rumus kepadatan generik.
+  const areaEst =
+    isMultiSourceConfirmed && primary.areaKm2 <= 0
+      ? estimatePreliminaryLiveImpact(primary.hazard, maxSeverity, primary.regionScope === "DIY" ? 2.2 : 5.0)
+      : null;
 
-  return {
+  const mergedRecord: IncidentRecord = {
     ...primary,
     id: earliestMemberOf(cluster).id,
     severity: maxSeverity,
@@ -745,16 +734,7 @@ function mergeNewsCluster(cluster: IncidentRecord[]): IncidentRecord {
     trustTier,
     trustBadgeLabel: TRUST_TIER_LABELS[trustTier],
     impactVerified: isMultiSourceConfirmed,
-    ...(est
-      ? {
-          areaKm2: est.areaKm2,
-          affected: est.affected,
-          affectedLow: est.affectedLow,
-          affectedHigh: est.affectedHigh,
-          displaced: est.displaced,
-          vulnerable: est.vulnerable,
-        }
-      : {}),
+    ...(areaEst ? { areaKm2: areaEst.areaKm2 } : {}),
     corroboratingSources,
     occurredAt: latestOccurredAt,
     kabupatenCodes: kabCodes.length > 0 ? kabCodes : primary.kabupatenCodes,
@@ -765,6 +745,7 @@ function mergeNewsCluster(cluster: IncidentRecord[]): IncidentRecord {
       ? `TERKONFIRMASI MULTI-SUMBER (${distinctMediaCount} MEDIA KREDIBEL) — ESTIMASI AWAL PERLU KAJI CEPAT`
       : UNVERIFIED_TIER3_ESTIMATION_LABEL,
   };
+  return mergeIncidentImpacts(mergedRecord, cluster);
 }
 
 /**

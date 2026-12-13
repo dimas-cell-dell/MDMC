@@ -155,7 +155,10 @@ describe("N17-1 — Filter Morfologi, Geocoder Nasional, Fusi Eskalasi BMKG × M
     expect(lampahan!.confirmationState).toBe("CONFIRMED_BY_NEWS");
     expect(lampahan!.lifecycleStatus).toBe("AKTIF_TERKONFIRMASI");
     expect(lampahan!.officialStatus).toBeNull();
-    expect(lampahan!.affected).toBeGreaterThan(0);
+    // N25-5: berita ini tidak menulis angka dampak; rumus kepadatan generik sudah dihapus,
+    // sehingga angka tidak boleh dikarang (bukan lagi > 0).
+    expect(lampahan!.affected).toBe(0);
+    expect(lampahan!.impactAssessment?.headline.basis).toBe("TIDAK_ADA");
   });
 
   it("2. Fusi Eskalasi BMKG × Media: BMKG Nowcast Aceh + Kompas Lampahan Aceh tergabung menjadi 1 insiden banjir_bandang dengan 2 sumber konfirmasi", async () => {

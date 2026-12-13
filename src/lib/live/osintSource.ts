@@ -5,10 +5,10 @@ import { osintSignals, type OsintSignalRow } from "@/db/schema";
 import {
   classifyHazardFromText,
   classifyIncidentRegionScope,
-  estimatePreliminaryLiveImpact,
   geocodeIndonesiaText,
   makeIncidentCirclePolygon,
 } from "@/lib/live/indonesiaGeocoder";
+import { attachTextImpact } from "@/lib/live/impact/impactIncident";
 import { UNVERIFIED_TIER3_ESTIMATION_LABEL } from "@/lib/live/newsScraper";
 import type {
   HazardType,
@@ -54,16 +54,6 @@ export function mapOsintRowToIncident(row: OsintSignalRow): IncidentRecord {
   const severity: "waspada" | "siaga" | "awas" =
     osintStatus === "HOAKS" ? "waspada" : "siaga";
   const isVerified = osintStatus === "TERVERIFIKASI";
-  const est = isVerified
-    ? estimatePreliminaryLiveImpact(hazard, severity, radiusKm)
-    : {
-        areaKm2: 0,
-        affected: 0,
-        affectedLow: 0,
-        affectedHigh: 0,
-        displaced: 0,
-        vulnerable: { lansia: 0, balita: 0, ibuHamil: 0, disabilitas: 0 },
-      };
   const kabCodes = safeJsonArray(row.kabupatenCodesJson);
   const kabNames = safeJsonArray(row.kabupatenNamesJson);
   const kalNames = safeJsonArray(row.kalurahanNamesJson);
@@ -85,7 +75,7 @@ export function mapOsintRowToIncident(row: OsintSignalRow): IncidentRecord {
     ? "Terkonfirmasi Koordinator MDMC"
     : "Sinyal Awal · Perlu Verifikasi Relawan";
 
-  return {
+  const record: IncidentRecord = {
     id: row.id,
     mode: "live",
     regionScope,
@@ -124,13 +114,13 @@ export function mapOsintRowToIncident(row: OsintSignalRow): IncidentRecord {
     kabupatenNames: resolvedKabNames,
     kalurahanNames: kalNames.length > 0 ? kalNames : [row.locationText],
     kalurahanCount: Math.max(1, kalNames.length),
-    areaKm2: est.areaKm2,
+    areaKm2: 0,
     corridorKm: 0,
-    affected: est.affected,
-    affectedLow: est.affectedLow,
-    affectedHigh: est.affectedHigh,
-    displaced: est.displaced,
-    vulnerable: est.vulnerable,
+    affected: 0,
+    affectedLow: 0,
+    affectedHigh: 0,
+    displaced: 0,
+    vulnerable: { lansia: 0, balita: 0, ibuHamil: 0, disabilitas: 0 },
     summary: row.summary,
     estimationLabel: isVerified
       ? OSINT_VERIFIED_ESTIMATION_LABEL
@@ -140,6 +130,12 @@ export function mapOsintRowToIncident(row: OsintSignalRow): IncidentRecord {
       osintStatus,
     },
   };
+  // N25-5: angka dari unggahan OSINT hanya dilaporkan apa adanya (DILAPORKAN, keyakinan rendah); tidak ada estimasi kepadatan.
+  return attachTextImpact(
+    record,
+    { tier: isVerified ? "TERVERIFIKASI" : "MEDIA", text: `${row.title}. ${row.summary}`, reliability: isVerified ? 0.8 : 0.5 },
+    Date.parse(row.createdAt) || 0
+  );
 }
 
 export async function createOsintSignal(

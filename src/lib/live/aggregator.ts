@@ -27,6 +27,7 @@ import {
   type RejectedNewsAuditItem,
 } from "@/lib/live/newsScraper";
 import { listOsintIncidents } from "@/lib/live/osintSource";
+import { attachTextImpact } from "@/lib/live/impact/impactIncident";
 import { classifyTrustTier } from "@/lib/live/trustEngine";
 import {
   applyLifecycleToIncidents,
@@ -50,7 +51,6 @@ import {
 import {
   classifyHazardFromText,
   classifyIncidentRegionScope,
-  estimatePreliminaryLiveImpact,
   geocodeIndonesiaText,
   makeIncidentCirclePolygon,
 } from "@/lib/live/indonesiaGeocoder";
@@ -152,21 +152,11 @@ export function mapLiveVolunteerReportToIncident(row: FieldReportRow): IncidentR
         ? "waspada"
         : "siaga";
   const isVerified = row.status === "terverifikasi";
-  const est = isVerified
-    ? estimatePreliminaryLiveImpact(hazard, severity, 1.2)
-    : {
-        areaKm2: 0,
-        affected: 0,
-        affectedLow: 0,
-        affectedHigh: 0,
-        displaced: 0,
-        vulnerable: { lansia: 0, balita: 0, ibuHamil: 0, disabilitas: 0 },
-      };
   const title = `Laporan Relawan: ${row.kalurahan}, ${row.kabupaten}`;
   // N21-3 (minimisasi): umpan Live bersifat publik — sumber hanya UNIT pelapor, tanpa nama perorangan.
   const sourceName = row.reporterUnit;
 
-  return {
+  const record: IncidentRecord = {
     id: `live_vol_${row.id}`,
     mode: "live",
     regionScope: geo.region,
@@ -188,18 +178,25 @@ export function mapLiveVolunteerReportToIncident(row: FieldReportRow): IncidentR
     kabupatenNames: row.kabupaten ? [row.kabupaten] : geo.kabupatenNames,
     kalurahanNames: row.kalurahan ? [row.kalurahan] : geo.kalurahanNames,
     kalurahanCount: 1,
-    areaKm2: est.areaKm2,
+    areaKm2: 0,
     corridorKm: geo.corridorKm,
-    affected: est.affected,
-    affectedLow: est.affectedLow,
-    affectedHigh: est.affectedHigh,
-    displaced: est.displaced,
-    vulnerable: est.vulnerable,
+    affected: 0,
+    affectedLow: 0,
+    affectedHigh: 0,
+    displaced: 0,
+    vulnerable: { lansia: 0, balita: 0, ibuHamil: 0, disabilitas: 0 },
     summary: row.summary,
     estimationLabel: isVerified
       ? "TERVERIFIKASI RELAWAN MDMC"
       : UNVERIFIED_TIER3_ESTIMATION_LABEL,
   };
+  // N25-5: angka yang ditulis relawan di laporannya = DILAPORKAN (terverifikasi bila statusnya terverifikasi);
+  // tidak ada lagi estimasi kepadatan otomatis untuk laporan terverifikasi.
+  return attachTextImpact(
+    record,
+    { tier: isVerified ? "TERVERIFIKASI" : "MEDIA", text: row.summary, reliability: isVerified ? 1 : 0.7 },
+    Date.parse(row.submittedAtWorldTime) || 0
+  );
 }
 
 async function loadLiveVolunteerIncidents(db: MdisDb): Promise<IncidentRecord[]> {
@@ -688,14 +685,8 @@ export async function aggregateLiveIncidents(
     const alreadyPresent = existingSources.some(
       (s) => s.sourceName === coordEntry.sourceName
     );
-    const needImpactCalc = inc.impactVerified === false || inc.affected <= 0;
-    const est = needImpactCalc
-      ? estimatePreliminaryLiveImpact(
-          inc.hazard,
-          inc.severity,
-          inc.regionScope === "DIY" ? 2.0 : 4.5
-        )
-      : null;
+    // N25-5: verifikasi koordinator mengonfirmasi/menyetujui insiden; angka dampak TIDAK lagi ditimpa rumus kepadatan
+    // dari radius. Angka berasal dari `impactAssessment` (laporan yang tertulis); koreksi manusia diatur N25-7.
     return {
       ...inc,
       officialStatus: null, // Verifikasi koordinator tidak pernah memicu Status Resmi pemerintah
@@ -705,16 +696,6 @@ export async function aggregateLiveIncidents(
       impactVerified: true,
       estimationLabel:
         "TERKONFIRMASI KOORDINATOR MDMC — ESTIMASI AWAL PERLU KAJI CEPAT",
-      ...(est
-        ? {
-            areaKm2: est.areaKm2,
-            affected: est.affected,
-            affectedLow: est.affectedLow,
-            affectedHigh: est.affectedHigh,
-            displaced: est.displaced,
-            vulnerable: est.vulnerable,
-          }
-        : {}),
       corroboratingSources: alreadyPresent
         ? existingSources
         : [...existingSources, coordEntry],

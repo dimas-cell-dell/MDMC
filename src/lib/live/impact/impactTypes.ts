@@ -110,6 +110,30 @@ export interface ExtractImpactContext {
   sourceName: string;
 }
 
+/** Tingkat sumber: menentukan prioritas fusi (RESMI > TERVERIFIKASI > MEDIA). */
+export type ImpactSourceTier = "RESMI" | "TERVERIFIKASI" | "MEDIA";
+
+/** Satu angka dari satu sumber, masukan fusi. Selalu dapat diserialisasi JSON (disimpan di `ImpactAssessment.candidates`). */
+export interface ImpactCandidate {
+  field: ImpactField;
+  min: number;
+  max: number;
+  unit: ImpactUnit;
+  sourceTier: ImpactSourceTier;
+  /** Identitas sumber (id insiden/URL). Angka identik dari sumber yang sama dihitung sekali. */
+  sourceId: string;
+  sourceName: string;
+  url?: string;
+  asOf: string;
+  phase: ImpactPhase;
+  scope: string | null;
+  qualifier: ImpactQualifier;
+  explicitness: number;
+  /** 0..1, kehandalan sumber (media dikenal 0,9; resmi/relawan terverifikasi 1). */
+  reliability: number;
+  span: string;
+}
+
 export interface ImpactValue {
   min: number;
   max: number;
@@ -121,6 +145,9 @@ export interface ImpactValue {
   scope: string | null;
   evidence: ImpactEvidence[];
   derivedFrom?: string[];
+  qualifier?: ImpactQualifier;
+  /** Teks aturan turunan/asumsi berlabel (hanya `TURUNAN`/`MODEL`). */
+  assumption?: string;
 }
 
 export interface ImpactSnapshot {
@@ -148,4 +175,14 @@ export interface ImpactAssessment {
   };
   completeness: number;
   conflicts: ImpactConflict[];
+  /** Puncak historis per bidang (hanya bila berbeda dari kondisi sekarang). */
+  peaks?: Partial<Record<ImpactField, ImpactValue>>;
+  /** Seluruh angka sumber yang difusikan (agar penggabungan ulang antar-sumber eksak). */
+  candidates?: ImpactCandidate[];
+  /** Catatan indikatif (mis. kelas kerusakan dari tinggi air; bukan penilaian resmi). */
+  notes?: string[];
+  /** Waktu acuan perhitungan keyakinan (ISO dari `nowMs` yang disuntikkan; bukan jam sistem). */
+  computedAt?: string;
+  /** true bila ada turunan yang memakai konstanta asumsi (bukan data paparan/kalibrasi nyata). */
+  uncalibrated: boolean;
 }

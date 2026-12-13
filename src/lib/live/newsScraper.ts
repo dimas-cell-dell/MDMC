@@ -9,6 +9,7 @@ import {
   verifyAmbiguousNewsWithAI,
 } from "@/lib/live/newsFilterEngine";
 import { stripPublisherFromNewsText } from "@/lib/live/newsFilterLexicon";
+import { assessNewsItemFreshness, hasHazardVocabulary } from "@/lib/live/newsGate";
 import {
   fetchSourceWithConditionalCache,
   type LiveSourceStatusEntry,
@@ -30,17 +31,21 @@ export const CREDIBLE_MEDIA_WHITELIST_DOMAINS: readonly string[] = [
   "republika.co.id",
 ] as const;
 
+// N20-2: query dipersempit — kata tunggal ambigu ("banjir", "longsor", "gempa", "tsunami", "merapi", "lahar") diganti
+// frasa kejadian ("banjir bandang", "rumah terendam", "tanah longsor", "gempa bumi", "awan panas", ...) dan semua
+// query memakai operator `when:` (DIY 7 hari karena kekeringan/erupsi lambat; nasional 3 hari). Hanya struktur
+// query yang diuji (tanpa jaringan); mutu hasil dijaga saringan berlapis di `newsGate.ts`, bukan query.
 export const GOOGLE_NEWS_DIY_RSS =
-  "https://news.google.com/rss/search?q=(banjir+OR+longsor+OR+gempa+OR+tsunami+OR+%22angin+kencang%22+OR+merapi+OR+lahar+OR+kekeringan)+(Yogyakarta+OR+Sleman+OR+Bantul+OR+%22Kulon+Progo%22+OR+Gunungkidul+OR+%22Kali+Code%22)&hl=id&gl=ID&ceid=ID:id";
+  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+%22banjir+rendam%22+OR+%22rumah+terendam%22+OR+%22tanah+longsor%22+OR+%22gempa+bumi%22+OR+%22angin+kencang%22+OR+%22puting+beliung%22+OR+%22awan+panas%22+OR+%22banjir+lahar%22+OR+%22krisis+air+bersih%22+OR+%22pohon+tumbang%22)+(Yogyakarta+OR+Sleman+OR+Bantul+OR+%22Kulon+Progo%22+OR+Gunungkidul+OR+%22Kali+Code%22)+when:7d&hl=id&gl=ID&ceid=ID:id";
 
 export const GOOGLE_NEWS_NASIONAL_RSS =
-  "https://news.google.com/rss/search?q=(banjir+OR+longsor+OR+gempa+OR+tsunami+OR+erupsi+OR+karhutla+OR+puting+beliung)+(Indonesia+OR+Aceh+OR+Sumatra+OR+Kalimantan+OR+Sulawesi+OR+Papua)+when:3d&hl=id&gl=ID&ceid=ID:id";
+  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+%22banjir+rendam%22+OR+%22rumah+terendam%22+OR+%22tanah+longsor%22+OR+%22gempa+bumi%22+OR+%22gempa+magnitudo%22+OR+erupsi+OR+karhutla+OR+%22puting+beliung%22+OR+%22angin+kencang%22+OR+%22gelombang+tinggi%22)+(Indonesia+OR+Aceh+OR+Sumatra+OR+Kalimantan+OR+Sulawesi+OR+Papua+OR+Jawa+OR+NTT+OR+NTB)+when:3d&hl=id&gl=ID&ceid=ID:id";
 
 export const GOOGLE_NEWS_BANJIR_LONGSOR_RSS =
-  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+%22tanah+longsor%22+OR+%22tutup+jalur%22+OR+%22jembatan+putus%22)+(Aceh+OR+Sumatra+OR+Kalimantan+OR+Sulawesi+OR+Papua+OR+Jawa+OR+NTT+OR+NTB)+when:3d&hl=id&gl=ID&ceid=ID:id";
+  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+%22tanah+longsor%22+OR+%22jembatan+putus%22+OR+%22akses+terputus%22)+(Aceh+OR+Sumatra+OR+Kalimantan+OR+Sulawesi+OR+Papua+OR+Jawa+OR+NTT+OR+NTB)+when:3d&hl=id&gl=ID&ceid=ID:id";
 
 export const GOOGLE_NEWS_CREDIBLE_REGIONAL_RSS =
-  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+banjir+OR+longsor+OR+gempa+OR+erupsi+OR+karhutla)+(site:regional.kompas.com+OR+site:antaranews.com+OR+site:detik.com+OR+site:cnnindonesia.com+OR+site:tempo.co+OR+site:republika.co.id)+when:3d&hl=id&gl=ID&ceid=ID:id";
+  "https://news.google.com/rss/search?q=(%22banjir+bandang%22+OR+%22rumah+terendam%22+OR+%22tanah+longsor%22+OR+%22gempa+bumi%22+OR+%22gempa+magnitudo%22+OR+erupsi+OR+karhutla+OR+%22puting+beliung%22)+(site:regional.kompas.com+OR+site:antaranews.com+OR+site:detik.com+OR+site:cnnindonesia.com+OR+site:tempo.co+OR+site:republika.co.id)+when:3d&hl=id&gl=ID&ceid=ID:id";
 
 export const ANTARA_TERKINI_RSS = "https://www.antaranews.com/rss/terkini.xml";
 export const ANTARA_JOGJA_TERKINI_RSS = "https://jogja.antaranews.com/rss/terkini.xml";
@@ -134,11 +139,13 @@ function normalizeTitleKey(title: string): string {
     .trim();
 }
 
-/** Prasaring kosakata bahaya (murah) sebelum saringan semantik; diekspor agar audit N20 memakai jalur identik. */
+/**
+ * Prasaring kosakata bahaya (murah) sebelum saringan semantik. Sejak N20-2 memakai kosakata terpusat
+ * (`HAZARD_VOCABULARY_*` di newsFilterLexicon.ts) yang SAMA dengan audit presisi — tidak lagi regex sempit
+ * yang membuang diam-diam kejadian nyata tanpa kata "banjir/longsor/gempa".
+ */
 export function isDisasterRelevant(text: string): boolean {
-  return /\b(banjir|banjir bandang|longsor|gempa|gempabumi|tsunami|likuifaksi|erupsi|merapi|lahar|kekeringan|karhutla|kabut asap|kebakaran hutan|kebakaran lahan|gelombang tinggi|abrasi|puting beliung|angin kencang|badai|siklon|cuaca ekstrem|bencana|bpbd|bnpb|pengungsi|kali code)\b/i.test(
-    text
-  );
+  return hasHazardVocabulary(text);
 }
 
 function parsePubDateToIso(raw: string): string {
@@ -165,11 +172,42 @@ export interface RejectedNewsAuditItem {
   filterAudit: NewsFilterAudit;
 }
 
+/**
+ * Penimpaan datar batas usia berita dari lingkungan (keputusan D2: "ambang usia berita aktif 72 jam, dapat
+ * dikonfigurasi"): `MDIS_NEWS_MAX_AGE_HOURS` = bilangan positif (jam). Kosong/tak valid ⇒ `undefined`, yaitu jendela
+ * segar per jenis bahaya (48/72/336 jam, horizon 2×) yang selaras siklus hidup N13. Tidak pernah melempar.
+ */
+export function readNewsMaxAgeHoursFromEnv(
+  env: Readonly<Record<string, string | undefined>> = process.env
+): number | undefined {
+  const raw = (env.MDIS_NEWS_MAX_AGE_HOURS ?? "").trim();
+  if (!raw) return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/** Ringkasan penyaringan satu putaran (N20-2) — dasar pemantau kualitas sumber N20-5. */
+export interface NewsScrapeStats {
+  /** Butir mentah dari seluruh feed (sebelum prasaring). */
+  fetched: number;
+  /** Dibuang diam-diam oleh prasaring kosakata. */
+  prefilterDropped: number;
+  /** Ditolak karena melewati horizon pemantauan (`DITOLAK_USANG`); tidak dimasukkan ke daftar tolak agar tidak membanjiri audit. */
+  staleDropped: number;
+  /** Judul identik (setelah normalisasi) yang sudah diproses. */
+  duplicateDropped: number;
+  /** Butir yang masuk saringan semantik. */
+  evaluated: number;
+  /** Penimpaan datar batas usia (jam); `null` = jendela segar per jenis bahaya (default, selaras siklus hidup N13). */
+  maxAgeHours: number | null;
+}
+
 export interface NewsScraperResult {
   status: "live" | "cached" | "offline";
   incidents: IncidentRecord[];
   rejectedItems: RejectedNewsAuditItem[];
   sourcesStatus: Record<string, LiveSourceStatusEntry>;
+  stats?: NewsScrapeStats;
 }
 
 export async function fetchNewsIncidents(options: {
@@ -179,12 +217,19 @@ export async function fetchNewsIncidents(options: {
   maxDiyItems?: number;
   maxNationalItems?: number;
   maxRejectedItems?: number;
+  /**
+   * Penimpaan datar batas usia berita (jam; mis. 72 = D2 ketat). Default kosong: nilai `MDIS_NEWS_MAX_AGE_HOURS`
+   * bila diset, jika tidak jendela segar per jenis bahaya (48/72/336 jam) dengan horizon penolakan 2× jendela,
+   * selaras mesin siklus hidup N13.
+   */
+  maxAgeHours?: number;
 } = {}): Promise<NewsScraperResult> {
   const fetchFn = options.fetchFn ?? globalThis.fetch;
   const nowMs = options.nowMs;
   const maxDiyItems = options.maxDiyItems ?? 16;
   const maxNationalItems = options.maxNationalItems ?? 18;
   const maxRejectedItems = options.maxRejectedItems ?? 40;
+  const maxAgeHours = options.maxAgeHours ?? readNewsMaxAgeHoursFromEnv();
 
   const feedSpecs: ReadonlyArray<{
     sourceKey: string;
@@ -289,6 +334,16 @@ export async function fetchNewsIncidents(options: {
   const diyIncidents: IncidentRecord[] = [];
   const nationalIncidents: IncidentRecord[] = [];
   const rejectedItems: RejectedNewsAuditItem[] = [];
+  const stats: NewsScrapeStats = {
+    fetched: taggedItems.length,
+    prefilterDropped: 0,
+    staleDropped: 0,
+    duplicateDropped: 0,
+    evaluated: 0,
+    maxAgeHours: typeof maxAgeHours === "number" ? maxAgeHours : null,
+  };
+  // Jam acuan usia berita: disuntikkan lewat `options.nowMs` (tes) atau jam sistem (produksi).
+  const clockMs = nowMs ? nowMs() : Date.now();
 
   for (const { item, feedScope } of taggedItems) {
     const cleanTitle =
@@ -298,15 +353,38 @@ export async function fetchNewsIncidents(options: {
       item.publisher
     );
     const combinedText = `${cleanTitle} ${cleanDescription}`.trim();
+    // Urutan gerbang IDENTIK dengan `evaluateNewsGate` (newsGate.ts): prasaring → usia → relevansi → lokasi.
     if (!isDisasterRelevant(`${item.title} ${item.description}`)) {
+      stats.prefilterDropped += 1;
+      continue;
+    }
+
+    // Berita yang melewati horizon pemantauan pasti diarsipkan otomatis oleh siklus hidup N13, jadi tidak
+    // membentuk insiden baru; dihitung (bukan didaftar) agar daftar audit tidak banjir. Berita yang hanya
+    // melewati jendela segar tetap masuk dan diberi `PEMANTAUAN_LANJUTAN` oleh siklus hidup (bukan aktif).
+    if (
+      assessNewsItemFreshness(
+        {
+          title: item.title,
+          description: item.description,
+          publisher: item.publisher,
+          pubDate: item.pubDate,
+        },
+        clockMs,
+        maxAgeHours
+      ).status === "kedaluwarsa"
+    ) {
+      stats.staleDropped += 1;
       continue;
     }
 
     const dedupKey = normalizeTitleKey(cleanTitle);
     if (!dedupKey || seenTitles.has(dedupKey)) {
+      stats.duplicateDropped += 1;
       continue;
     }
     seenTitles.add(dedupKey);
+    stats.evaluated += 1;
 
     const hazard = classifyHazardFromText(combinedText);
     const occurredAt = parsePubDateToIso(item.pubDate);
@@ -543,5 +621,6 @@ export async function fetchNewsIncidents(options: {
     incidents: finalIncidents,
     rejectedItems,
     sourcesStatus,
+    stats,
   };
 }

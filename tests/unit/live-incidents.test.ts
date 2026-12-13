@@ -309,6 +309,11 @@ describe("RUX-2 Multi-Sumber Live Aggregator (/api/v1/live/incidents & /api/v1/l
   });
 
   it("memisahkan cakupan wilayah Fokus DIY vs Nasional secara ketat pada berita RSS & gempa BMKG tanpa false positive kata substring", async () => {
+    // Hermetik (N20-2): fixture RSS/BMKG bertanggal tetap (7 Des 2026) sedangkan gerbang usia berita kini
+    // menolak berita melewati horizon pemantauan; jam dikunci tepat setelah fixture (sama dengan tes
+    // "menggabungkan 4 sumber nyata") agar hasil tidak bergantung pada jam mesin. Ekspektasi tidak diubah.
+    vi.useFakeTimers({ now: new Date("2026-12-07T06:00:00Z"), toFake: ["Date"] });
+
     // 1. Uji word-boundary geocoder: 'kembali' tidak boleh cocok ke 'bali', 'diyakini' tidak boleh cocok ke 'diy'
     const trickyGeo = geocodeIndonesiaText(
       "Banjir kembali melanda Maluku dan diyakini berdampak pada warga pesisir",

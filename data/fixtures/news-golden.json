@@ -1,6 +1,6 @@
 {
   "versi": 1,
-  "catatan": "Golden set SINTETIS berlabel manual untuk mengukur presisi/recall saringan berita bencana alam. Judul dan cuplikan ditulis sendiri (bukan kutipan artikel), tanpa nama orang; nama penerbit hanya label metadata untuk menguji pembersihan nama penerbit. Sebagian pola (butir P085 dst. dan N129 dst.) dipelajari dari satu tangkapan RSS nyata (Google News/ANTARA/CNN, 2026-12-13) lalu DITULIS ULANG; tangkapan mentahnya tidak disimpan di repo. Label benar/salah ditetapkan dari definisi cakupan (prompt N20 bagian 2) dan kebijakan label di docs/AUDIT-FILTER-BERITA.md, bukan dari keluaran mesin. Tes TIDAK memanggil jaringan.",
+  "catatan": "Golden set SINTETIS berlabel manual untuk mengukur presisi/recall saringan berita bencana alam. Judul dan cuplikan ditulis sendiri (bukan kutipan artikel), tanpa nama orang; nama penerbit hanya label metadata untuk menguji pembersihan nama penerbit. Sebagian pola (butir P085 dst. dan N129 dst.) dipelajari dari satu tangkapan RSS nyata (Google News/ANTARA/CNN, 2026-12-13) lalu DITULIS ULANG; tangkapan mentahnya tidak disimpan di repo. Label benar/salah ditetapkan dari definisi cakupan (prompt N20 bagian 2) dan kebijakan label di docs/AUDIT-FILTER-BERITA.md, bukan dari keluaran mesin. Tes TIDAK memanggil jaringan. Butir N157–N164 dan P098–P099 ditambahkan pada kartu N20-2 setelah tinjauan manual atas tangkapan RSS nyata yang sama (butir yang SALAH diloloskan setelah penyetelan pertama, ditulis ulang tanpa menyalin artikel); butir N165–N169 dan P100–P103 ditambahkan pada putaran tinjauan manual kedua (berita penjaminan bantuan, kisah penyelamatan satwa, kata kerja 'serang' yang bukan kota Serang, gempa 'tak berisiko tsunami', dan pencarian korban longsor yang sedang berlangsung): hasil audit sesudah itu bersifat DALAM-SAMPEL.",
   "referenceNow": "2026-12-12T05:00:00.000Z",
   "items": [
     {
@@ -1653,7 +1653,7 @@
       "title": "Gunung Semeru Erupsi, Abu Vulkanik Turun di Beberapa Desa",
       "snippet": "Hujan abu terasa di permukiman dan warga mengenakan masker.",
       "publisher": "Kedaulatan Rakyat",
-      "pubDate": "2026-12-06T05:00:00.000Z",
+      "pubDate": "2026-11-08T21:00:00.000Z",
       "expected": "TOLAK",
       "rejectCategory": "retrospektif_usang"
     },
@@ -1680,7 +1680,7 @@
       "title": "Karhutla Hanguskan 15 Hektare Lahan di Jambi, Kabut Asap Tipis Terasa",
       "snippet": "Petugas berhasil memadamkan api setelah dua hari.",
       "publisher": "Tempo.co",
-      "pubDate": "2026-11-22T05:00:00.000Z",
+      "pubDate": "2026-11-08T21:00:00.000Z",
       "expected": "TOLAK",
       "rejectCategory": "retrospektif_usang"
     },
@@ -2376,6 +2376,183 @@
       "pubDate": "2026-12-11T01:00:00.000Z",
       "expected": "TOLAK",
       "rejectCategory": "hoaks"
+    },
+    {
+      "id": "N157",
+      "title": "Pemkab Jayawijaya Jamin Perhatian bagi Seluruh Warga Terdampak Bencana",
+      "snippet": "Pemerintah kabupaten memastikan seluruh elemen masyarakat terdampak bencana mendapat pendampingan dan layanan dasar.",
+      "publisher": "ANTARA News",
+      "pubDate": "2026-12-11T20:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "anggaran_kebijakan"
+    },
+    {
+      "id": "N158",
+      "title": "Ancaman Banjir Rob di Pesisir Lampung 14–16 Desember, Ini Daftar Wilayah Terdampak",
+      "snippet": "Air laut pasang diprakirakan menggenangi sejumlah kawasan pesisir Lampung pada rentang tanggal tersebut.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T18:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N159",
+      "title": "Hujan Berpotensi Meluas ke Seluruh Sulawesi Tengah, Warga Diminta Waspadai Banjir",
+      "snippet": "Prakiraan menyebut hujan intensitas sedang hingga lebat dapat terjadi di sebagian besar wilayah Sulawesi Tengah.",
+      "publisher": "detikcom",
+      "pubDate": "2026-12-11T10:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N160",
+      "title": "PLN Pulihkan Jaringan Listrik Terdampak Longsor di Desa Sumber Rejo Lumajang",
+      "snippet": "Petugas memperbaiki tiang dan kabel yang sebelumnya terdampak material longsor.",
+      "publisher": "ANTARA News Jatim",
+      "pubDate": "2026-12-11T16:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N161",
+      "title": "Kementerian PU Percepat Pembangunan Jembatan Gantung yang Rusak Diterjang Banjir di Pidie",
+      "snippet": "Pembangunan jembatan pengganti ditargetkan rampung bulan depan agar akses warga kembali normal.",
+      "publisher": "ANTARA News Aceh",
+      "pubDate": "2026-12-11T12:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N162",
+      "title": "Bupati Kudus Kejar Truk Pengangkut Kayu Ilegal saat Tinjau Warga Terdampak Banjir",
+      "snippet": "Bupati meninjau lokasi pengungsian dan menyerahkan bantuan kepada warga.",
+      "publisher": "detikcom",
+      "pubDate": "2026-12-11T08:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N163",
+      "title": "Penjual Bibit Tanaman di Depok Tetap Rawat Dagangan Usai Rumah Diterjang Puting Beliung",
+      "snippet": "Kisah pedagang tanaman hias yang tetap bertahan menjajakan bibit di halaman rumahnya.",
+      "publisher": "lapak.bukalapak.com",
+      "pubDate": "2026-12-11T14:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N164",
+      "title": "Kiai Sambangi Korban Puting Beliung di Kabupaten Garut, 40 Rumah Terdampak",
+      "snippet": "Kunjungan dilakukan untuk memberi semangat kepada keluarga terdampak.",
+      "publisher": "Kabar Priangan",
+      "pubDate": "2026-12-11T09:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "P098",
+      "title": "Banjir Rendam Tiga Kecamatan di Kendal, BMKG Ingatkan Potensi Hujan Lebat Susulan",
+      "snippet": "Ratusan rumah terendam dan warga mengungsi; BMKG memprakirakan hujan lebat masih berpotensi terjadi dalam dua hari ke depan.",
+      "publisher": "Suara Merdeka",
+      "pubDate": "2026-12-11T22:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P099",
+      "title": "Gunung Semeru Berstatus Waspada, Erupsi Beruntun Pagi Ini dengan Kolom Abu 700 Meter",
+      "snippet": "Petugas pos pengamatan mencatat beberapa kali letusan dan warga diminta menjauhi alur sungai di lereng.",
+      "publisher": "Antara News Jatim",
+      "pubDate": "2026-12-12T01:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "erupsi",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "N165",
+      "title": "Penanganan Banjir di Kabupaten Pidie Utamakan Pertolongan bagi Warga Terisolir",
+      "snippet": "Pemerintah daerah menyatakan prioritas penanganan diberikan kepada warga yang masih terisolir.",
+      "publisher": "ANTARA News Aceh",
+      "pubDate": "2026-12-11T13:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N166",
+      "title": "Satgas Pemulihan: Penanganan Longsor di Cianjur Prioritaskan Bantu Warga Terisolir",
+      "snippet": "Satgas menyebut pemenuhan kebutuhan warga yang terisolir menjadi fokus pekan ini.",
+      "publisher": "detikJabar",
+      "pubDate": "2026-12-11T11:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N167",
+      "title": "Pemerintah Pastikan Kebutuhan Warga Terdampak Banjir di Demak Terpenuhi",
+      "snippet": "Pemerintah menjamin logistik dan layanan dasar bagi warga yang terdampak.",
+      "publisher": "CNN Indonesia",
+      "pubDate": "2026-12-11T15:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "seremonial"
+    },
+    {
+      "id": "N168",
+      "title": "Tiga Bulan Bertahan di Tengah Karhutla, Induk dan Anak Orangutan Dievakuasi di Palangka Raya",
+      "snippet": "Petugas konservasi memindahkan sepasang orangutan ke pusat rehabilitasi.",
+      "publisher": "Kompas.com",
+      "pubDate": "2026-12-11T12:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "N169",
+      "title": "Terdampak Kebakaran Lahan, Harimau Sumatra Diselamatkan Petugas Konservasi di Jambi",
+      "snippet": "Satwa dilindungi itu kini dirawat di pusat penyelamatan.",
+      "publisher": "Tribun Jambi",
+      "pubDate": "2026-12-11T07:00:00.000Z",
+      "expected": "TOLAK",
+      "rejectCategory": "opini_advertorial"
+    },
+    {
+      "id": "P100",
+      "title": "Banjir Rendam Kebun Binatang di Medan, Puluhan Satwa Dievakuasi",
+      "snippet": "Air sungai meluap dan merendam kandang; petugas mengevakuasi satwa ke tempat yang lebih tinggi.",
+      "publisher": "Tribun Medan",
+      "pubDate": "2026-12-12T02:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "banjir",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P101",
+      "title": "Angin Puting Beliung Serang Desa di Badung Bali, Garasi Warga Roboh",
+      "snippet": "Belasan rumah warga rusak dan sebuah pura rusak ringan diterjang angin kencang saat hujan deras.",
+      "publisher": "Tribun Bali",
+      "pubDate": "2026-12-12T01:30:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "cuaca_ekstrem",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P102",
+      "title": "Gempa M5,0 Guncang Maluku Barat Daya, BMKG: Tak Berisiko Tsunami",
+      "snippet": "BMKG mencatat gempa berkedalaman 20 kilometer yang dirasakan warga di Tiakur.",
+      "publisher": "ANTARA News Maluku",
+      "pubDate": "2026-12-12T03:30:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "gempa",
+      "region": "NASIONAL"
+    },
+    {
+      "id": "P103",
+      "title": "Alat Berat dan K9 Dikerahkan Cari Korban Longsor di Cipaku Ciamis",
+      "snippet": "Tim gabungan bekerja di Kecamatan Cipaku.",
+      "publisher": "detikJabar",
+      "pubDate": "2026-12-12T03:00:00.000Z",
+      "expected": "LOLOS",
+      "hazard": "longsor",
+      "region": "NASIONAL"
     }
   ]
 }

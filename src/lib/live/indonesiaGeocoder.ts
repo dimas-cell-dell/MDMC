@@ -12,6 +12,10 @@ import {
   normalizeLexiconText,
   stripPublisherFromNewsText,
 } from "@/lib/live/newsFilterLexicon";
+import {
+  EXTRA_MARITIME_PLACES,
+  EXTRA_PLACE_KEYWORDS_BY_PROVINCE,
+} from "@/lib/live/gazetteerExtra";
 
 export const INDONESIA_38_PROVINCES: readonly string[] = [
   "Aceh",
@@ -68,7 +72,7 @@ export interface GeocodePlace {
   defaultCorridorKm: number;
 }
 
-const DIY_AND_INDONESIA_PLACES: readonly GeocodePlace[] = [
+const BASE_PLACES: readonly GeocodePlace[] = [
   // =========================================================================
   // 1. DIY — 7 Sungai Utama & Kalurahan Prioritas (geoPrecision: 'kalurahan')
   // =========================================================================
@@ -1420,6 +1424,67 @@ const DIY_AND_INDONESIA_PLACES: readonly GeocodePlace[] = [
   },
 ];
 
+/**
+ * Menggabungkan kamus tambahan (`gazetteerExtra.ts`, N20-2) ke gazetteer dasar:
+ *  - kata kunci tambahan ditambahkan ke entri TERAKHIR provinsi yang sama (entri tingkat provinsi);
+ *  - kata kunci yang sudah ada di entri mana pun dilewati, sehingga urutan/hasil pencocokan lama TIDAK berubah;
+ *  - entri maritim (mis. "selatan Jawa") ditambahkan di akhir sehingga provinsi/kabupaten selalu diprioritaskan.
+ * Deterministik: murni fungsi dari dua konstanta data; dijalankan sekali saat modul dimuat.
+ */
+function mergeExtraPlaceKeywords(base: readonly GeocodePlace[]): readonly GeocodePlace[] {
+  const known = new Set<string>();
+  const lastIndexByProvince = new Map<string, number>();
+  base.forEach((place, index) => {
+    lastIndexByProvince.set(place.provinceName, index);
+    for (const keyword of place.keywords) known.add(keyword);
+  });
+
+  const additions = new Map<number, string[]>();
+  for (const [provinceName, keywords] of Object.entries(EXTRA_PLACE_KEYWORDS_BY_PROVINCE)) {
+    const index = lastIndexByProvince.get(provinceName);
+    if (index === undefined) continue; // provinsi tak dikenal dilewati (dijaga oleh unit test)
+    for (const keyword of keywords) {
+      if (known.has(keyword)) continue;
+      known.add(keyword);
+      const list = additions.get(index) ?? [];
+      list.push(keyword);
+      additions.set(index, list);
+    }
+  }
+
+  const merged: GeocodePlace[] = base.map((place, index) => {
+    const extra = additions.get(index);
+    return extra ? { ...place, keywords: [...place.keywords, ...extra] } : place;
+  });
+
+  for (const maritime of EXTRA_MARITIME_PLACES) {
+    const keywords = maritime.keywords.filter((keyword) => !known.has(keyword));
+    if (keywords.length === 0) continue;
+    for (const keyword of keywords) known.add(keyword);
+    merged.push({
+      keywords,
+      label: maritime.label,
+      provinceName: maritime.provinceName,
+      precision: "provinsi",
+      coordinates: [maritime.coordinates[0], maritime.coordinates[1]],
+      kabupatenCodes: ["3000"],
+      kabupatenNames: [maritime.provinceName],
+      kalurahanNames: [maritime.kalurahanName],
+      region: "NASIONAL",
+      defaultRadiusKm: 7.0,
+      defaultCorridorKm: 0,
+    });
+  }
+  return merged;
+}
+
+const DIY_AND_INDONESIA_PLACES: readonly GeocodePlace[] = mergeExtraPlaceKeywords(BASE_PLACES);
+
+/** Jumlah kata kunci gazetteer efektif (dasar + tambahan) — dipakai audit/tes untuk memastikan cakupan tidak menyusut. */
+export function countGazetteerKeywords(): number {
+  return DIY_AND_INDONESIA_PLACES.reduce((sum, place) => sum + place.keywords.length, 0);
+}
+
 export interface GeocodeResult {
   matched: boolean;
   label: string;
@@ -1437,8 +1502,9 @@ export interface GeocodeResult {
 
 export function classifyHazardFromText(text: string): HazardType {
   const lowered = text.toLowerCase();
+  // "Tidak berpotensi/Tak berisiko tsunami" (lazim pada laporan gempa BMKG) bukan kejadian tsunami: gempa biasa.
   const hasNegatedTsunami =
-    /\b(?:tidak|tak|bukan|tanpa)\s+(?:berpotensi|memicu|picu|menimbulkan|ada\s+potensi)\s+tsunami\b/i.test(
+    /\b(?:(?:tidak|tak|bukan|tanpa|nihil)\s+(?:berpotensi|berisiko|beresiko|memicu|picu|menimbulkan|menyebabkan|mengancam|ada\s+(?:potensi|risiko|ancaman))|(?:tanpa|nihil|aman\s+dari)\s+(?:potensi|risiko|resiko|ancaman|bahaya))\s+tsunami\b/i.test(
       lowered
     );
   if (
@@ -1489,7 +1555,11 @@ export function classifyHazardFromText(text: string): HazardType {
     lowered.includes("volcano") ||
     lowered.includes("eruption") ||
     lowered.includes("guguran lava") ||
-    lowered.includes("krb iii")
+    lowered.includes("krb iii") ||
+    lowered.includes("meletus") ||
+    lowered.includes("hujan abu") ||
+    lowered.includes("lava pijar") ||
+    lowered.includes("gunung api")
   ) {
     return "erupsi";
   }
@@ -1514,6 +1584,8 @@ export function classifyHazardFromText(text: string): HazardType {
   if (
     lowered.includes("gelombang tinggi") ||
     lowered.includes("gelombang ekstrem") ||
+    lowered.includes("gelombang pasang") ||
+    /\bgelombang\s+(?:setinggi\s+)?\d{1,2}(?:[.,]\d)?(?:\s*(?:-|sampai)\s*\d{1,2})?\s*meter\b/.test(lowered) ||
     lowered.includes("abrasi") ||
     lowered.includes("ombak tinggi") ||
     lowered.includes("pasang maksimum") ||
@@ -1527,7 +1599,10 @@ export function classifyHazardFromText(text: string): HazardType {
     lowered.includes("krisis air") ||
     lowered.includes("kemarau") ||
     lowered.includes("droping air") ||
-    lowered.includes("dropping air")
+    lowered.includes("dropping air") ||
+    lowered.includes("mengering") ||
+    lowered.includes("waduk menyusut") ||
+    lowered.includes("keringkan waduk")
   ) {
     return "kekeringan";
   }
@@ -1539,7 +1614,11 @@ export function classifyHazardFromText(text: string): HazardType {
     lowered.includes("cyclone") ||
     lowered.includes("storm") ||
     lowered.includes("cuaca ekstrem") ||
-    lowered.includes("pohon tumbang")
+    lowered.includes("pohon tumbang") ||
+    lowered.includes("hujan angin") ||
+    lowered.includes("angin ribut") ||
+    lowered.includes("pusaran angin") ||
+    lowered.includes("topan")
   ) {
     return "cuaca_ekstrem";
   }
@@ -1550,7 +1629,11 @@ export function classifyHazardFromText(text: string): HazardType {
     lowered.includes("meluap") ||
     lowered.includes("luapan") ||
     lowered.includes("tanggul jebol") ||
-    lowered.includes("rob")
+    lowered.includes("terendam") ||
+    lowered.includes("tergenang") ||
+    lowered.includes("air bah") ||
+    // "rob" sebagai kata utuh (bukan potongan "probolinggo"/"robohkan")
+    /\brob\b/.test(lowered)
   ) {
     return "banjir";
   }
@@ -1628,7 +1711,19 @@ export function geocodeIndonesiaText(
   const lowered = text
     .toLowerCase()
     .replace(/\bpapua\s+(?:new\s+guinea|nugini)\b/g, " ")
-    .replace(/\bmerapi\s+(?:timur|barat|selatan)\b/g, "lahat sumatra selatan");
+    .replace(/\bmerapi\s+(?:timur|barat|selatan)\b/g, "lahat sumatra selatan")
+    // N20-2: homonim kata sehari-hari yang bukan toponim ("nasib malang", "malang melintang",
+    // "batang pohon"/"sebatang kayu") tidak boleh memetakan berita ke Malang/Batang.
+    .replace(/\b(?:nasib|sungguh|sangat|betapa|alangkah|begitu|amat|apes|terlalu|sial)\s+malang\b/g, " ")
+    .replace(/\bmalang\s+(?:sekali|benar|nian|banget|melintang)\b/g, " ")
+    .replace(/\b(?:pohon|kayu|sebatang|dahan|ranting)\s+batang\b|\bbatang\s+(?:pohon|kayu|tubuh|leher|hidung)\b/g, " ")
+    // N20-2: "Angin Puting Beliung Serang Desa di Badung" — "serang" di sini kata kerja (menyerang), bukan kota Serang
+    // (Banten); hanya setelah fenomena cuaca yang lazim jadi subjek kata kerja, agar "Banjir Serang" tetap kota Serang.
+    .replace(/\b(beliung|badai|ombak|gelombang|petir|hujan es)\s+serang\b/g, "$1")
+    // N20-2: toponim majemuk yang memuat nama tempat lain di provinsi berbeda dialihkan ke nama khas provinsi yang
+    // benar ("Tanjung Balai Karimun" bukan Tanjung Balai, Sumatra Utara; "Barito Kuala" bukan Barito, Kalimantan Tengah).
+    .replace(/\btanjung\s?balai\s+karimun\b/g, "karimun")
+    .replace(/\bbarito\s+kuala\b/g, "marabahan");
   for (const place of DIY_AND_INDONESIA_PLACES) {
     for (const kw of place.keywords) {
       if (hasKeywordWordBoundary(lowered, kw)) {

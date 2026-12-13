@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { getReadyDb, resetGlobalDbForTests } from "@/db";
 import { fieldReports, liveCache, osintSignals } from "@/db/schema";
@@ -38,6 +38,10 @@ describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator 
     await db.delete(liveCache);
     await db.delete(fieldReports);
     await db.delete(osintSignals);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   afterAll(async () => {
@@ -208,6 +212,9 @@ describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator 
     expect(okOsintBody.verifiedByJabatan).toContain("Koordinator");
 
     // 4. Verifikasi berita tunggal RSS Tier 3 juga bertahan di aggregator dan naik ke TIER_2_TERKONFIRMASI
+    // Hermetik (N20-2): fixture RSS bertanggal tetap (7 Des 2026) dan gerbang usia berita kini menolak berita
+    // melewati horizon pemantauan; jam (hanya `Date`) dikunci tepat setelah fixture. Ekspektasi tidak diubah.
+    vi.useFakeTimers({ now: new Date("2026-12-07T08:00:00Z"), toFake: ["Date"] });
     const singleRssFetch = vi.fn(async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input.toString();
       if (url.includes("jogja.antaranews.com")) {

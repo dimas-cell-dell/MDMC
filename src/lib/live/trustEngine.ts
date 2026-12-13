@@ -3,6 +3,7 @@ import {
   geocodeIndonesiaText,
   makeIncidentCirclePolygon,
 } from "@/lib/live/indonesiaGeocoder";
+import { groupNewsDuplicates } from "@/lib/live/newsDedupe";
 import { evaluateNewsRelevance } from "@/lib/live/newsFilterEngine";
 import {
   isBlockedDomain,
@@ -615,6 +616,77 @@ function promoteSingleFastTrackNews(single: IncidentRecord): IncidentRecord {
   };
 }
 
+/**
+ * Butir berlokasi KASAR (tidak membedakan kejadian di dalam satu wilayah): presisi provinsi/nasional, ATAU
+ * "kabupaten semu" — entri gazetteer provinsi-lebar yang hanya menamai provinsinya sendiri (mis. `kabupatenNames`
+ * ["Nusa Tenggara Barat"] sekaligus untuk Bima, Dompu, dan Lombok), sehingga kode/nama kabupatennya tidak
+ * membedakan kejadian dan rantai 24 jam N17 akan salah menyatukan banjir Bima dengan banjir Dompu.
+ */
+function isCoarseNewsLocation(inc: IncidentRecord): boolean {
+  if (inc.geoPrecision === "provinsi" || inc.geoPrecision === "nasional") return true;
+  const names = inc.kabupatenNames.filter((name) => name && name.trim().length > 0);
+  return (
+    names.length > 0 &&
+    Boolean(inc.provinceName) &&
+    extractSpecificKabupatenKeys(names, inc.provinceName).size === 0
+  );
+}
+
+/**
+ * Rantai klaster N17: butir (kronologis naik) dalam ember yang sama masuk klaster pertama yang butir
+ * terakhirnya berjarak ≤ 24 jam. Dipisah menjadi fungsi agar butir berpresisi kasar dapat memakai
+ * pengelompokan token pembeda (lihat `classifyTrustTier`).
+ */
+function chainClusterWithin24h(chronological: readonly IncidentRecord[]): IncidentRecord[][] {
+  const clusters: IncidentRecord[][] = [];
+  for (const item of chronological) {
+    const itemMs = parseOccurredMs(item.occurredAt);
+    let placed = false;
+
+    for (const cluster of clusters) {
+      const anchorMs = parseOccurredMs(cluster[cluster.length - 1].occurredAt);
+      const within24h =
+        itemMs === 0 ||
+        anchorMs === 0 ||
+        Math.abs(itemMs - anchorMs) <= CORROBORATION_WINDOW_MS;
+
+      if (within24h) {
+        cluster.push(item);
+        placed = true;
+        break;
+      }
+    }
+
+    if (!placed) {
+      clusters.push([item]);
+    }
+  }
+  return clusters;
+}
+
+/**
+ * Daftar sumber media sebuah butir berita: `corroboratingSources` bila ada (butir hasil penggabungan membawa
+ * banyak penerbit sekaligus, dan `sourceName`-nya bisa berupa label gabungan "A + B (2 sumber)"), jika tidak,
+ * butir itu sendiri. Satu-satunya jalan menghitung penerbit berbeda agar penggabungan tahap-2 (N20-2) tidak
+ * menghitung label gabungan sebagai satu penerbit.
+ */
+function mediaSourcesOf(item: IncidentRecord): CorroboratingSource[] {
+  return item.corroboratingSources && item.corroboratingSources.length > 0
+    ? item.corroboratingSources
+    : [toCorroboratingEntry(item, "MEDIA")];
+}
+
+/**
+ * Anggota TERAWAL sebuah klaster (waktu terbit naik, lalu id). Id-nya menjadi identitas pin yang STABIL: duplikat
+ * baru yang bermunculan (lebih baru/lebih parah) tidak boleh mengganti id insiden — verifikasi relawan dan umpan
+ * balik manusia (N20-3) menempel pada id tersebut.
+ */
+function earliestMemberOf(cluster: readonly IncidentRecord[]): IncidentRecord {
+  return [...cluster].sort(
+    (a, b) => parseOccurredMs(a.occurredAt) - parseOccurredMs(b.occurredAt) || a.id.localeCompare(b.id)
+  )[0];
+}
+
 function mergeNewsCluster(cluster: IncidentRecord[]): IncidentRecord {
   // Pilih berita terbaru & paling parah sebagai representasi utama
   const sorted = [...cluster].sort((a, b) => {
@@ -624,12 +696,14 @@ function mergeNewsCluster(cluster: IncidentRecord[]): IncidentRecord {
   });
   const primary = sorted[0];
 
-  // Kumpulkan sumber unik per media (publisher)
+  // Kumpulkan sumber unik per media (publisher), termasuk sumber penguat yang sudah dibawa tiap butir
   const byPublisher = new Map<string, CorroboratingSource>();
   for (const item of sorted) {
-    const pubKey = normalizePublisherKey(item.sourceName);
-    if (!byPublisher.has(pubKey)) {
-      byPublisher.set(pubKey, toCorroboratingEntry(item, "MEDIA"));
+    for (const entry of mediaSourcesOf(item)) {
+      const pubKey = normalizePublisherKey(entry.sourceName);
+      if (!byPublisher.has(pubKey)) {
+        byPublisher.set(pubKey, { ...entry });
+      }
     }
   }
   const corroboratingSources = Array.from(byPublisher.values());
@@ -675,6 +749,7 @@ function mergeNewsCluster(cluster: IncidentRecord[]): IncidentRecord {
 
   return {
     ...primary,
+    id: earliestMemberOf(cluster).id,
     severity: maxSeverity,
     officialStatus: null, // Media tidak pernah menjadi status resmi pemerintah
     authorityCode: "MEDIA",
@@ -706,6 +781,50 @@ function mergeNewsCluster(cluster: IncidentRecord[]): IncidentRecord {
       ? `TERKONFIRMASI MULTI-SUMBER (${distinctMediaCount} MEDIA KREDIBEL) — ESTIMASI AWAL PERLU KAJI CEPAT`
       : UNVERIFIED_TIER3_ESTIMATION_LABEL,
   };
+}
+
+/**
+ * Menggabungkan kelompok duplikat lintas media (N20-2) menjadi satu insiden:
+ *  - sumber penguat = gabungan penerbit berbeda dari seluruh anggota (`mergeNewsCluster`);
+ *  - tingkat kepercayaan TIDAK PERNAH turun: bila penerbit gabungan < 2 tetapi ada anggota Tier 2 (Fast-Track
+ *    Media N17), anggota terbaik itulah yang menjadi dasar (hanya sumber/waktu/wilayah/keparahan diperbarui);
+ *  - `id` memakai anggota dengan waktu terbit MENTAH terawal (`firstSeenMsById`: waktu terawal dari seluruh butir di
+ *    balik tiap keluaran tahap-1, bukan `occurredAt` klaster yang berisi waktu TERBARU) agar identitas pin (dan
+ *    verifikasi/umpan balik yang menempel padanya) stabil ketika duplikat baru bermunculan.
+ */
+function mergeDuplicateNewsGroup(
+  group: IncidentRecord[],
+  firstSeenMsById: ReadonlyMap<string, number>
+): IncidentRecord {
+  const firstSeen = (item: IncidentRecord): number =>
+    firstSeenMsById.get(item.id) ?? parseOccurredMs(item.occurredAt);
+  const anchor = [...group].sort((a, b) => firstSeen(a) - firstSeen(b) || a.id.localeCompare(b.id))[0];
+  const merged = mergeNewsCluster(group);
+  const bestMember = [...group].sort((a, b) => {
+    const tierDiff =
+      TIER_SORT_RANK[a.trustTier ?? "TIER_3_PERLU_VERIFIKASI"] -
+      TIER_SORT_RANK[b.trustTier ?? "TIER_3_PERLU_VERIFIKASI"];
+    if (tierDiff !== 0) return tierDiff;
+    const sevDiff = SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity];
+    if (sevDiff !== 0) return sevDiff;
+    return parseOccurredMs(b.occurredAt) - parseOccurredMs(a.occurredAt) || a.id.localeCompare(b.id);
+  })[0];
+  const wouldLoseTier =
+    TIER_SORT_RANK[bestMember.trustTier ?? "TIER_3_PERLU_VERIFIKASI"] <
+    TIER_SORT_RANK[merged.trustTier ?? "TIER_3_PERLU_VERIFIKASI"];
+  const base: IncidentRecord = wouldLoseTier
+    ? {
+        ...bestMember,
+        severity: merged.severity,
+        occurredAt: merged.occurredAt,
+        kabupatenCodes: merged.kabupatenCodes,
+        kabupatenNames: merged.kabupatenNames,
+        kalurahanNames: merged.kalurahanNames,
+        kalurahanCount: merged.kalurahanCount,
+        corroboratingSources: merged.corroboratingSources,
+      }
+    : merged;
+  return { ...base, id: anchor.id };
 }
 
 /**
@@ -856,63 +975,72 @@ export function classifyTrustTier(
     buckets.set(key, list);
   }
 
+  // Keluaran jalur berita (sebelum deduplikasi lintas-klaster N20-2) beserta waktu terbit MENTAH terawal dari butir
+  // di baliknya (dasar id pin yang stabil pada penggabungan tahap-2).
+  const newsOutputs: IncidentRecord[] = [];
+  const firstSeenMsById = new Map<string, number>();
+  const pushNewsOutput = (result: IncidentRecord, members: readonly IncidentRecord[]): void => {
+    newsOutputs.push(result);
+    firstSeenMsById.set(result.id, Math.min(...members.map((member) => parseOccurredMs(member.occurredAt))));
+  };
+
   for (const bucketItems of buckets.values()) {
     // Urutkan kronologis naik agar klaster 24 jam bersifat deterministik
     const chronological = [...bucketItems].sort(
       (a, b) => parseOccurredMs(a.occurredAt) - parseOccurredMs(b.occurredAt)
     );
 
-    const clusters: IncidentRecord[][] = [];
-    for (const item of chronological) {
-      const itemMs = parseOccurredMs(item.occurredAt);
-      let placed = false;
-
-      for (const cluster of clusters) {
-        const anchorMs = parseOccurredMs(cluster[cluster.length - 1].occurredAt);
-        const within24h =
-          itemMs === 0 ||
-          anchorMs === 0 ||
-          Math.abs(itemMs - anchorMs) <= CORROBORATION_WINDOW_MS;
-
-        if (within24h) {
-          cluster.push(item);
-          placed = true;
-          break;
-        }
-      }
-
-      if (!placed) {
-        clusters.push([item]);
-      }
-    }
+    // Butir berlokasi KASAR (provinsi/nasional atau "kabupaten semu" provinsi-lebar) berbagi satu ember wilayah
+    // padahal dapat berasal dari kejadian yang berbeda (tangkapan nyata: tiga puting beliung berbeda di Jawa Barat,
+    // banjir Kota Bima vs Dompu di NTB ikut "saling menguatkan"). Untuk butir seperti itu klaster dibentuk dari token
+    // pembeda judul (nama tempat, N20-2); butir berlokasi kabupaten/kalurahan spesifik tetap memakai rantai 24 jam
+    // N17 apa adanya.
+    const clusters: IncidentRecord[][] = [
+      ...chainClusterWithin24h(chronological.filter((item) => !isCoarseNewsLocation(item))),
+      ...groupNewsDuplicates(chronological.filter(isCoarseNewsLocation), {
+        windowHours: CORROBORATION_WINDOW_MS / 3_600_000,
+      }),
+    ];
 
     for (const cluster of clusters) {
+      // Penerbit berbeda dihitung dari sumber penguat tiap butir (butir yang sudah membawa banyak penerbit
+      // tidak lagi dihitung satu penerbit), bukan hanya `sourceName`.
       const uniquePublishers = new Set(
-        cluster.map((c) => normalizePublisherKey(c.sourceName))
+        cluster.flatMap((c) => mediaSourcesOf(c).map((s) => normalizePublisherKey(s.sourceName)))
       );
 
       if (uniquePublishers.size >= 2) {
         // Minimal 2 media kredibel berbeda dalam <= 24 jam -> gabung & naik ke TIER_2_TERKONFIRMASI
-        output.push(mergeNewsCluster(cluster));
+        pushNewsOutput(mergeNewsCluster(cluster), cluster);
       } else {
         // Media tunggal: cek Fast-Track Media Whitelist Dampak Keras (N17-1) sebelum tetap Tier 3
         for (const single of cluster) {
           if (isEligibleForFastTrackWhitelist(single)) {
-            output.push(promoteSingleFastTrackNews(single));
+            pushNewsOutput(promoteSingleFastTrackNews(single), [single]);
           } else {
-            output.push({
-              ...single,
-              authorityCode: "MEDIA",
-              officialStatus: null,
-              verificationStatus: "PERLU_VERIFIKASI",
-              trustTier: "TIER_3_PERLU_VERIFIKASI",
-              trustBadgeLabel: TRUST_TIER_LABELS.TIER_3_PERLU_VERIFIKASI,
-              corroboratingSources: ensureCorroboratingSources(single, "MEDIA"),
-            });
+            pushNewsOutput(
+              {
+                ...single,
+                authorityCode: "MEDIA",
+                officialStatus: null,
+                verificationStatus: "PERLU_VERIFIKASI",
+                trustTier: "TIER_3_PERLU_VERIFIKASI",
+                trustBadgeLabel: TRUST_TIER_LABELS.TIER_3_PERLU_VERIFIKASI,
+                corroboratingSources: ensureCorroboratingSources(single, "MEDIA"),
+              },
+              [single]
+            );
           }
         }
       }
     }
+  }
+
+  // Deduplikasi lintas media (N20-2): judul berbeda yang melaporkan KEJADIAN yang sama (bahaya sekeluarga,
+  // provinsi sama, ≤ 48 jam, berbagi token pembeda seperti nama tempat) menjadi SATU insiden dengan sumber
+  // penguat gabungan — bukan puluhan pin. Fusi BMKG × media (N17) sudah selesai di atas dan tidak disentuh.
+  for (const group of groupNewsDuplicates(newsOutputs)) {
+    output.push(group.length === 1 ? group[0] : mergeDuplicateNewsGroup(group, firstSeenMsById));
   }
 
   // Urutkan deterministik: Tier 1 -> Tier 2 -> Tier 3, lalu terbaru di atas

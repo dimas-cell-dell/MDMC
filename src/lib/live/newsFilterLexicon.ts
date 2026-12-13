@@ -488,6 +488,13 @@ export const BLOCKED_DOMAINS: readonly string[] = [
   "tokopedia.com",
   "shopee.co.id",
   "blibli.com",
+  // Perluasan N20-2: pasar daring/lapak dagang bukan penerbit berita (tangkapan RSS nyata memuat artikel
+  // "advertorial" pada subdomain toko) — dicocokkan sebagai potongan nama domain/penerbit.
+  "qoo10.",
+  "lazada.",
+  "bukalapak.com",
+  "olx.co.id",
+  "zalora.",
   "bolasport.com",
   "bola.net",
   "detik.com/sport",
@@ -646,6 +653,44 @@ export const EVENT_VERBS: readonly string[] = [
   "diguyur",
   "dibakar",
   "dilahap",
+  // --- Perluasan N20-2 (hasil audit golden set + RSS nyata; lihat docs/AUDIT-FILTER-BERITA.md §5) ---
+  // Kerusakan/kehancuran sebagai kata kerja ("Longsor ... Rusak 33 Rumah", "Puting Beliung Hancurkan 70 Rumah")
+  "merusak",
+  "rusak",
+  "menghancurkan",
+  "hancurkan",
+  "hancur",
+  "menghanguskan",
+  "hanguskan",
+  "hangus",
+  "memporak porandakan",
+  "porak poranda",
+  "luluh lantak",
+  // Pengepungan/penyebaran air & api ("Dikepung Banjir", "Api Meluas")
+  "mengepung",
+  "dikepung",
+  "meluas",
+  "meluber",
+  "luber",
+  "menggerus",
+  "tergerus",
+  // Angin & vulkanik ("Terhempas Angin", "Luncurkan Awan Panas", "Semburkan Lava Pijar")
+  "menerbangkan",
+  "diterbangkan",
+  "terhempas",
+  "meluncurkan",
+  "luncurkan",
+  "melontarkan",
+  "semburkan",
+  "menyembur",
+  // Guncangan gempa ("Gempa Goyang Mentawai")
+  "menggoyang",
+  "goyang",
+  // Api & asap yang menyelimuti ("Karhutla Lahap 40 Hektare ...", "Kabut Asap Selimuti Palembang")
+  "lahap",
+  "menyelimuti",
+  "selimuti",
+  "diselimuti",
 ] as const;
 
 /**
@@ -756,6 +801,16 @@ export const IMPACT_CUES_CASUALTY: readonly string[] = [
   "krisis air bersih",
   "antre air bersih",
   "droping air bersih",
+  // --- Perluasan N20-2 ---
+  "menewaskan",
+  "korban tewas",
+  "terluka",
+  "korban luka",
+  "kesulitan air bersih",
+  "kekurangan air bersih",
+  "dropping air bersih",
+  "dropping air",
+  "droping air",
 ] as const;
 
 export const IMPACT_CUES_DAMAGE: readonly string[] = [
@@ -791,6 +846,13 @@ export const IMPACT_CUES_DAMAGE: readonly string[] = [
   "jalan lintas",
   "jalur terputus",
   "akses terputus",
+  // --- Perluasan N20-2 ---
+  "rumah retak",
+  "rumah miring",
+  "bangunan rusak",
+  "atap rusak",
+  "rusak parah",
+  "gagal panen",
 ] as const;
 
 export const IMPACT_CUES_EMERGENCY_OPS: readonly string[] = [
@@ -801,6 +863,9 @@ export const IMPACT_CUES_EMERGENCY_OPS: readonly string[] = [
   "tim sar diterjunkan",
   "operasi sar",
   "pencarian korban",
+  // Pencarian korban yang sedang berlangsung ("Alat Berat dan K9 Dikerahkan Cari Korban Longsor").
+  "cari korban",
+  "mencari korban",
   "trc bpbd di lokasi",
   "relawan dikerahkan",
 ] as const;
@@ -809,6 +874,148 @@ export const IMPACT_CUES: readonly string[] = [
   ...IMPACT_CUES_CASUALTY,
   ...IMPACT_CUES_DAMAGE,
   ...IMPACT_CUES_EMERGENCY_OPS,
+] as const;
+
+/**
+ * Dampak "lemah" (N20-2): muncul juga pada berita bantuan/kunjungan/penyaluran sekalipun tidak ada kejadian
+ * baru ("warga terdampak banjir menerima bantuan", "dropping air dilanjutkan"). Boleh menambah skor, tetapi
+ * TIDAK cukup sebagai bukti kejadian kuat pada judul (dipakai lapisan tolak "respons" & "hoaks").
+ */
+export const WEAK_IMPACT_CUES: readonly string[] = [
+  "terdampak",
+  "kk terdampak",
+  "jiwa terdampak",
+  "pengungsi",
+  "mengungsi",
+  "evakuasi",
+  "dievakuasi",
+  "terisolir",
+  "terisolasi",
+  "krisis air bersih",
+  "antre air bersih",
+  "droping air bersih",
+  "dropping air bersih",
+  "dropping air",
+  "droping air",
+  "kesulitan air bersih",
+  "kekurangan air bersih",
+  "ketinggian air",
+  "jalur nasional",
+  "jalan lintas",
+] as const;
+
+/**
+ * Impact cue KUAT = korban jiwa/luka dan kerusakan fisik (di luar `WEAK_IMPACT_CUES`).
+ * Dihitung sekali saat modul dimuat (deterministik).
+ */
+export const STRONG_IMPACT_CUES: readonly string[] = [
+  ...IMPACT_CUES_CASUALTY,
+  ...IMPACT_CUES_DAMAGE,
+].filter((cue) => !WEAK_IMPACT_CUES.includes(cue));
+
+// ---------------------------------------------------------------------------
+// 2.4b Kosakata bahaya terpusat untuk PRASARING (N20-2)
+// ---------------------------------------------------------------------------
+
+/**
+ * Prasaring (gerbang paling murah, dijalankan sebelum `evaluateNewsRelevance`): sebuah butir berita hanya
+ * dianalisis bila teksnya memuat setidaknya satu frasa di sini. Daftar ini MENGGANTIKAN regex sempit lama
+ * `isDisasterRelevant` (hanya ±25 kata) yang membuang diam-diam kejadian nyata yang ditulis tanpa kata
+ * "banjir/longsor/gempa" (mis. "Sungai Meluap, Rumah Terendam", "Gunung Meletus, Abu Vulkanik...",
+ * "Sumur Mengering, Dropping Air"). Prasaring HANYA melebar: tidak menerima apa pun — keputusan akhir tetap
+ * di saringan semantik fail-closed.
+ */
+export const HAZARD_VOCABULARY_PHRASES: readonly string[] = [
+  // generik kebencanaan
+  "bencana",
+  "bpbd",
+  "bnpb",
+  "pengungsi",
+  "tanggap darurat",
+  // banjir & air
+  "banjir",
+  "banjir bandang",
+  "banjir rob",
+  "banjir lahar",
+  "air bah",
+  "rob",
+  "meluap",
+  "luapan",
+  "terendam",
+  "tergenang",
+  "genangan",
+  "kebanjiran",
+  "dibanjiri",
+  "tanggul jebol",
+  "aliran deras",
+  "kali code",
+  // longsor & tanah
+  "longsor",
+  "tanah longsor",
+  "tanah bergerak",
+  "gerakan tanah",
+  "pergerakan tanah",
+  "amblas",
+  "ambles",
+  "likuifaksi",
+  "pencairan tanah",
+  // gempa & tsunami
+  "gempa",
+  "gempabumi",
+  "gempa bumi",
+  "magnitudo",
+  "tsunami",
+  // vulkanik
+  "erupsi",
+  "meletus",
+  "letusan",
+  "abu vulkanik",
+  "awan panas",
+  "lava pijar",
+  "hujan abu",
+  "merapi",
+  "lahar",
+  "lahar dingin",
+  "gunung api",
+  // cuaca & gelombang
+  "puting beliung",
+  "angin puting beliung",
+  "angin kencang",
+  "angin ribut",
+  "hujan angin",
+  "badai",
+  "siklon",
+  "topan",
+  "cuaca ekstrem",
+  "pohon tumbang",
+  "hujan es",
+  "pusaran angin",
+  "gelombang tinggi",
+  "gelombang pasang",
+  "ombak tinggi",
+  "abrasi",
+  // kekeringan & karhutla
+  "kekeringan",
+  "kemarau",
+  "mengering",
+  "krisis air bersih",
+  "kesulitan air bersih",
+  "dropping air",
+  "droping air",
+  "waduk menyusut",
+  "karhutla",
+  "kebakaran hutan",
+  "kebakaran lahan",
+  "kabut asap",
+  "titik panas",
+  "hotspot",
+  "hutan terbakar",
+  "lahan terbakar",
+] as const;
+
+/** Pola numerik pelengkap kosakata prasaring (pada teks ternormalisasi): "gelombang 4 meter", "M 5,3". */
+export const HAZARD_VOCABULARY_PATTERNS: readonly RegExp[] = [
+  /\bgelombang (?:setinggi )?\d{1,2}(?: \d)?(?: sampai \d{1,2})? meter\b/,
 ] as const;
 
 // ---------------------------------------------------------------------------

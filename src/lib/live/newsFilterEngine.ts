@@ -16,13 +16,21 @@ import {
   PREVENTION_REGEX_RULES,
   RESOLUTION_CUES,
   SOFT_PENALTY_PHRASES,
+  STRONG_IMPACT_CUES,
   TITLE_PREVENTION_PREFIX_REGEX,
+  WEAK_IMPACT_CUES,
   isBlockedDomain,
   matchEventVerbsWithMorphology,
   matchLexiconPhrases,
   normalizeLexiconText,
   stripPublisherFromNewsText,
 } from "@/lib/live/newsFilterLexicon";
+import {
+  detectHazardOccurrence,
+  detectNewsRejectLayers,
+  extractMainClause,
+  hasActualHazardNoun,
+} from "@/lib/live/newsRejectRules";
 import {
   geocodeCleanNewsText,
   geocodeIndonesiaText,
@@ -53,6 +61,23 @@ export interface NewsRelevanceResult extends NewsFilterAudit {
   isAmbiguousZone: boolean;
   matchedEmergencyOpsCues: string[];
 }
+
+/**
+ * Kata kerja kejadian yang juga lazim pada kalimat prakiraan/ancaman ("Hujan Berpotensi Meluas", "Banjir
+ * Mengancam ...") — tidak dihitung sebagai bukti kejadian KONKRET oleh lapisan tolak "prakiraan" (N20-2).
+ */
+const FORECAST_SOFT_VERBS: readonly string[] = [
+  "meluas",
+  "meluber",
+  "luber",
+  "mengancam",
+  "mengintai",
+  "terancam",
+];
+
+/** Istilah vulkanologi "kolom abu/asap/erupsi ..." (bukan rubrik opini "kolom"). */
+const VOLCANIC_COLUMN_REGEX =
+  /\bkolom (?:abu|asap|api|awan|erupsi|lava|pijar|air|letusan|vulkanik|gas)\b/g;
 
 export type AiNewsCategory =
   | "KEJADIAN_AKTIF"
@@ -234,8 +259,17 @@ export function evaluateNewsRelevance(
     normClean,
     IMPACT_CUES_EMERGENCY_OPS
   );
-  const matchedHazardCues = matchLexiconPhrases(normClean, HAZARD_SPECIFIC_CUES);
-  const matchedSoftPenalties = matchLexiconPhrases(normRaw, SOFT_PENALTY_PHRASES);
+  // Isyarat bahaya = kosakata khusus bahaya + bukti kejadian yang dilaporkan lewat kata benda
+  // ("Gempa M5,3 ... Dirasakan", "Karhutla Terjadi di ...", N20-2). Label kejadian diberi awalan agar terbaca di audit.
+  const occurrenceLabels = detectHazardOccurrence(normClean);
+  const matchedHazardCues = [
+    ...matchLexiconPhrases(normClean, HAZARD_SPECIFIC_CUES),
+    ...occurrenceLabels.map((label) => `kejadian: ${label}`),
+  ];
+  // "kolom" pada daftar penalti adalah rubrik opini; "kolom abu/asap/erupsi ..." adalah istilah vulkanologi
+  // (laporan letusan) sehingga dibuang dulu sebelum mencocokkan penalti.
+  const normForPenalty = normRaw.replace(VOLCANIC_COLUMN_REGEX, " ");
+  const matchedSoftPenalties = matchLexiconPhrases(normForPenalty, SOFT_PENALTY_PHRASES);
 
   // Bukti kejadian fisik aktual langsung di judul bersih (pengecualian untuk kata imbauan/siagakan pendamping)
   const titleEventVerbs = matchEventVerbsWithMorphology(normCleanTitle);
@@ -245,6 +279,25 @@ export function evaluateNewsRelevance(
   ]);
   const hasActualEventInTitle =
     titleEventVerbs.length > 0 || titlePhysicalImpacts.length > 0;
+  // Bukti KUAT: kata kerja kejadian atau korban/kerusakan fisik — "terdampak"/"pengungsi" saja tidak cukup
+  // (berita bantuan & kunjungan pejabat selalu memuatnya).
+  const hasStrongEventInTitle =
+    titleEventVerbs.length > 0 ||
+    matchLexiconPhrases(normCleanTitle, STRONG_IMPACT_CUES).length > 0;
+  // Bukti KONKRET: kata kerja yang tidak lazim pada prakiraan ("Hujan Berpotensi Meluas", "Banjir Mengancam"),
+  // dampak kuat, atau bukti kejadian berbentuk kata benda — dipakai lapisan "prakiraan".
+  const concreteTitleVerbs = titleEventVerbs.filter(
+    (verb) => !FORECAST_SOFT_VERBS.includes(verb)
+  );
+  const hasConcreteEventInTitle =
+    concreteTitleVerbs.length > 0 ||
+    matchLexiconPhrases(normCleanTitle, STRONG_IMPACT_CUES).length > 0 ||
+    detectHazardOccurrence(normCleanTitle).length > 0;
+  // Klausa utama judul ("Kementerian PU percepat jembatan YANG rusak diterjang banjir" -> klausa utama = pemulihan).
+  const mainClause = extractMainClause(normCleanTitle);
+  const hasStrongEventInMainClause =
+    matchEventVerbsWithMorphology(mainClause).length > 0 ||
+    matchLexiconPhrases(mainClause, STRONG_IMPACT_CUES).length > 0;
 
   // 1. Domain terblokir
   const matchedBlockedDomains: string[] = [];
@@ -285,6 +338,26 @@ export function evaluateNewsRelevance(
     }
   }
 
+  // 3c. Lapisan tolak berbasis judul (N20-2): kejadian bukan bencana alam, metafora, hoaks/klarifikasi,
+  //     genre non-laporan (opini/iklan/kisah), respons/bantuan/kunjungan, dan retrospektif/pemulihan.
+  //     Lapisan "prakiraan" (peringatan/imbauan/ancaman, belum terjadi) termasuk keluarga mitigasi/kesiapsiagaan:
+  //     ia dirutekan ke `DITOLAK_MITIGASI_PENCEGAHAN` (lihat langkah 4), bukan `DITOLAK_NON_KEJADIAN`.
+  const mitigationFamilyHits: string[] = [];
+  for (const hit of detectNewsRejectLayers({
+    normTitle: normCleanTitle,
+    normBody: normClean,
+    hasActualEventInTitle,
+    hasStrongEventInTitle,
+    hasConcreteEventInTitle,
+    hasStrongEventInMainClause,
+  })) {
+    if (hit.layer === "prakiraan" || hit.layer === "pemulihan") {
+      mitigationFamilyHits.push(hit.label);
+    } else if (!coreHardRejects.includes(hit.label)) {
+      coreHardRejects.push(hit.label);
+    }
+  }
+
   // Aturan khusus `destana`: ditolak hanya bila tidak ada satupun Event Verb atau Impact Cue
   const hasDestana =
     matchLexiconPhrases(normClean, [CONDITIONAL_HARD_REJECT_DESTANA]).length > 0;
@@ -303,6 +376,12 @@ export function evaluateNewsRelevance(
       mitigationHardRejects.push(label);
     }
   };
+
+  // 4-0. Prakiraan/peringatan/ancaman tanpa bukti kejadian konkret dan pekerjaan pemulihan pascakejadian
+  //      (lapisan N20-2 "prakiraan" & "pemulihan"): keluarga mitigasi/kesiapsiagaan.
+  for (const label of mitigationFamilyHits) {
+    pushMitigation(label);
+  }
 
   // 4a. Frasa awal judul: "Cegah ...", "Antisipasi ...", "Atasi ...", "Hadapi ...", "Waspada ...", "Mitigasi ..."
   if (TITLE_PREVENTION_PREFIX_REGEX.test(cleanedTitle)) {
@@ -449,9 +528,17 @@ export function evaluateNewsRelevance(
   const isAmbiguousZone =
     score >= AMBIGUOUS_MIN_SCORE && score <= AMBIGUOUS_MAX_SCORE;
 
+  // Dampak LEMAH ("terdampak", "pengungsi", "evakuasi", ...) hanya sah sebagai bukti kejadian bila teks juga
+  // menyebut bahaya konkret ("terdampak banjir"). "Warga terdampak bencana ..." tanpa nama bahaya tidak cukup:
+  // kejadiannya tidak dapat dikenali, jadi tidak boleh membentuk pin.
+  const strongImpactMatched = matchedImpactCues.filter((cue) => !WEAK_IMPACT_CUES.includes(cue));
+  const hasWeakImpactWithHazard =
+    matchedImpactCues.length > strongImpactMatched.length && hasActualHazardNoun(normClean);
   const hasActionOrImpact =
     matchedEventVerbs.length > 0 ||
-    matchedImpactCues.length > 0 ||
+    strongImpactMatched.length > 0 ||
+    hasWeakImpactWithHazard ||
+    occurrenceLabels.length > 0 ||
     (matchedHazardCues.length > 0 && matchedEmergencyOpsCues.length > 0);
 
   // Keputusan 4: Berita penutupan murni (Resolution Cues tanpa eskalasi baru) -> tandai SELESAI_ARSIP

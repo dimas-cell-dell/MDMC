@@ -6,18 +6,19 @@
  * Pemuatan berkas JSON dilakukan oleh pemanggil (skrip CLI atau tes) lalu divalidasi lewat
  * `parseGoldenSet`.
  *
- * Jalur keputusan sengaja identik dengan `fetchNewsIncidents` (newsScraper.ts):
- *   prasaring kosakata → `evaluateNewsRelevance` → `geocodeCleanNewsText` (tanpa fallback DIY).
+ * Jalur keputusan identik dengan `fetchNewsIncidents` (newsScraper.ts) karena keduanya memakai
+ * `evaluateNewsGate` (N20-2): prasaring kosakata → usia → `evaluateNewsRelevance` → `geocodeCleanNewsText`
+ * (tanpa fallback DIY). Waktu acuan untuk tahap usia = `referenceNow` golden set (tanpa jam sistem).
  * Lapis AI opsional (Gemini) TIDAK diukur: ia butuh kunci/jaringan dan bukan bagian jalur deterministik.
  */
 
 import {
-  classifyHazardFromText,
-  geocodeCleanNewsText,
-} from "@/lib/live/indonesiaGeocoder";
-import { evaluateNewsRelevance } from "@/lib/live/newsFilterEngine";
-import { stripPublisherFromNewsText } from "@/lib/live/newsFilterLexicon";
-import { isDisasterRelevant } from "@/lib/live/newsScraper";
+  evaluateNewsGate,
+  type NewsGateDecision,
+  type NewsGateSignals,
+  type NewsGateStage,
+  type NewsGateVerdict,
+} from "@/lib/live/newsGate";
 import type { HazardType, NewsRejectCode } from "@/lib/types/incident";
 
 /* -------------------------------------------------------------------------------------------------
@@ -205,125 +206,61 @@ export function parseGoldenSet(raw: unknown): GoldenSet {
  * Keputusan saringan (jalur identik produksi)
  * ----------------------------------------------------------------------------------------------- */
 
-export type NewsVerdict = "LOLOS" | "TOLAK";
-export type DecisionStage = "prefilter" | "relevansi" | "lokasi" | "lolos";
+export type NewsVerdict = NewsGateVerdict;
+export type DecisionStage = NewsGateStage;
+export type NewsDecisionSignals = NewsGateSignals;
+export type NewsDecision = NewsGateDecision;
 
 export interface NewsDecisionInput {
   title: string;
   description: string;
   publisher: string;
   link?: string;
+  /** Tanggal terbit mentah (opsional); tanpa tanggal ⇒ tahap usia dilewati. */
+  pubDate?: string | null;
 }
 
-export interface NewsDecisionSignals {
-  eventVerbs: string[];
-  impactCues: string[];
-  hazardCues: string[];
-  hardRejects: string[];
-  softPenalties: string[];
+export interface DecideNewsOptions {
+  /** Waktu acuan (ms epoch). Golden set memakai `referenceNow`; tanpa nilai ⇒ tahap usia dilewati. */
+  nowMs?: number;
+  /** Penimpaan datar batas usia (jam); default kosong = jendela segar per bahaya (horizon 2×). */
+  maxAgeHours?: number;
 }
-
-export interface NewsDecision {
-  verdict: NewsVerdict;
-  /** Tahap tempat keputusan jatuh (untuk analisis akar masalah). */
-  stage: DecisionStage;
-  rejectCode: NewsRejectCode | null;
-  reason: string;
-  score: number;
-  /** Tebakan jenis bahaya (informatif; sama dengan yang dipakai produksi untuk pin). */
-  hazard: HazardType;
-  signals: NewsDecisionSignals;
-}
-
-const NO_SIGNALS: NewsDecisionSignals = {
-  eventVerbs: [],
-  impactCues: [],
-  hazardCues: [],
-  hardRejects: [],
-  softPenalties: [],
-};
 
 /**
- * Menjalankan satu butir berita melalui jalur yang sama dengan `fetchNewsIncidents`:
- * prasaring → saringan semantik fail-closed → geokode Indonesia tanpa fallback.
+ * Menjalankan satu butir berita melalui gerbang berlapis YANG SAMA dengan produksi
+ * (`evaluateNewsGate`: prasaring → usia → relevansi → lokasi).
+ * Bila `nowMs` tidak diberikan, `pubDate` diabaikan (audit tetap deterministik tanpa jam sistem).
  */
-export function decideNewsItem(input: NewsDecisionInput): NewsDecision {
-  const cleanTitle =
-    stripPublisherFromNewsText(input.title, input.publisher) || input.title;
-  const cleanDescription = stripPublisherFromNewsText(input.description, input.publisher);
-  const hazard = classifyHazardFromText(`${cleanTitle} ${cleanDescription}`.trim());
-
-  if (!isDisasterRelevant(`${input.title} ${input.description}`)) {
-    return {
-      verdict: "TOLAK",
-      stage: "prefilter",
-      rejectCode: null,
-      reason: "Tidak memuat kosakata bahaya pada prasaring (dibuang diam-diam oleh produksi).",
-      score: 0,
-      hazard,
-      signals: NO_SIGNALS,
-    };
-  }
-
-  const relevance = evaluateNewsRelevance({
-    title: input.title,
-    description: input.description,
-    sourceUrl: input.link,
-    publisher: input.publisher,
-    sourceType: "BERITA",
-  });
-  const signals: NewsDecisionSignals = {
-    eventVerbs: relevance.matchedEventVerbs,
-    impactCues: relevance.matchedImpactCues,
-    hazardCues: relevance.matchedHazardCues,
-    hardRejects: relevance.matchedHardRejects,
-    softPenalties: relevance.matchedSoftPenalties,
-  };
-
-  if (!relevance.accepted && !relevance.hasResolutionSignal) {
-    return {
-      verdict: "TOLAK",
-      stage: "relevansi",
-      rejectCode: relevance.rejectCode,
-      reason: relevance.reason,
-      score: relevance.score,
-      hazard,
-      signals,
-    };
-  }
-
-  const geo = geocodeCleanNewsText(input.title, input.description, input.publisher);
-  if (!geo) {
-    return {
-      verdict: "TOLAK",
-      stage: "lokasi",
-      rejectCode: "DITOLAK_LOKASI_TIDAK_DIKENAL",
-      reason: "Lokasi Indonesia spesifik tidak dikenali pada teks bersih (fallback DIY dilarang).",
-      score: relevance.score,
-      hazard,
-      signals,
-    };
-  }
-
-  return {
-    verdict: "LOLOS",
-    stage: "lolos",
-    rejectCode: null,
-    reason: relevance.reason,
-    score: relevance.score,
-    hazard,
-    signals,
-  };
+export function decideNewsItem(
+  input: NewsDecisionInput,
+  options: DecideNewsOptions = {}
+): NewsDecision {
+  const hasClock = typeof options.nowMs === "number" && Number.isFinite(options.nowMs);
+  return evaluateNewsGate(
+    {
+      title: input.title,
+      description: input.description,
+      publisher: input.publisher,
+      link: input.link,
+      pubDate: hasClock ? input.pubDate : null,
+    },
+    { nowMs: hasClock ? (options.nowMs as number) : 0, maxAgeHours: options.maxAgeHours }
+  );
 }
 
-export function decideGoldenItem(item: GoldenItem): NewsDecision {
-  return decideNewsItem({
-    title: item.title,
-    description: item.snippet,
-    publisher: item.publisher,
-  });
+/** Keputusan untuk butir golden set; usia dihitung terhadap `referenceNow` set tersebut. */
+export function decideGoldenItem(item: GoldenItem, referenceNowMs?: number): NewsDecision {
+  return decideNewsItem(
+    {
+      title: item.title,
+      description: item.snippet,
+      publisher: item.publisher,
+      pubDate: item.pubDate,
+    },
+    { nowMs: referenceNowMs }
+  );
 }
-
 /* -------------------------------------------------------------------------------------------------
  * Metrik
  * ----------------------------------------------------------------------------------------------- */
@@ -425,6 +362,7 @@ export function computeAuditMetrics(entries: readonly AuditEntry[]): AuditResult
   const perHazard = emptyHazardRecall();
   const falseNegativeStages: Record<DecisionStage, number> = {
     prefilter: 0,
+    usia: 0,
     relevansi: 0,
     lokasi: 0,
     lolos: 0,
@@ -508,10 +446,14 @@ export function computeAuditMetrics(entries: readonly AuditEntry[]): AuditResult
   };
 }
 
-/** Menjalankan keputusan pada seluruh golden set lalu menghitung metrik. */
+/**
+ * Menjalankan keputusan pada seluruh golden set lalu menghitung metrik.
+ * Keputusan bawaan memakai `referenceNow` set sebagai jam acuan tahap usia (deterministik).
+ */
 export function runGoldenAudit(
   set: GoldenSet,
-  decide: (item: GoldenItem) => NewsDecision = decideGoldenItem
+  decide: (item: GoldenItem) => NewsDecision = (item) =>
+    decideGoldenItem(item, Date.parse(set.referenceNow))
 ): AuditResult {
   const entries: AuditEntry[] = set.items.map((item) => {
     const decision = decide(item);
@@ -610,7 +552,9 @@ export function formatAuditReport(
   lines.push(
     `AUDIT FILTER BERITA BENCANA ALAM — golden set v${set.versi}: ${metrics.total} butir (${metrics.positives} positif / ${metrics.negatives} negatif)`
   );
-  lines.push("Jalur: prasaring kosakata → evaluateNewsRelevance → geocodeCleanNewsText (deterministik; tanpa AI/jaringan)");
+  lines.push(
+    "Jalur: prasaring kosakata → usia (horizon 2× jendela segar per bahaya) → evaluateNewsRelevance → geocodeCleanNewsText (deterministik; tanpa AI/jaringan)"
+  );
   lines.push("");
   lines.push(`Matriks   : TP=${metrics.tp}  FP=${metrics.fp}  FN=${metrics.fn}  TN=${metrics.tn}`);
   for (const check of checkAuditThresholds(metrics)) {
@@ -644,7 +588,7 @@ export function formatAuditReport(
     `Klasifikasi jenis bahaya (informatif): ${metrics.hazardClassification.correct}/${metrics.hazardClassification.evaluated} (${pct(metrics.hazardClassification.ratio)})`
   );
   lines.push(
-    `Positif yang gugur per tahap: prasaring=${metrics.falseNegativeStages.prefilter} · relevansi=${metrics.falseNegativeStages.relevansi} · lokasi=${metrics.falseNegativeStages.lokasi}`
+    `Positif yang gugur per tahap: prasaring=${metrics.falseNegativeStages.prefilter} · usia=${metrics.falseNegativeStages.usia} · relevansi=${metrics.falseNegativeStages.relevansi} · lokasi=${metrics.falseNegativeStages.lokasi}`
   );
   lines.push("");
   lines.push(`FALSE POSITIVE (${result.falsePositives.length}) — seharusnya TOLAK tetapi LOLOS:`);

@@ -3811,7 +3811,7 @@ export function RadarCommandMap({
                     type="button"
                     data-testid="map-hud-jump-qrd"
                     onClick={() => onQuickActionFromMap?.("qrd")}
-                    className="inline-flex items-center justify-center gap-0.5 rounded-md bg-emerald-600 px-1.5 py-1 font-bold text-white hover:bg-emerald-500 transition"
+                    className="inline-flex items-center justify-center gap-0.5 rounded-md bg-emerald-700 px-1.5 py-1 font-bold text-white hover:bg-emerald-600 transition"
                   >
                     <Zap className="h-2.5 w-2.5 text-amber-200" aria-hidden="true" />
                     QRD
@@ -4488,7 +4488,7 @@ export function RadarCommandMap({
                   onClick={() => setSelectedForecastIdx(idx)}
                   className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold transition ${
                     active
-                      ? "bg-sky-500 text-white shadow-xs"
+                      ? "bg-sky-700 text-white shadow-xs"
                       : "bg-white/10 text-slate-200 hover:bg-white/20"
                   }`}
                 >

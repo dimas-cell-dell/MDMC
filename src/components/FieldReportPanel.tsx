@@ -930,7 +930,7 @@ export function FieldReportPanel() {
                             className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                               isVerified
                                 ? "bg-emerald-700 text-white"
-                                : "bg-amber-600 text-white"
+                                : "bg-amber-700 text-white"
                             }`}
                           >
                             {isVerified ? "Terverifikasi" : "Menunggu Verifikasi"}

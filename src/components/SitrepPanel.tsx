@@ -538,6 +538,8 @@ export function SitrepPanel() {
 
               <pre
                 data-testid="sitrep-wa-preview"
+                tabIndex={0}
+                aria-label="Pratinjau pesan WhatsApp SITREP (dapat digulir dengan papan ketik)"
                 className="max-h-[420px] overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 font-sans text-[11px] leading-relaxed text-slate-900"
               >
                 {activeSitrep.waText}

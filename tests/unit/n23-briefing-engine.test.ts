@@ -179,7 +179,7 @@ describe("N23-1 - komposer briefing", () => {
     for (const briefing of [composeBriefing(simInput()), composeBriefing(liveInput())]) {
       for (const text of briefing.sentences) expect(findPersonNameHints(text)).toEqual([]);
     }
-    expect(findPersonNameHints("Hubungi Dr. Budi Santoso, M.Si")).not.toEqual([]);
+    expect(findPersonNameHints("Hubungi Dr. Budi Santoso, M.Si")).not.toEqual([]); // privacy-scan:allow (contoh negatif)
     expect(findPersonNameHints("Hubungi Ketua MDMC PWM DIY")).toEqual([]);
   });
 });

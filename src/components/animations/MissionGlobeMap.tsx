@@ -89,7 +89,7 @@ export function MissionGlobeMap({
 
       <svg
         viewBox="0 0 840 340"
-        role="img"
+        role="group"
         aria-label="Peta globe sebaran misi 38 PWM Muhammadiyah Indonesia dengan DIY sebagai pusat pilot"
         className="h-auto w-full rounded-xl border border-slate-800/90 bg-[#080F1E]"
       >
@@ -176,8 +176,17 @@ export function MissionGlobeMap({
             <g
               key={pwm.code}
               data-testid={`globe-pwm-${pwm.code}`}
-              aria-label={`${pwm.name} (${pwm.code}) — ${pwm.pilotNote}`}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSelected}
+              aria-label={`${isPilot ? "DIY (PILOT) " : ""}${pwm.name} (${pwm.code}) — ${pwm.pilotNote}`}
               onClick={() => onSelectPwm?.(pwm)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelectPwm?.(pwm);
+                }
+              }}
               className="cursor-pointer"
             >
               {isPilot && (
@@ -219,6 +228,7 @@ export function MissionGlobeMap({
               />
               {isPilot && (
                 <text
+                  aria-hidden="true"
                   x={pt.x + 12}
                   y={pt.y + 4}
                   fill="#A7F3D0"

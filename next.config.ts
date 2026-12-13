@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { SECURITY_HEADERS } from "./src/lib/security/headers";
 
 /**
  * Direktori keluaran build dapat diganti lewat `MDIS_DIST_DIR` (mis. `.next-verify`) agar build
@@ -14,6 +15,10 @@ const nextConfig: NextConfig = {
   distDir: resolveDistDir(),
   serverExternalPackages: ["@libsql/client"],
   poweredByHeader: false,
+  // N24-2: header keamanan dasar untuk seluruh rute (lihat src/lib/security/headers.ts).
+  async headers() {
+    return [{ source: "/(.*)", headers: SECURITY_HEADERS.map((header) => ({ key: header.key, value: header.value })) }];
+  },
   outputFileTracingIncludes: {
     "/api/**": [
       "./data/region/diy/**/*",

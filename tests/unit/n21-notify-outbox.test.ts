@@ -66,7 +66,7 @@ describe("N21-4 · titik akhir penerima", () => {
       { recipientId: U1, channel: "web_push", address: JSON.stringify({ endpoint: "http://tidak-aman.test/x", keys: { p256dh: "a", auth: "b" } }) },
       { recipientId: U1, channel: "telegram", address: "abc" },
       { recipientId: U1, channel: "whatsapp", address: "12" },
-      { recipientId: U1, channel: "sms", address: "08123456789" },
+      { recipientId: U1, channel: "sms", address: "081200000001" },
     ];
     for (const item of bad) {
       const res = await registerEndpoint(

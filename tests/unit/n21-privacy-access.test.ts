@@ -33,7 +33,7 @@ const prevEnv = {
 
 const PII_NAME = "Budi Santoso Fiktif";
 const PII_CONTACT = "0812-0000-9999 (SIMULASI)";
-const PII_NOTE = "Hubungi Pak Budi lewat kakaknya";
+const PII_NOTE = "Hubungi Pak Budi lewat kakaknya"; // privacy-scan:allow (contoh nama generik untuk uji penolakan nama orang)
 
 function req(path: string, method: string, headers: Record<string, string> = {}, body?: unknown): NextRequest {
   return new NextRequest(`http://127.0.0.1:3000${path}`, {

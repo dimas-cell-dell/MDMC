@@ -485,10 +485,10 @@ export function AssessmentPanel() {
           {activeTab === "I" && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
               <div className="sm:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="asm-f1" className="block font-semibold text-slate-700 mb-1">
                   Judul Kejadian &amp; Kaji Cepat
                 </label>
-                <input
+                <input id="asm-f1"
                   type="text"
                   value={sections.I.kejadianTitle}
                   onChange={(e) =>
@@ -501,10 +501,10 @@ export function AssessmentPanel() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="asm-f2" className="block font-semibold text-slate-700 mb-1">
                   Kabupaten / Kota
                 </label>
-                <select
+                <select id="asm-f2"
                   value={sections.I.kabupaten}
                   onChange={(e) => {
                     const kab = e.target.value;
@@ -525,10 +525,10 @@ export function AssessmentPanel() {
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="asm-f3" className="block font-semibold text-slate-700 mb-1">
                   Jenis Bencana (7 Profil MDIS)
                 </label>
-                <select
+                <select id="asm-f3"
                   value={sections.I.jenisBencana}
                   onChange={(e) =>
                     setSections({
@@ -548,10 +548,10 @@ export function AssessmentPanel() {
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="asm-f4" className="block font-semibold text-slate-700 mb-1">
                   Jendela Kaji Cepat
                 </label>
-                <select
+                <select id="asm-f4"
                   value={windowHours}
                   onChange={(e) => setWindowHours(e.target.value)}
                   className="w-full rounded-md border border-slate-300 px-3 py-1.5"
@@ -562,10 +562,10 @@ export function AssessmentPanel() {
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-blue-900 mb-1">
+                <label htmlFor="asm-f5" className="block font-semibold text-blue-900 mb-1">
                   Status Resmi BMKG/PVMBG/BPBD (Input Manual Terpisah)
                 </label>
-                <input
+                <input id="asm-f5"
                   type="text"
                   value={sections.I.statusResmiPemerintah}
                   onChange={(e) =>
@@ -681,10 +681,10 @@ export function AssessmentPanel() {
                 ] as const
               ).map(([field, label]) => (
                 <div key={field}>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="asm-f6" className="block font-semibold text-slate-700 mb-1">
                     {label} (SIMULASI)
                   </label>
-                  <input
+                  <input id="asm-f6"
                     type="number"
                     min={0}
                     value={sections.III[field]}
@@ -705,10 +705,10 @@ export function AssessmentPanel() {
           {activeTab === "IV" && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="asm-f7" className="block font-semibold text-slate-700 mb-1">
                   Jembatan Rusak / Tertimbun (unit)
                 </label>
-                <input
+                <input id="asm-f7"
                   type="number"
                   min={0}
                   value={sections.IV.jembatanRusak}
@@ -722,10 +722,10 @@ export function AssessmentPanel() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="asm-f8" className="block font-semibold text-slate-700 mb-1">
                   Jalan Terputus / Tergenang (km)
                 </label>
-                <input
+                <input id="asm-f8"
                   type="number"
                   min={0}
                   step="0.1"
@@ -740,10 +740,10 @@ export function AssessmentPanel() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="asm-f9" className="block font-semibold text-slate-700 mb-1">
                   Status Sinyal Seluler (Logika Bersyarat)
                 </label>
-                <select
+                <select id="asm-f9"
                   value={sections.IV.sinyalSeluler}
                   onChange={(e) =>
                     setSections({
@@ -894,10 +894,10 @@ export function AssessmentPanel() {
                 ] as const
               ).map(([field, label]) => (
                 <div key={field}>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="asm-f10" className="block font-semibold text-slate-700 mb-1">
                     {label}
                   </label>
-                  <textarea
+                  <textarea id="asm-f10"
                     rows={2}
                     value={sections.VI[field]}
                     onChange={(e) =>
@@ -946,10 +946,10 @@ export function AssessmentPanel() {
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="asm-f11" className="block font-semibold text-slate-700 mb-1">
                     Sekolah Umum Libur/Terdampak
                   </label>
-                  <input
+                  <input id="asm-f11"
                     type="number"
                     min={0}
                     value={sections.VII.sekolahUmumLibur}
@@ -966,10 +966,10 @@ export function AssessmentPanel() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="asm-f12" className="block font-semibold text-slate-700 mb-1">
                     Catatan Dampak Ekonomi &amp; Mata Pencaharian
                   </label>
-                  <input
+                  <input id="asm-f12"
                     type="text"
                     value={sections.VII.catatanEkonomi}
                     onChange={(e) =>
@@ -1099,10 +1099,10 @@ export function AssessmentPanel() {
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="asm-f13" className="block font-semibold text-slate-700 mb-1">
                     Relawan Lokal MDMC / Ortom Aktif
                   </label>
-                  <input
+                  <input id="asm-f13"
                     type="number"
                     min={0}
                     value={sections.IX.relawanLokalAktif}
@@ -1119,10 +1119,10 @@ export function AssessmentPanel() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="asm-f14" className="block font-semibold text-slate-700 mb-1">
                     Logistik Awal Tersedia
                   </label>
-                  <input
+                  <input id="asm-f14"
                     type="text"
                     value={sections.IX.logistikAwalTersedia}
                     onChange={(e) =>
@@ -1155,10 +1155,10 @@ export function AssessmentPanel() {
           {activeTab === "X" && (
             <div className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="asm-f15" className="block font-semibold text-slate-700 mb-1">
                   Usulan Skala Respons Internal MDMC (usulan)
                 </label>
-                <input
+                <input id="asm-f15"
                   type="text"
                   value={sections.X.usulanSkala}
                   onChange={(e) =>
@@ -1171,10 +1171,10 @@ export function AssessmentPanel() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="asm-f16" className="block font-semibold text-slate-700 mb-1">
                   Rekomendasi Tindak Lanjut &amp; Pengesahan Pengiriman
                 </label>
-                <textarea
+                <textarea id="asm-f16"
                   rows={3}
                   value={sections.X.rekomendasiTindakLanjut}
                   onChange={(e) =>

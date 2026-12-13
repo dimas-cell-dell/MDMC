@@ -309,7 +309,7 @@ export function IncidentDirectoryPanel({
                 type="button"
                 data-testid="directory-switch-live-btn"
                 onClick={() => setMode("live")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700 bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 transition"
               >
                 <Radio className="h-3.5 w-3.5" aria-hidden="true" />
                 Beralih ke Mode Live

@@ -822,7 +822,7 @@ export function NeedsPanel() {
                     <span
                       className={`rounded px-1 py-0.2 ${
                         active
-                          ? "bg-white/20 text-emerald-50"
+                          ? "bg-emerald-950/50 text-white"
                           : hp.category === "geologi"
                             ? "bg-rose-100 text-rose-900"
                             : hp.category === "hidrometeorologi_kering"
@@ -833,7 +833,7 @@ export function NeedsPanel() {
                       {catShort}
                     </span>
                     <span
-                      className={active ? "text-emerald-100" : "text-slate-400"}
+                      className={active ? "text-emerald-100" : "text-slate-600"}
                     >
                       {hp.operationDays} hr
                     </span>
@@ -850,7 +850,7 @@ export function NeedsPanel() {
                   </div>
                   <div
                     className={`text-[10px] truncate ${
-                      active ? "text-emerald-200" : "text-slate-500"
+                      active ? "text-emerald-50" : "text-slate-600"
                     }`}
                   >
                     {preset.areaKm2} km² · rate {hp.displacedRateLabel}

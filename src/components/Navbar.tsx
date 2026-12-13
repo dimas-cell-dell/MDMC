@@ -281,14 +281,14 @@ export function Navbar() {
       data-app-mode={appMode}
       className={`sticky top-0 z-30 border-b backdrop-blur-md transition-colors ${
         isLiveMode
-          ? "border-emerald-500/25 bg-[#060A13]/95 text-[#F8FAFC]"
-          : "border-amber-400/55 bg-[#0B1222]/95 text-[#F8FAFC]"
+          ? "border-emerald-500/25 bg-[#060A13] text-[#F8FAFC]"
+          : "border-amber-400/55 bg-[#0B1222] text-[#F8FAFC]"
       }`}
     >
       {/* Baris Tunggal Utama (56px) */}
       <div
         ref={navContainerRef}
-        className="mx-auto flex h-14 max-w-[1640px] items-center justify-between gap-2 px-3 sm:px-4"
+        className="mx-auto flex min-h-14 max-w-[1640px] flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-1 sm:px-4"
       >
         {/* Kiri: Brand + Status Mode */}
         <Link href="/" className="flex shrink-0 items-center gap-2">
@@ -334,7 +334,7 @@ export function Navbar() {
         <nav
           aria-label="Navigasi Utama MDIS"
           data-testid="main-navbar"
-          className="flex items-center gap-0.5 sm:gap-1"
+          className="flex flex-wrap items-center gap-0.5 sm:gap-1"
         >
           {/* 1. Peta Radar */}
           <Link
@@ -436,7 +436,7 @@ export function Navbar() {
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
               pathname.startsWith("/kesiapan-pilot")
                 ? isLiveMode
-                  ? "bg-emerald-600 text-white shadow-xs"
+                  ? "bg-emerald-700 text-white shadow-xs"
                   : "bg-amber-400 text-slate-950 shadow-xs"
                 : "text-slate-200 hover:bg-white/10 hover:text-white"
             }`}
@@ -512,7 +512,7 @@ export function Navbar() {
               data-testid="mode-switch-live"
               className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                 isLiveMode
-                  ? "bg-emerald-600 text-white shadow-sm"
+                  ? "bg-emerald-700 text-white shadow-sm"
                   : "text-slate-300 hover:bg-white/10 hover:text-white"
               }`}
             >

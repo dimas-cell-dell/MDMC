@@ -234,3 +234,13 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 
 - Langkah berita Live memakai muatan peta tiruan (bukan umpan RSS hidup) dan gerbang saringan atas fixture golden set; adaptor berita sisi server tidak diuji ujung-ke-ujung tanpa jaringan.
 - Pengiriman notifikasi nyata (Telegram/WhatsApp/email) tidak pernah diuji: hanya mode DRY_RUN dan kotak keluar.
+
+## 21. Audit mutu (N24-2)
+
+- **CSP hanya sebagian** (`frame-ancestors`, `object-src`, `base-uri`, `form-action`); tidak ada `script-src`/`style-src` karena skrip inline Next.js tanpa nonce. XSS tetap bergantung pada escape React dan tidak adanya `dangerouslySetInnerHTML` atas masukan pengguna.
+- **Penjaga laju per proses dalam memori:** hilang saat server dihidupkan ulang, tidak dibagi antarinstans, dan di balik proksi tanpa `x-forwarded-for` semua klien berbagi satu ember. Hanya 3 rute tulis publik yang dijaga; rute `login` memiliki penguncian akun dan `RATE_LIMITED` sendiri (N21).
+- **17 rute lama tanpa zod** (validasi manual `typeof`), tidak ada batas ukuran badan global di luar bawaan Next.js.
+- **Pemindai privasi berbasis pola:** tidak menangkap nama orang nyata tanpa honorifik, nomor tanpa pola umum, atau data dalam gambar/PDF biner. Hasil 0 temuan berarti "tidak ada pola yang dikenali", bukan jaminan.
+- **Audit axe** hanya `serious`/`critical` pada 28 rute desktop dan 10 rute ponsel; `moderate`/`minor` belum diaudit. Target sentuh Navbar 28 px (< 44 px). Modul di dalam iframe tur diaudit lewat rute modulnya, bukan di dalam bingkai.
+- **Luring:** diuji dengan memutus permintaan non-lokal; Wi-Fi tanpa internet (`navigator.onLine = true`) dapat memicu kaskade tile peta radar pada tema non-`dark`.
+- **Teks lencana Awas hitam** (bukan putih) demi kontras 5,25:1; tampilan berbeda dari praktik umum peta peringatan.

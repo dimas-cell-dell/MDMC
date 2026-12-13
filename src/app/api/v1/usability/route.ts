@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getReadyOpsDb } from "@/db";
 import { aggregateUsability, countSessions, insertSession, MAX_USABILITY_SESSIONS } from "@/lib/usability/store";
 import { parseSubmission } from "@/lib/usability/sus";
+import { createRateLimiter } from "@/lib/security/rateLimit";
+import { enforceRateLimit } from "@/lib/security/rateLimitGuard";
 
 export const dynamic = "force-dynamic";
 const NO_STORE = { "cache-control": "no-store" } as const;
+/** N24-2: pembatas per IP (longgar; satu kelas peserta dapat berbagi satu IP). */
+const IP_LIMITER = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
 /** N22-4 - ringkasan agregat uji pengguna (publik; hanya angka, tanpa identitas). Kosong => `null`, bukan 0. */
 export async function GET(): Promise<NextResponse> {
@@ -17,6 +21,8 @@ export async function GET(): Promise<NextResponse> {
  * kelompok kasar, 10 jawaban SUS, dan waktu/keberhasilan tugas. Kolom lain (nama, kontak) dibuang sebelum disimpan.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const limited = enforceRateLimit(IP_LIMITER, request);
+  if (limited) return limited;
   let raw: unknown;
   try {
     raw = await request.json();

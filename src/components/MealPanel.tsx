@@ -435,10 +435,10 @@ export function MealPanel() {
               <form onSubmit={handleSubmitFeedback} className="space-y-3 text-xs">
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="mea-f1" className="block font-semibold text-slate-700 mb-1">
                       Posyan
                     </label>
-                    <input
+                    <input id="mea-f1"
                       type="text"
                       required
                       value={fbPosyan}
@@ -447,10 +447,10 @@ export function MealPanel() {
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="mea-f2" className="block font-semibold text-slate-700 mb-1">
                       Kategori
                     </label>
-                    <select
+                    <select id="mea-f2"
                       value={fbCategory}
                       onChange={(e) =>
                         setFbCategory(e.target.value as FeedbackCategory)
@@ -466,10 +466,10 @@ export function MealPanel() {
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="mea-f3" className="block font-semibold text-slate-700 mb-1">
                       Kabupaten
                     </label>
-                    <select
+                    <select id="mea-f3"
                       value={fbKab}
                       onChange={(e) => setFbKab(e.target.value)}
                       className="w-full rounded-md border border-slate-300 px-2.5 py-1.5"
@@ -482,10 +482,10 @@ export function MealPanel() {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="mea-f4" className="block font-semibold text-slate-700 mb-1">
                       Pelapor (Fiktif / Anonim)
                     </label>
-                    <input
+                    <input id="mea-f4"
                       type="text"
                       value={fbReporter}
                       onChange={(e) => setFbReporter(e.target.value)}
@@ -495,10 +495,10 @@ export function MealPanel() {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="mea-f5" className="block font-semibold text-slate-700 mb-1">
                     Topik Umpan Balik
                   </label>
-                  <input
+                  <input id="mea-f5"
                     type="text"
                     required
                     value={fbTopic}
@@ -509,10 +509,10 @@ export function MealPanel() {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="mea-f6" className="block font-semibold text-slate-700 mb-1">
                     Uraian Suara Warga
                   </label>
-                  <textarea
+                  <textarea id="mea-f6"
                     rows={3}
                     required
                     value={fbDetail}
@@ -544,10 +544,10 @@ export function MealPanel() {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="mea-f7" className="block font-semibold text-slate-700 mb-1">
                     Usulan Penyesuaian Kebutuhan (Opsional)
                   </label>
-                  <input
+                  <input id="mea-f7"
                     type="text"
                     value={fbAdjust}
                     onChange={(e) => setFbAdjust(e.target.value)}
@@ -744,10 +744,10 @@ export function MealPanel() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block font-semibold text-slate-800">
+                    <label htmlFor="mea-f8" className="block font-semibold text-slate-800">
                       Naskah Klarifikasi Data-Informasi Poskor:
                     </label>
-                    <textarea
+                    <textarea id="mea-f8"
                       rows={3}
                       value={clarifyDrafts[h.id] ?? h.clarificationDraft}
                       onChange={(e) =>
@@ -798,10 +798,10 @@ export function MealPanel() {
             </h2>
             <form onSubmit={handleCreateHoax} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="mea-f9" className="block font-semibold text-slate-700 mb-1">
                   Judul Isu / Pesan Berantai
                 </label>
-                <input
+                <input id="mea-f9"
                   type="text"
                   required
                   value={hoaxTitle}
@@ -811,10 +811,10 @@ export function MealPanel() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="mea-f10" className="block font-semibold text-slate-700 mb-1">
                   Kanal Beredar
                 </label>
-                <input
+                <input id="mea-f10"
                   type="text"
                   value={hoaxChannel}
                   onChange={(e) => setHoaxChannel(e.target.value)}
@@ -822,10 +822,10 @@ export function MealPanel() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="mea-f11" className="block font-semibold text-slate-700 mb-1">
                   Kutipan Pesan Berantai
                 </label>
-                <textarea
+                <textarea id="mea-f11"
                   rows={3}
                   required
                   value={hoaxExcerpt}
@@ -834,10 +834,10 @@ export function MealPanel() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="mea-f12" className="block font-semibold text-slate-700 mb-1">
                   Rujukan Verifikasi Silang
                 </label>
-                <input
+                <input id="mea-f12"
                   type="text"
                   value={hoaxRef}
                   onChange={(e) => setHoaxRef(e.target.value)}

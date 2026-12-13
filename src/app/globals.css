@@ -57,7 +57,7 @@ body {
 
 .siaga-badge-awas {
   background-color: rgb(255, 0, 0);
-  color: #ffffff;
+  color: #000000;
 }
 
 /* Gaya visual berbeda untuk Kelas Respons (bingkai tebal + kapital besar, bukan palet warna Siaga) */

@@ -462,10 +462,10 @@ export function LazismuPanel() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label htmlFor="lzm-f1" className="block font-semibold text-slate-700 mb-1">
                 Donatur (Fiktif / Lembaga)
               </label>
-              <input
+              <input id="lzm-f1"
                 type="text"
                 required
                 value={donorLabel}
@@ -476,10 +476,10 @@ export function LazismuPanel() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label htmlFor="lzm-f2" className="block font-semibold text-slate-700 mb-1">
                 Rekening Fiktif Lazismu DIY (Wajib berlabel SIMULASI)
               </label>
-              <select
+              <select id="lzm-f2"
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
                 className="w-full rounded-md border border-slate-300 px-2.5 py-1.5"
@@ -494,10 +494,10 @@ export function LazismuPanel() {
 
             {donType === "uang" ? (
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="lzm-f3" className="block font-semibold text-slate-700 mb-1">
                   Nominal Uang (Rp — SIMULASI)
                 </label>
-                <input
+                <input id="lzm-f3"
                   type="number"
                   min={10000}
                   step={50000}
@@ -509,10 +509,10 @@ export function LazismuPanel() {
             ) : (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="lzm-f4" className="block font-semibold text-slate-700 mb-1">
                     Nama Barang / Paket Natura
                   </label>
-                  <input
+                  <input id="lzm-f4"
                     type="text"
                     value={itemName}
                     onChange={(e) => setItemName(e.target.value)}
@@ -520,10 +520,10 @@ export function LazismuPanel() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="lzm-f5" className="block font-semibold text-slate-700 mb-1">
                     Jumlah (paket)
                   </label>
-                  <input
+                  <input id="lzm-f5"
                     type="number"
                     min={1}
                     value={quantity}
@@ -535,10 +535,10 @@ export function LazismuPanel() {
             )}
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label htmlFor="lzm-f6" className="block font-semibold text-slate-700 mb-1">
                 Catatan (Opsional)
               </label>
-              <input
+              <input id="lzm-f6"
                 type="text"
                 value={donNotes}
                 onChange={(e) => setDonNotes(e.target.value)}
@@ -576,10 +576,10 @@ export function LazismuPanel() {
           <form onSubmit={handleRecordDistribution} className="space-y-3 text-xs">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="lzm-f7" className="block font-semibold text-slate-700 mb-1">
                   Posyan Tujuan
                 </label>
-                <input
+                <input id="lzm-f7"
                   type="text"
                   required
                   value={distPosyan}
@@ -588,10 +588,10 @@ export function LazismuPanel() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="lzm-f8" className="block font-semibold text-slate-700 mb-1">
                   Kabupaten
                 </label>
-                <select
+                <select id="lzm-f8"
                   value={distKab}
                   onChange={(e) => setDistKab(e.target.value)}
                   className="w-full rounded-md border border-slate-300 px-2.5 py-1.5"
@@ -607,10 +607,10 @@ export function LazismuPanel() {
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="lzm-f9" className="block font-semibold text-slate-700 mb-1">
                   Sektor 4 SPM
                 </label>
-                <select
+                <select id="lzm-f9"
                   value={distSpm}
                   onChange={(e) => setDistSpm(e.target.value as SpmSector)}
                   className="w-full rounded-md border border-slate-300 px-2.5 py-1.5"
@@ -622,10 +622,10 @@ export function LazismuPanel() {
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="lzm-f10" className="block font-semibold text-slate-700 mb-1">
                   Uraian Paket / Bantuan
                 </label>
-                <input
+                <input id="lzm-f10"
                   type="text"
                   required
                   value={distItem}
@@ -637,10 +637,10 @@ export function LazismuPanel() {
 
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="lzm-f11" className="block font-semibold text-slate-700 mb-1">
                   Jumlah Paket
                 </label>
-                <input
+                <input id="lzm-f11"
                   type="number"
                   min={0}
                   value={distQty}
@@ -649,10 +649,10 @@ export function LazismuPanel() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="lzm-f12" className="block font-semibold text-slate-700 mb-1">
                   Dukungan Dana (Rp)
                 </label>
-                <input
+                <input id="lzm-f12"
                   type="number"
                   min={0}
                   step={500000}
@@ -662,10 +662,10 @@ export function LazismuPanel() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="lzm-f13" className="block font-semibold text-slate-700 mb-1">
                   Penerima (Jiwa)
                 </label>
-                <input
+                <input id="lzm-f13"
                   type="number"
                   min={0}
                   value={distBeneficiaries}

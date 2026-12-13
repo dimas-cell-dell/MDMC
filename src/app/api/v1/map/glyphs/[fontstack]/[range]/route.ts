@@ -7,14 +7,32 @@ export const dynamic = "force-dynamic";
 const GLYPH_CACHE = new Map<string, Uint8Array>();
 const GLYPH_UPSTREAM_BASE = "https://fonts.openmaptiles.org";
 const GLYPH_TIMEOUT_MS = 2500;
+const GLYPH_CACHE_MAX_ENTRIES = 200;
+const FONT_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _,-]{0,63}$/;
+const RANGE_PATTERN = /^[0-9]{1,6}-[0-9]{1,6}\.pbf$/;
+
+function emptyGlyph(): NextResponse {
+  return new NextResponse(Buffer.alloc(0), { status: 200, headers: { "content-type": "application/x-protobuf", "cache-control": "no-store" } });
+}
+
+function rememberGlyph(key: string, bytes: Uint8Array): void {
+  if (GLYPH_CACHE.size >= GLYPH_CACHE_MAX_ENTRIES) {
+    const oldest = GLYPH_CACHE.keys().next();
+    if (!oldest.done) GLYPH_CACHE.delete(oldest.value);
+  }
+  GLYPH_CACHE.set(key, bytes);
+}
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ fontstack: string; range: string }> }
 ): Promise<NextResponse> {
   const { fontstack, range } = await context.params;
-  const safeFont = fontstack.replace(/[^a-zA-Z0-9 _\-.,]/g, "").trim();
-  const safeRange = range.replace(/[^0-9\-.pbf]/g, "").trim();
+  // N24-2: daftar putih ketat (nama font tanpa titik/garis miring; rentang `<n>-<n>.pbf`). Masukan lain => PBF kosong,
+  // tanpa membaca disk dan tanpa memanggil jaringan (anti path traversal/SSRF/pembengkakan cache).
+  if (!FONT_NAME_PATTERN.test(fontstack) || !RANGE_PATTERN.test(range)) return emptyGlyph();
+  const safeFont = fontstack.trim();
+  const safeRange = range;
   const cacheKey = `${safeFont}/${safeRange}`;
 
   // 1. Cek cache memori
@@ -42,7 +60,7 @@ export async function GET(
   if (fs.existsSync(localPath)) {
     try {
       const localBytes = new Uint8Array(fs.readFileSync(localPath));
-      GLYPH_CACHE.set(cacheKey, localBytes);
+      rememberGlyph(cacheKey, localBytes);
       return new NextResponse(Buffer.from(localBytes), {
         status: 200,
         headers: {
@@ -66,7 +84,7 @@ export async function GET(
     });
     if (res.ok) {
       const bytes = new Uint8Array(await res.arrayBuffer());
-      GLYPH_CACHE.set(cacheKey, bytes);
+      rememberGlyph(cacheKey, bytes);
       return new NextResponse(Buffer.from(bytes), {
         status: 200,
         headers: {

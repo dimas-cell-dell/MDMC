@@ -231,7 +231,7 @@ export function SiagaPanel() {
                 onClick={() => setSelectedAt(preset.at)}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   selectedAt === preset.at
-                    ? "bg-amber-600 text-white shadow-xs"
+                    ? "bg-amber-700 text-white shadow-xs"
                     : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                 }`}
               >

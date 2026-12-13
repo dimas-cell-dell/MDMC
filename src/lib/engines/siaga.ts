@@ -55,7 +55,7 @@ export const BMKG_SIAGA_COLORS: Record<SiagaLevel, SiagaColorSpec> = {
     shortLabel: "Awas",
     bmkgCategory: "Merah — Awas",
     rgb: "rgb(255, 0, 0)",
-    textColor: "#ffffff",
+    textColor: "#000000",
     cssClass: "siaga-badge-awas",
     reference: "Perban BMKG No. 9/2022 Ps. 11",
   },

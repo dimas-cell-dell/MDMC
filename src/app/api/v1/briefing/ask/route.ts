@@ -3,8 +3,13 @@ import { z } from "zod";
 import { getReadyDb, getReadyOpsDb } from "@/db";
 import { answerWithOptionalAdapter } from "@/lib/briefing/ask";
 import { loadBriefingInput, normalizeBriefingMode } from "@/lib/briefing/load";
+import { createRateLimiter } from "@/lib/security/rateLimit";
+import { enforceRateLimit } from "@/lib/security/rateLimitGuard";
 
 export const dynamic = "force-dynamic";
+
+/** N24-2: pembatas per IP (jawaban dihitung dari basis data; mencegah penyalahgunaan beban). */
+const IP_LIMITER = createRateLimiter({ limit: 120, windowMs: 60_000 });
 
 const BodySchema = z.object({
   question: z.string().trim().min(1).max(300),
@@ -17,6 +22,8 @@ const BodySchema = z.object({
  * `MDIS_ASK_LLM=on` dan sebuah adaptor terdaftar (tidak ada adaptor bawaan; lihat DEVIATIONS N23-1).
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const limited = enforceRateLimit(IP_LIMITER, request);
+  if (limited) return limited;
   let raw: unknown;
   try {
     raw = await request.json();

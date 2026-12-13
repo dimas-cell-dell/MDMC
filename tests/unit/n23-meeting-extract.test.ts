@@ -66,7 +66,7 @@ describe("N23-2 extractMeeting (aturan + kamus, deterministik)", () => {
   });
 
   it("salah: kalimat bernama orang dibuang (sapaan)", () => {
-    const r = extractMeeting("Pak Budi akan menyiapkan perahu karet.", BASE);
+    const r = extractMeeting("Pak Budi akan menyiapkan perahu karet.", BASE); // privacy-scan:allow (contoh negatif)
     expect(r.items).toHaveLength(0);
     expect(r.skipped[0]?.reason).toBe("nama_orang");
   });

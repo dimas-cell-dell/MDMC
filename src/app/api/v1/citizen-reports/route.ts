@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadCitizenView, submitCitizenReport } from "@/lib/citizen/service";
+import { createRateLimiter } from "@/lib/security/rateLimit";
+import { enforceRateLimit } from "@/lib/security/rateLimitGuard";
 import { isAuthorizedViewer, loadDbs, modeOf, NO_STORE } from "./_shared";
 
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 400_000;
+/** N24-2: pembatas per IP di atas pembatas per perangkat (satu IP dapat mewakili banyak warga di jaringan yang sama: longgar). */
+const IP_LIMITER = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
 /** Daftar tiket dan klaster. Tanpa peran berwenang hanya data teragregasi (jenis, kabupaten, status); tanpa uraian/koordinat/foto/kontak. */
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -16,6 +20,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
 /** Pengiriman publik (tanpa login). Persetujuan wajib; pembatas laju per perangkat; idempoten lewat `clientRef` (sinkron luring aman). */
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const limited = enforceRateLimit(IP_LIMITER, request);
+  if (limited) return limited;
   const length = Number(request.headers.get("content-length") ?? "0");
   if (length > MAX_BODY_BYTES) {
     return NextResponse.json({ ok: false, code: "TOO_LARGE", error: "Laporan terlalu besar (foto diperkecil otomatis oleh aplikasi)." }, { status: 413, headers: NO_STORE });

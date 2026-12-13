@@ -221,3 +221,11 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Dikte** bergantung pada Web Speech API peramban (sering memerlukan internet); tanpa dukungan hanya ketik.
 - **Antrean luring** terbatas 20 laporan di localStorage; laporan ditolak server (4xx) dibuang dari antrean; kuota penyimpanan penuh dapat menggagalkan penyimpanan antrean.
 - **Retensi:** laporan Live lebih tua dari `MDIS_RETENTION_FIELD_REPORT_DAYS` dianonimkan (kontak, foto, uraian, sidik perangkat) lewat `npm run retention:run`; belum ada penjadwal otomatis.
+
+## 19. Pemandu Modul (N23-4)
+
+- **Palet Perintah hanya membuka halaman:** tidak mengeksekusi aksi tulis. Pembatasan peran memakai daftar izin yang sama dengan guard backend, tetapi daftar perintah adalah registri statis (`src/lib/guide/registry.ts`); perintah baru harus ditambahkan manual. Pencarian fuzzy berbasis token/awalan/subsekuens sederhana (bukan pemahaman bahasa); salah ketik berat tidak ditoleransi.
+- **Tanya Data di palet** memakai parser maksud yang sama dengan Briefing (aturan baku); pertanyaan di luar templat dijawab "belum dapat dijawab" beserta saran.
+- **Deteksi misi:** sinyal "kunjungan" hanya mencatat jalur halaman di localStorage perangkat ini (hilang bila data peramban dihapus). Sinyal keadaan nyata hanya empat: rapat diekstrak, butir rapat disahkan, laporan warga terkirim, Koordinasi terkirim (Koordinasi hanya terdeteksi di Simulasi; di Live "hanya manual"). Misi tidak dapat mendeteksi interaksi dalam halaman (mis. membuka drawer, What-If); misi dirumuskan pada tingkat halaman/keadaan.
+- **Cerita Modul** hanya di Mode Simulasi (iframe `tourStage=1` memaksa Simulasi) dan tidak mengubah jam dunia atau keadaan (hanya menyorot, menggulir, dan bertanya baca-saja). Skrip memakai selector `data-testid` yang dijaga tes statis; perubahan UI modul yang menghapus selector akan membuat tes gagal. Durasi 60-90 detik adalah total jeda skrip pada kecepatan 1x (waktu muat modul tidak dihitung).
+- **Palet dan Misi tidak ikut Tur 20 Bab:** tidak dimuat pada rute `/tur` dan iframe panggung tur.

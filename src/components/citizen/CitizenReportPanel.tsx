@@ -122,7 +122,9 @@ const STATUS_LABEL: Record<CitizenTicket["status"], string> = {
 };
 
 export function CitizenReportPanel() {
-  const { mode, apiFetch, sessionReady } = useMdis();
+  // Di iframe panggung tur/Cerita Modul sesi tidak dibaca (sessionReady tak pernah true) dan Mode selalu Simulasi: panel tetap memuat.
+  const { mode, apiFetch, sessionReady: sessionLoaded, isTourStage } = useMdis();
+  const sessionReady = sessionLoaded || isTourStage;
   const m = apiMode(mode);
   const [hazard, setHazard] = useState<HazardType>("banjir");
   const [placeLabel, setPlaceLabel] = useState("");

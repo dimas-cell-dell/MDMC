@@ -22,6 +22,7 @@ import {
   HandCoins,
   HeartHandshake,
   LogIn,
+  LifeBuoy,
   LogOut,
   Megaphone,
   Mountain,
@@ -29,6 +30,7 @@ import {
   PlayCircle,
   Radar,
   Radio,
+  Search,
   Send,
   ShieldCheck,
   UserCheck,
@@ -184,6 +186,12 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
         label: "Laporan Warga",
         description: "Suara & foto menjadi tiket dan klaster",
         icon: Megaphone,
+      },
+      {
+        href: "/bantuan",
+        label: "Bantuan & Cerita Modul",
+        description: "Misi terpandu, cerita modul, Ctrl+K",
+        icon: LifeBuoy,
       },
       {
         href: "/sitrep",
@@ -479,6 +487,17 @@ export function Navbar() {
               )}
             </span>
           )}
+
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("mdis:open-palette"))}
+            aria-label="Buka Palet Perintah (Ctrl+K)"
+            title="Palet Perintah (Ctrl+K)"
+            data-testid="palette-open-btn"
+            className="inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded-md border border-white/15 bg-black/30 px-1.5 text-slate-200 transition hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            <Search className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
 
           <div
             role="group"

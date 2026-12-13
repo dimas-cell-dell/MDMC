@@ -169,7 +169,9 @@ function ItemCard({
 }
 
 export function MeetingPanel() {
-  const { mode, apiFetch, activeRole, sessionReady } = useMdis();
+  // Di iframe panggung tur/Cerita Modul sesi tidak dibaca (sessionReady tak pernah true) dan Mode selalu Simulasi: panel tetap memuat.
+  const { mode, apiFetch, activeRole, sessionReady: sessionLoaded, isTourStage } = useMdis();
+  const sessionReady = sessionLoaded || isTourStage;
   const m = apiMode(mode);
   const [meetings, setMeetings] = useState<MeetingSummary[]>([]);
   const [sample, setSample] = useState<string | null>(null);

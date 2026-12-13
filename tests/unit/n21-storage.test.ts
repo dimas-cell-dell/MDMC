@@ -29,6 +29,7 @@ import {
   type DbConnection,
 } from "@/db";
 import {
+  DEFAULT_OPS_BACKUP_POLICY,
   OPS_BACKUP_FORMAT,
   buildBackupFileName,
   exportOpsBackup,
@@ -470,7 +471,10 @@ describe("N21-1 · cadangan dan pemulihan opsDb", () => {
   it("cadangan → pemulihan ke basis data kosong menghasilkan isi identik di setiap tabel", async () => {
     const backup = await exportOpsBackup(source.client, "2026-12-13T10:15:30.000Z");
     expect(backup.format).toBe(OPS_BACKUP_FORMAT);
-    expect(Object.keys(backup.tables).sort()).toEqual([...getOpsTableNames()].sort());
+    // N21-2: kebijakan bawaan mengecualikan tabel sementara (sesi & percobaan masuk); selebihnya semua tabel ikut.
+    const excluded = new Set<string>(DEFAULT_OPS_BACKUP_POLICY.excludeTables ?? []);
+    const included = getOpsTableNames().filter((name) => !excluded.has(name));
+    expect(Object.keys(backup.tables).sort()).toEqual([...included].sort());
     expect(backup.tables.live_incidents.rows).toHaveLength(1);
 
     const restored = createOpsDb(":memory:");

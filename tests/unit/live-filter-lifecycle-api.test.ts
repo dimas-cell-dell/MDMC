@@ -20,6 +20,7 @@ import {
   getLifecycleVisualMeta,
 } from "@/lib/radar/commandHelpers";
 import type { IncidentRecord } from "@/lib/types/incident";
+import { liveSessionHeaders } from "./helpers/liveSession";
 
 const NOW_ISO = "2026-12-07T12:00:00.000Z";
 const NOW_MS = Date.parse(NOW_ISO);
@@ -334,7 +335,7 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
         method: "PATCH",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "relawan_sleman",
+          ...(await liveSessionHeaders("relawan_sleman")), // N21-2: sesi login nyata
         },
         body: JSON.stringify({ lifecycleStatus: "SELESAI_ARSIP" }),
       }
@@ -351,7 +352,7 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
         method: "PATCH",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "operator_diy",
+          ...(await liveSessionHeaders("operator_diy")),
         },
         body: JSON.stringify({
           lifecycleStatus: "AKTIF_TERKONFIRMASI",
@@ -389,7 +390,7 @@ describe("N13-3 Integrasi Filter Berita, Siklus Hidup Cross-Check, API Audit, & 
         method: "PATCH",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "koordinator_sleman",
+          ...(await liveSessionHeaders("koordinator_sleman")),
         },
         body: JSON.stringify({
           lifecycleStatus: "SELESAI_ARSIP",

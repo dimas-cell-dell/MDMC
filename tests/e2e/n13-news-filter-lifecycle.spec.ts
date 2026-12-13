@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { liveHeaders, signInPageAs } from "./helpers/liveAuth";
 
 function makePolygon(lng: number, lat: number) {
   return {
@@ -398,8 +399,9 @@ test.describe("Fase N13 (N13-4) — Filter Berita Anti-False Positive, Siklus Hi
       };
       for (const item of osintBody.items ?? []) {
         if (/^(?:Uji N12|Uji N13|Test\b)/i.test(item.title)) {
+          // N21-2: hapus data Live butuh sesi nyata (bukan header peran demo).
           await request.delete(`/api/v1/live/osint?id=${encodeURIComponent(item.id)}`, {
-            headers: { "x-mdis-role": "operator_diy" },
+            headers: await liveHeaders("operator_diy"),
           });
         }
       }
@@ -628,7 +630,9 @@ test.describe("Fase N13 (N13-4) — Filter Berita Anti-False Positive, Siklus Hi
       }
     ).fingerprint;
 
-    // 2. Buka Beranda Mode Live nyata, uji buka Log Saringan, lalu catat 1 sinyal OSINT & jalankan aksi koordinator
+    // 2. Buka Beranda Mode Live nyata, uji buka Log Saringan, lalu catat 1 sinyal OSINT & jalankan aksi koordinator.
+    // N21-2: aksi tulis Live butuh sesi nyata — masuk sebagai operator DIY (cookie sesi pada konteks peramban).
+    await signInPageAs(page, "operator_diy");
     await page.goto("/?mode=live", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("radar-command-map")).toHaveAttribute(
       "data-map-ready",

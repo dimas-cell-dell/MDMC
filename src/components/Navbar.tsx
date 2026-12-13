@@ -16,6 +16,8 @@ import {
   GitBranch,
   HandCoins,
   HeartHandshake,
+  LogIn,
+  LogOut,
   Mountain,
   PlayCircle,
   Radar,
@@ -153,7 +155,7 @@ const TIER_LABELS: Record<string, string> = {
 };
 
 export function Navbar() {
-  const { activeRole, switchRole, isSwitchingRole, roles } = useMdis();
+  const { activeRole, switchRole, isSwitchingRole, roles, session, authConfigured, sessionReady, logout } = useMdis();
   const { mode: appMode, setMode: setAppMode, isOnline } = useAppMode();
   const pathname = usePathname();
 
@@ -161,6 +163,9 @@ export function Navbar() {
   const navContainerRef = useRef<HTMLDivElement | null>(null);
 
   const isLiveMode = appMode === "live";
+  // N21-2: pada Mode Live, peran efektif = peran akun yang masuk (sama dengan yang ditegakkan server).
+  const hasLiveSession = isLiveMode && session !== null;
+  const showLoginLink = isLiveMode && sessionReady && authConfigured && session === null && pathname !== "/masuk";
   const showTourMenu = shouldShowTourNavItem(appMode);
 
   const groupedRoles = useMemo(() => {
@@ -451,35 +456,76 @@ export function Navbar() {
             </button>
           </div>
 
-          <div className="flex items-center gap-1">
-            <label htmlFor="mdis-role-switcher" className="sr-only">
-              Pilih Peran Aktif MDIS
-            </label>
-            <UserCheck
-              className="hidden xl:block h-3.5 w-3.5 text-emerald-400 shrink-0"
-              aria-hidden="true"
-            />
-            <select
-              id="mdis-role-switcher"
-              data-testid="role-switcher"
-              value={activeRole.id}
-              disabled={isSwitchingRole}
-              onChange={(e) => {
-                void switchRole(e.target.value as RoleId);
-              }}
-              className="max-w-[165px] xl:max-w-[215px] rounded-md border border-white/20 bg-slate-800/90 px-2 py-1 text-[11px] font-medium text-white shadow-xs focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
+          {hasLiveSession && session ? (
+            <div
+              data-testid="session-chip"
+              className="flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1"
             >
-              {groupedRoles.map((group) => (
-                <optgroup key={group.tier} label={group.label}>
-                  {group.items.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {role.jabatan} — {role.unit}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
+              <UserCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
+              <span
+                data-testid="session-chip-label"
+                title={`${session.user.displayName} — ${session.user.jabatan} (${session.user.unit}) · sesi login Mode Live`}
+                className="max-w-[120px] truncate text-[11px] font-medium text-white xl:max-w-[230px]"
+              >
+                {session.user.displayName}
+                <span className="hidden text-emerald-200 xl:inline"> · {session.user.jabatan}</span>
+              </span>
+              <button
+                type="button"
+                data-testid="btn-logout"
+                onClick={() => void logout()}
+                className="inline-flex min-h-[28px] items-center gap-1 rounded bg-white/10 px-2 text-[11px] font-semibold text-white hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                <LogOut className="h-3 w-3" aria-hidden="true" />
+                Keluar
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1">
+              {showLoginLink ? (
+                <Link
+                  href={`/masuk?next=${encodeURIComponent(pathname)}`}
+                  data-testid="link-masuk"
+                  className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-emerald-400/50 bg-emerald-500/15 px-2 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                >
+                  <LogIn className="h-3 w-3" aria-hidden="true" />
+                  Masuk
+                </Link>
+              ) : null}
+              <label htmlFor="mdis-role-switcher" className="sr-only">
+                Pilih Peran Aktif MDIS
+              </label>
+              <UserCheck
+                className="hidden xl:block h-3.5 w-3.5 text-emerald-400 shrink-0"
+                aria-hidden="true"
+              />
+              <select
+                id="mdis-role-switcher"
+                data-testid="role-switcher"
+                value={activeRole.id}
+                disabled={isSwitchingRole}
+                title={
+                  isLiveMode
+                    ? "Peran demo hanya mengatur tampilan. Aksi tulis pada Mode Live memerlukan masuk (login)."
+                    : undefined
+                }
+                onChange={(e) => {
+                  void switchRole(e.target.value as RoleId);
+                }}
+                className="max-w-[165px] xl:max-w-[215px] rounded-md border border-white/20 bg-slate-800/90 px-2 py-1 text-[11px] font-medium text-white shadow-xs focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
+              >
+                {groupedRoles.map((group) => (
+                  <optgroup key={group.tier} label={group.label}>
+                    {group.items.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.jabatan} — {role.unit}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       </div>
 

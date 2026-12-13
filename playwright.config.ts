@@ -1,6 +1,14 @@
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+
+// N21-2: server uji berjalan sebagai produksi (`next start`) sehingga login menuntut `MDIS_SESSION_SECRET`.
+// Dibuat ACAK per jalankan bila belum diatur (tidak ada rahasia di repo); diwarisi proses server (webServer) dan
+// proses uji (pembantu `tests/e2e/helpers/liveAuth.ts` menandatangani sesi uji dengan rahasia yang sama).
+if ((process.env.MDIS_SESSION_SECRET ?? "").trim().length < 32) {
+  process.env.MDIS_SESSION_SECRET = randomBytes(32).toString("hex");
+}
 
 function resolveWindowsBrowserChannel(): "chrome" | "msedge" | undefined {
   if (process.platform !== "win32") {

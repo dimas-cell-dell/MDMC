@@ -1,22 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
 import { getReadyDb } from "@/db";
-import { resolveRequestRole } from "@/lib/auth/guard";
+import { fieldReports } from "@/db/schema";
+import { requireRoleForMode } from "@/lib/auth/guard";
 import { verifyFieldReport } from "@/lib/engines/assessment";
 
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  if (!role) {
-    return NextResponse.json(
-      { ok: false, code: "ROLE_REQUIRED", error: "Peran aktif wajib dipilih." },
-      { status: 403 }
-    );
-  }
-
   const { id } = await context.params;
   const { db } = await getReadyDb();
+
+  // N21-2: verifikasi laporan Live (`dataStatus: LIVE`) memerlukan sesi login nyata; laporan Simulasi tetap peran demo.
+  const target = await db
+    .select({ dataStatus: fieldReports.dataStatus })
+    .from(fieldReports)
+    .where(eq(fieldReports.id, id))
+    .limit(1);
+  const guard = await requireRoleForMode(request, { isLive: target[0]?.dataStatus === "LIVE" });
+  if (!guard.ok) return guard.response;
+  const role = guard.role;
+
   const result = await verifyFieldReport(db, {
     reportId: id,
     actorRole: role.id,

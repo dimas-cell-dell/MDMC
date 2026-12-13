@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { liveHeaders, signInPageAs } from "./helpers/liveAuth";
 
 const ALL_12_HAZARDS = [
   "banjir",
@@ -25,8 +26,9 @@ test.describe("Fase N12 (N12-4) — Matriks 12 Bencana Indonesia & Agregator 3 L
       };
       for (const item of osintBody.items ?? []) {
         if (/^(?:Uji |Test )/i.test(item.title)) {
+          // N21-2: hapus data Live butuh sesi nyata (bukan header peran demo).
           await request.delete(`/api/v1/live/osint?id=${encodeURIComponent(item.id)}`, {
-            headers: { "x-mdis-role": "operator_diy" },
+            headers: await liveHeaders("operator_diy"),
           });
         }
       }
@@ -160,6 +162,8 @@ test.describe("Fase N12 (N12-4) — Matriks 12 Bencana Indonesia & Agregator 3 L
       pageErrors.push(err.message);
     });
 
+    // N21-2: mencatat sinyal & memverifikasi Tier 3 di Mode Live = tulis data Live ⇒ masuk sebagai operator DIY.
+    await signInPageAs(page, "operator_diy");
     await page.goto("/?mode=live", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("banner-live-mode")).toBeVisible();
 

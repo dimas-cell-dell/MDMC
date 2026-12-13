@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyLiveDbs } from "@/db";
-import { resolveRequestRole } from "@/lib/auth/guard";
+import { requireLiveSession } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
   buildCoordinatorCorroboratingEntry,
@@ -28,17 +28,10 @@ const LiveVerifySchema = z.object({
 });
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  if (!role) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "ROLE_REQUIRED",
-        error: "Peran aktif wajib dipilih untuk memverifikasi sinyal awal Tier 3.",
-      },
-      { status: 403 }
-    );
-  }
+  // N21-2: verifikasi sinyal Tier 3 pada Mode Live memerlukan sesi login nyata (peran demo tidak cukup).
+  const live = await requireLiveSession(request);
+  if (!live.ok) return live.response;
+  const role = live.role;
 
   if (!canVerifyTier3LiveSignal(role)) {
     return NextResponse.json(

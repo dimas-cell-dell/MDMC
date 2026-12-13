@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { scanRepositoryForSecrets } from "../src/lib/security/secretScanFiles";
 
 interface Violation {
   file: string;
@@ -199,11 +200,26 @@ function checkForbiddenNativePackages(rootDir: string): Violation[] {
   return violations;
 }
 
+/**
+ * N21-2 (L3): menolak literal kunci/token berpola dikenal di kode, tes, skrip, dan dokumen. Pesan hanya memuat
+ * pratinjau tersamar (4 karakter awal), tidak pernah nilai rahasia utuh. Pengecualian sadar: penanda
+ * `secret-scan:allow` pada baris yang sama.
+ */
+function checkSecrets(rootDir: string): Violation[] {
+  return scanRepositoryForSecrets(rootDir).map((finding) => ({
+    file: finding.file,
+    line: finding.line,
+    rule: `Rahasia terdeteksi: ${finding.rule} (gunakan variabel lingkungan, bukan literal)`,
+    snippet: finding.preview,
+  }));
+}
+
 function main(): void {
   const rootDir = process.cwd();
   const violations = [
     ...checkDeterminismDirs(rootDir),
     ...checkForbiddenNativePackages(rootDir),
+    ...checkSecrets(rootDir),
   ];
 
   if (violations.length > 0) {
@@ -214,7 +230,7 @@ function main(): void {
     process.exit(1);
   }
 
-  console.log("[check:static] LULUS — 0 pelanggaran determinisme & pagar Windows.");
+  console.log("[check:static] LULUS — 0 pelanggaran determinisme, pagar Windows & literal rahasia.");
 }
 
 main();

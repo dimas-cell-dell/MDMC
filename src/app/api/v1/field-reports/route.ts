@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Feature, Polygon } from "geojson";
 import { getReadyDb, getReadyOpsDb } from "@/db";
-import { resolveRequestRole } from "@/lib/auth/guard";
+import { requireRoleForMode } from "@/lib/auth/guard";
 import {
   getFieldReportsSnapshot,
   submitFieldReport,
@@ -65,14 +65,6 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  if (!role) {
-    return NextResponse.json(
-      { ok: false, code: "ROLE_REQUIRED", error: "Peran aktif wajib dipilih." },
-      { status: 403 }
-    );
-  }
-
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -82,6 +74,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       { status: 400 }
     );
   }
+
+  // N21-2: laporan bermode Live (atau yang menautkan tiket konfirmasi Live) memerlukan sesi login nyata; laporan
+  // Simulasi tetap memakai peran demo.
+  const linksLiveAssignment = typeof body.assignmentId === "string" && body.assignmentId.trim().length > 0;
+  const guard = await requireRoleForMode(request, { isLive: body.mode === "live" || linksLiveAssignment });
+  if (!guard.ok) return guard.response;
+  const role = guard.role;
 
   const hazardType = normalizeHazard(body.hazardType);
   const { db } = await getReadyDb();

@@ -177,10 +177,50 @@ export const AUDIT_OPS_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_audit_logs_ops_entity ON audit_logs_ops (entity_type, entity_id)`,
 ];
 
+/**
+ * N21-2 — autentikasi Mode Live: akun, sesi, dan ember pembatasan laju. `password_hash` boleh NULL (akun yang
+ * dipulihkan dari cadangan tanpa hash tidak bisa masuk sampai kata sandinya disetel ulang). `sessions` dan
+ * `login_attempts` TIDAK ikut cadangan (`DEFAULT_OPS_BACKUP_POLICY`).
+ */
+export const AUTH_TABLE_STATEMENTS: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL,
+    role_id TEXT NOT NULL,
+    org_unit_id TEXT NOT NULL,
+    password_hash TEXT,
+    must_change_password INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'aktif',
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    locked_until TEXT,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    last_login_at TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    idle_expires_at TEXT NOT NULL,
+    revoked_at TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id)`,
+  `CREATE TABLE IF NOT EXISTS login_attempts (
+    key TEXT PRIMARY KEY,
+    window_start TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0
+  )`,
+];
+
 /** Seluruh DDL `opsDb` (urutan = urutan pembuatan). */
 export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...LIVE_TABLE_STATEMENTS,
   ...AUDIT_OPS_STATEMENTS,
+  ...AUTH_TABLE_STATEMENTS,
 ];
 
 /** Nama tabel dari daftar pernyataan `CREATE TABLE IF NOT EXISTS <nama> (`, urutan kemunculan. */

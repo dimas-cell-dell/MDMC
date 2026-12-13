@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { liveHeaders, signInPageAs } from "./helpers/liveAuth";
 
 function makePolygon(lng: number, lat: number) {
   return {
@@ -228,21 +229,21 @@ test.describe("Fase N17 (N17-4) — Penugasan Konfirmasi Relawan (Ground Check),
   const createdAssignmentIds: string[] = [];
   const createdFieldReportIds: string[] = [];
 
+  // N21-2: seluruh penulisan/penghapusan data Live memakai sesi nyata (bukan header peran demo).
   test.afterEach(async ({ request }) => {
+    const headers = await liveHeaders("operator_diy");
     while (createdAssignmentIds.length > 0) {
       const id = createdAssignmentIds.pop();
       if (!id) continue;
       await request.delete(
         `/api/v1/verification-assignments/${encodeURIComponent(id)}`,
-        { headers: { "x-mdis-role": "operator_diy" } }
+        { headers }
       );
     }
     while (createdFieldReportIds.length > 0) {
       const id = createdFieldReportIds.pop();
       if (!id) continue;
-      await request.delete(`/api/v1/field?id=${encodeURIComponent(id)}`, {
-        headers: { "x-mdis-role": "operator_diy" },
-      });
+      await request.delete(`/api/v1/field?id=${encodeURIComponent(id)}`, { headers });
     }
   });
 
@@ -271,7 +272,7 @@ test.describe("Fase N17 (N17-4) — Penugasan Konfirmasi Relawan (Ground Check),
       for (const a of existingBody.assignments ?? []) {
         await request.delete(
           `/api/v1/verification-assignments/${encodeURIComponent(a.id)}`,
-          { headers: { "x-mdis-role": "operator_diy" } }
+          { headers: await liveHeaders("operator_diy") }
         );
       }
     }
@@ -307,6 +308,8 @@ test.describe("Fase N17 (N17-4) — Penugasan Konfirmasi Relawan (Ground Check),
       }
     });
 
+    // N21-2: penugasan relawan = tulis data Live ⇒ masuk sebagai operator DIY (sesi nyata pada konteks peramban).
+    await signInPageAs(page, "operator_diy");
     await page.goto("/?mode=live", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("banner-live-mode")).toBeVisible();
     await expect(page.getByTestId("radar-command-map")).toHaveAttribute(
@@ -515,7 +518,7 @@ test.describe("Fase N17 (N17-4) — Penugasan Konfirmasi Relawan (Ground Check),
 
     // Buat tiket penugasan nyata via API
     const createRes = await request.post("/api/v1/verification-assignments", {
-      headers: { "x-mdis-role": "operator_diy" },
+      headers: await liveHeaders("operator_diy"),
       data: {
         incidentId: "e2e_n17_field_link_sleman",
         incidentTitle: "Hujan Lebat disertai Petir di Sleman DIY (Uji E2E N17)",
@@ -551,7 +554,8 @@ test.describe("Fase N17 (N17-4) — Penugasan Konfirmasi Relawan (Ground Check),
       }
     });
 
-    // Buka /field?assignmentId=<id> -> verifikasi banner & prefill otomatis
+    // Buka /field?assignmentId=<id> -> verifikasi banner & prefill otomatis (N21-2: laporan bertiket = tulis Live ⇒ sesi nyata)
+    await signInPageAs(page, "operator_diy");
     await page.goto(`/field?assignmentId=${encodeURIComponent(assignmentId)}`, {
       waitUntil: "domcontentloaded",
     });

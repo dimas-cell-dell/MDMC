@@ -25,6 +25,7 @@ import {
   filterLiveIncidentsForMap,
   isUnverifiedTier3,
 } from "@/lib/radar/commandHelpers";
+import { liveSessionHeaders } from "./helpers/liveSession";
 
 const NOW_ISO = "2026-12-07T12:00:00.000Z";
 const NOW_MS = Date.parse(NOW_ISO);
@@ -307,7 +308,7 @@ describe("Audit & Perbaikan Fail-Closed Gatekeeper Pipeline Berita Live & Isolas
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "operator_diy",
+          ...(await liveSessionHeaders("operator_diy")), // N21-2: aksi tulis Live memakai sesi login nyata
         },
         body: JSON.stringify({
           incidentId: samigaluh!.id,
@@ -338,7 +339,7 @@ describe("Audit & Perbaikan Fail-Closed Gatekeeper Pipeline Berita Live & Isolas
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-mdis-role": "operator_diy",
+            ...(await liveSessionHeaders("operator_diy")),
           },
           body: JSON.stringify({
             lifecycleStatus: "DITOLAK_NON_KEJADIAN",

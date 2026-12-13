@@ -25,7 +25,7 @@ import {
   recordNewsFeedback,
   revokeNewsFeedback,
 } from "@/lib/live/newsFeedbackStore";
-import { ROLE_MAP } from "@/lib/auth/roles";
+import { ROLE_MAP, type RoleId } from "@/lib/auth/roles";
 import {
   DELETE as feedbackDelete,
   GET as feedbackGet,
@@ -33,6 +33,7 @@ import {
 } from "@/app/api/v1/live/incidents/[id]/feedback/route";
 import { GET as filterReviewGet } from "@/app/api/v1/live/filter-review/route";
 import { PATCH as candidatePatch } from "@/app/api/v1/live/filter-review/candidates/[id]/route";
+import { liveSessionHeaders } from "./helpers/liveSession";
 
 const NOW_ISO = "2026-12-07T12:00:00.000Z";
 const NOW_MS = Date.parse(NOW_ISO);
@@ -75,13 +76,18 @@ function makeFetch(rssXml: string): typeof fetch {
   }) as unknown as typeof fetch;
 }
 
-function req(
+/**
+ * N21-2: `role` = peran dari SESI LOGIN nyata (cookie `mdis_session` dibuat lewat `liveSessionHeaders`); `demoRole` =
+ * header peran DEMO saja, yang TIDAK memberi akses tulis ke data Live (dipakai untuk membuktikan penolakan 401).
+ */
+async function req(
   method: string,
   path: string,
-  options: { role?: string; body?: unknown; rawBody?: string } = {}
-): NextRequest {
+  options: { role?: string; demoRole?: string; body?: unknown; rawBody?: string } = {}
+): Promise<NextRequest> {
   const headers: Record<string, string> = { "content-type": "application/json" };
-  if (options.role) headers["x-mdis-role"] = options.role;
+  if (options.demoRole) headers["x-mdis-role"] = options.demoRole;
+  if (options.role) Object.assign(headers, await liveSessionHeaders(options.role as RoleId));
   const body =
     options.rawBody !== undefined
       ? options.rawBody
@@ -100,7 +106,7 @@ async function postFeedback(
   role: string | undefined,
   extra: Record<string, unknown> = {}
 ): Promise<Response> {
-  return feedbackPost(req("POST", feedbackPath(incidentId), { role, body: { reason, ...extra } }), ctx(incidentId));
+  return feedbackPost(await req("POST", feedbackPath(incidentId), { role, body: { reason, ...extra } }), ctx(incidentId));
 }
 
 /** Dua insiden "bukan bencana alam" fiktif yang berbagi frasa "kedai kopi" ⇒ satu kandidat kamus berstatus USULAN. */
@@ -149,10 +155,15 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
    * =========================================================================================== */
 
   describe("A. POST umpan balik", () => {
-    it("tanpa peran ⇒ 403 ROLE_REQUIRED dan tidak ada yang tersimpan", async () => {
+    it("tanpa sesi login ⇒ 401 SESSION_REQUIRED (header peran demo pun 401) dan tidak ada yang tersimpan", async () => {
       const res = await postFeedback("inc_x", "METAFORA", undefined);
-      expect(res.status).toBe(403);
-      expect((await res.json()).code).toBe("ROLE_REQUIRED");
+      expect(res.status).toBe(401);
+      expect((await res.json()).code).toBe("SESSION_REQUIRED");
+      const demoOnly = await feedbackPost(
+        await req("POST", feedbackPath("inc_x"), { demoRole: "operator_diy", body: { reason: "METAFORA" } }),
+        ctx("inc_x")
+      );
+      expect(demoOnly.status).toBe(401);
       const { db: opsDb } = await getReadyOpsDb();
       expect(await listNewsFeedback(opsDb)).toEqual([]);
     });
@@ -174,7 +185,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect((await postFeedback("   ", "METAFORA", "operator_diy")).status).toBe(422);
       expect((await postFeedback("x".repeat(181), "METAFORA", "operator_diy")).status).toBe(422);
       const broken = await feedbackPost(
-        req("POST", feedbackPath("inc_x"), { role: "operator_diy", rawBody: "{bukan json" }),
+        await req("POST", feedbackPath("inc_x"), { role: "operator_diy", rawBody: "{bukan json" }),
         ctx("inc_x")
       );
       expect(broken.status).toBe(400);
@@ -310,7 +321,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
     it("GET menampilkan umpan balik insiden itu saja dan terbuka untuk peran apa pun (baca saja)", async () => {
       await postFeedback("inc_1", "METAFORA", "operator_diy", { incidentTitle: "Judul Satu" });
       await postFeedback("inc_2", "SEREMONIAL", "operator_diy", { incidentTitle: "Judul Dua" });
-      const res = await feedbackGet(req("GET", feedbackPath("inc_1")), ctx("inc_1"));
+      const res = await feedbackGet(await req("GET", feedbackPath("inc_1")), ctx("inc_1"));
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.ok).toBe(true);
@@ -318,13 +329,18 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(body.feedback[0]).toMatchObject({ incidentId: "inc_1", reason: "METAFORA", reportedByRole: "operator_diy" });
     });
 
-    it("DELETE: tanpa peran 403; peran tanpa kewenangan 403; tanpa umpan balik 404", async () => {
+    it("DELETE: tanpa sesi login 401 (peran demo pun 401); peran tanpa kewenangan 403; tanpa umpan balik 404", async () => {
       await postFeedback("inc_1", "METAFORA", "operator_diy", { incidentTitle: "Judul Satu" });
-      const noRole = await feedbackDelete(req("DELETE", feedbackPath("inc_1")), ctx("inc_1"));
-      expect(noRole.status).toBe(403);
-      const forbidden = await feedbackDelete(req("DELETE", feedbackPath("inc_1"), { role: "relawan_sleman" }), ctx("inc_1"));
+      const noRole = await feedbackDelete(await req("DELETE", feedbackPath("inc_1")), ctx("inc_1"));
+      expect(noRole.status).toBe(401);
+      const demoOnly = await feedbackDelete(
+        await req("DELETE", feedbackPath("inc_1"), { demoRole: "operator_diy" }),
+        ctx("inc_1")
+      );
+      expect(demoOnly.status).toBe(401);
+      const forbidden = await feedbackDelete(await req("DELETE", feedbackPath("inc_1"), { role: "relawan_sleman" }), ctx("inc_1"));
       expect(forbidden.status).toBe(403);
-      const missing = await feedbackDelete(req("DELETE", feedbackPath("inc_none"), { role: "operator_diy" }), ctx("inc_none"));
+      const missing = await feedbackDelete(await req("DELETE", feedbackPath("inc_none"), { role: "operator_diy" }), ctx("inc_none"));
       expect(missing.status).toBe(404);
       const { db: opsDb } = await getReadyOpsDb();
       expect(await listNewsFeedback(opsDb)).toHaveLength(1);
@@ -336,7 +352,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       let review = await buildFilterReview(opsDb, ROLE_MAP.pimpinan_pwm);
       expect(review.candidates.map((c) => c.phrase)).toEqual(["kedai kopi"]);
 
-      const res = await feedbackDelete(req("DELETE", feedbackPath("fiktif_kopi_a"), { role: "operator_diy" }), ctx("fiktif_kopi_a"));
+      const res = await feedbackDelete(await req("DELETE", feedbackPath("fiktif_kopi_a"), { role: "operator_diy" }), ctx("fiktif_kopi_a"));
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body).toMatchObject({ ok: true, incidentId: "fiktif_kopi_a", removed: 1 });
@@ -362,7 +378,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
         note: "Ditolak manual setelah cek lapangan.",
       });
       await postFeedback("inc_manual", "SUDAH_BENAR", "pimpinan_pwm", { incidentTitle: "Judul Manual" });
-      const res = await feedbackDelete(req("DELETE", feedbackPath("inc_manual"), { role: "pimpinan_pwm" }), ctx("inc_manual"));
+      const res = await feedbackDelete(await req("DELETE", feedbackPath("inc_manual"), { role: "pimpinan_pwm" }), ctx("inc_manual"));
       expect(res.status).toBe(200);
       expect((await res.json()).lifecycleRestored).toBe(false);
       const overrides = await opsDb.select().from(liveCache).where(eq(liveCache.key, "live_lifecycle:inc_manual"));
@@ -379,7 +395,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       await seedKopiCandidate();
       await postFeedback("inc_ok", "SUDAH_BENAR", "operator_diy", { incidentTitle: "Banjir Rendam Pasar di Demak" });
 
-      const res = await filterReviewGet(req("GET", "/api/v1/live/filter-review", { role: "relawan_sleman" }));
+      const res = await filterReviewGet(await req("GET", "/api/v1/live/filter-review", { role: "relawan_sleman" }));
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.ok).toBe(true);
@@ -405,9 +421,9 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(body.notice).toBe("Pengesahan demo, bukan pengesahan resmi MDMC");
       expect(body.canRatify).toBe(false);
 
-      const asPwm = await (await filterReviewGet(req("GET", "/api/v1/live/filter-review", { role: "pimpinan_pwm" }))).json();
+      const asPwm = await (await filterReviewGet(await req("GET", "/api/v1/live/filter-review", { role: "pimpinan_pwm" }))).json();
       expect(asPwm.canRatify).toBe(true);
-      const anonymous = await (await filterReviewGet(req("GET", "/api/v1/live/filter-review"))).json();
+      const anonymous = await (await filterReviewGet(await req("GET", "/api/v1/live/filter-review"))).json();
       expect(anonymous.canRatify).toBe(false);
     });
 
@@ -432,14 +448,22 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
 
   describe("D. PATCH /filter-review/candidates/[id]", () => {
     const CANDIDATE_ID = "nkc_non_alam_kedai_kopi";
-    const patchCandidate = (id: string, role: string | undefined, body: unknown): Promise<Response> =>
-      candidatePatch(req("PATCH", `/api/v1/live/filter-review/candidates/${id}`, { role, body }), ctx(id));
+    const patchCandidate = async (id: string, role: string | undefined, body: unknown): Promise<Response> =>
+      candidatePatch(await req("PATCH", `/api/v1/live/filter-review/candidates/${id}`, { role, body }), ctx(id));
 
-    it("tanpa peran 403 ROLE_REQUIRED; operator_diy dan peran lain tanpa rule:ratify 403 FORBIDDEN; status tetap USULAN", async () => {
+    it("tanpa sesi login 401 SESSION_REQUIRED (peran demo pun 401); operator_diy dan peran lain tanpa rule:ratify 403 FORBIDDEN; status tetap USULAN", async () => {
       await seedKopiCandidate();
       const none = await patchCandidate(CANDIDATE_ID, undefined, { decision: "DISAHKAN" });
-      expect(none.status).toBe(403);
-      expect((await none.json()).code).toBe("ROLE_REQUIRED");
+      expect(none.status).toBe(401);
+      expect((await none.json()).code).toBe("SESSION_REQUIRED");
+      const demoOnly = await candidatePatch(
+        await req("PATCH", `/api/v1/live/filter-review/candidates/${CANDIDATE_ID}`, {
+          demoRole: "admin_pusat",
+          body: { decision: "DISAHKAN" },
+        }),
+        ctx(CANDIDATE_ID)
+      );
+      expect(demoOnly.status).toBe(401);
       for (const role of ["operator_diy", "ketua_mdmc_diy", "operator_pusat", "pimpinan_pdm_sleman", "relawan_sleman"]) {
         const res = await patchCandidate(CANDIDATE_ID, role, { decision: "DISAHKAN" });
         expect(res.status).toBe(403);
@@ -532,7 +556,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(await loadApprovedRejectPhrases(opsDb)).toEqual(["kedai kopi"]);
     });
 
-    it("buka kembali hanya dari DITOLAK: USULAN→USULAN dan DISAHKAN→USULAN ⇒ 409; tanpa rule:ratify ⇒ 403", async () => {
+    it("buka kembali hanya dari DITOLAK: USULAN→USULAN dan DISAHKAN→USULAN ⇒ 409; tanpa rule:ratify ⇒ 403; tanpa sesi login ⇒ 401", async () => {
       await seedKopiCandidate();
       const fromUsulan = await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "USULAN" });
       expect(fromUsulan.status).toBe(409);
@@ -543,7 +567,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
 
       expect((await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "DITOLAK" })).status).toBe(200);
       expect((await patchCandidate(CANDIDATE_ID, "operator_diy", { decision: "USULAN" })).status).toBe(403);
-      expect((await patchCandidate(CANDIDATE_ID, undefined, { decision: "USULAN" })).status).toBe(403);
+      expect((await patchCandidate(CANDIDATE_ID, undefined, { decision: "USULAN" })).status).toBe(401); // N21-2: dahulu 403
       const { db: opsDb } = await getReadyOpsDb();
       const [row] = await opsDb.select().from(newsDictionaryCandidates);
       expect(row.status).toBe("DITOLAK");
@@ -553,8 +577,8 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       await seedKopiCandidate();
       expect((await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "DITOLAK" })).status).toBe(200);
       // Keputusan manusia bertahan walau bukti dicabut; baru hilang bila dibuka kembali tanpa bukti.
-      await feedbackDelete(req("DELETE", feedbackPath("fiktif_kopi_a"), { role: "operator_diy" }), ctx("fiktif_kopi_a"));
-      await feedbackDelete(req("DELETE", feedbackPath("fiktif_kopi_b"), { role: "operator_diy" }), ctx("fiktif_kopi_b"));
+      await feedbackDelete(await req("DELETE", feedbackPath("fiktif_kopi_a"), { role: "operator_diy" }), ctx("fiktif_kopi_a"));
+      await feedbackDelete(await req("DELETE", feedbackPath("fiktif_kopi_b"), { role: "operator_diy" }), ctx("fiktif_kopi_b"));
       const { db: opsDb } = await getReadyOpsDb();
       expect((await opsDb.select().from(newsDictionaryCandidates)).map((row) => row.status)).toEqual(["DITOLAK"]);
 
@@ -572,7 +596,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect((await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "TERBUKA" })).status).toBe(422);
       expect((await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", {})).status).toBe(422);
       const broken = await candidatePatch(
-        req("PATCH", `/api/v1/live/filter-review/candidates/${CANDIDATE_ID}`, { role: "pimpinan_pwm", rawBody: "{rusak" }),
+        await req("PATCH", `/api/v1/live/filter-review/candidates/${CANDIDATE_ID}`, { role: "pimpinan_pwm", rawBody: "{rusak" }),
         ctx(CANDIDATE_ID)
       );
       expect(broken.status).toBe(400);
@@ -602,7 +626,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       await seedKopiCandidate();
       await patchCandidate(CANDIDATE_ID, "pimpinan_pwm", { decision: "DISAHKAN" });
       // Pencabutan salah satu umpan balik memangkas kandidat USULAN, tetapi bukan yang sudah diputuskan manusia.
-      await feedbackDelete(req("DELETE", feedbackPath("fiktif_kopi_a"), { role: "operator_diy" }), ctx("fiktif_kopi_a"));
+      await feedbackDelete(await req("DELETE", feedbackPath("fiktif_kopi_a"), { role: "operator_diy" }), ctx("fiktif_kopi_a"));
       const { db: opsDb } = await getReadyOpsDb();
       expect(await loadApprovedRejectPhrases(opsDb)).toEqual(["kedai kopi"]);
       const review = await buildFilterReview(opsDb, ROLE_MAP.pimpinan_pwm);
@@ -656,7 +680,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       expect(after.incidents.some((i) => i.id === samigaluh!.id)).toBe(false);
       expect(after.rejectedAudit?.some((r) => r.id === samigaluh!.id || /Samigaluh/i.test(r.title))).toBe(true);
 
-      const revoked = await feedbackDelete(req("DELETE", feedbackPath(samigaluh!.id), { role: "operator_diy" }), ctx(samigaluh!.id));
+      const revoked = await feedbackDelete(await req("DELETE", feedbackPath(samigaluh!.id), { role: "operator_diy" }), ctx(samigaluh!.id));
       expect(revoked.status).toBe(200);
       const restored = await aggregateLiveIncidents({ sim: db, ops: opsDb }, opts);
       expect(restored.incidents.some((i) => i.id === samigaluh!.id)).toBe(true);
@@ -673,9 +697,9 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
       await seedKopiCandidate();
       expect(present(await aggregateLiveIncidents({ sim: db, ops: opsDb }, opts))).toBe(true); // USULAN: tidak berlaku
 
-      const patch = (decision: string, role: string): Promise<Response> =>
+      const patch = async (decision: string, role: string): Promise<Response> =>
         candidatePatch(
-          req("PATCH", "/api/v1/live/filter-review/candidates/nkc_non_alam_kedai_kopi", { role, body: { decision } }),
+          await req("PATCH", "/api/v1/live/filter-review/candidates/nkc_non_alam_kedai_kopi", { role, body: { decision } }),
           ctx("nkc_non_alam_kedai_kopi")
         );
 
@@ -718,7 +742,7 @@ describe("N20-3 · umpan balik manusia (DB, rute, gerbang, agregator)", () => {
   it("F. seluruh alur umpan balik tidak menyentuh world_events (sidik jari dunia simulasi tetap)", async () => {
     await seedKopiCandidate();
     await candidatePatch(
-      req("PATCH", "/api/v1/live/filter-review/candidates/nkc_non_alam_kedai_kopi", {
+      await req("PATCH", "/api/v1/live/filter-review/candidates/nkc_non_alam_kedai_kopi", {
         role: "pimpinan_pwm",
         body: { decision: "DISAHKAN" },
       }),

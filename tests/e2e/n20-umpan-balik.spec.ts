@@ -6,9 +6,11 @@
  * kandidat diturunkan ke DITOLAK lalu dibuka kembali sehingga hilang bersama buktinya) → 0 baris tersisa.
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { liveHeaders, signInPageAs } from "./helpers/liveAuth";
 
-const OPERATOR = { "x-mdis-role": "operator_diy" } as const;
-const PIMPINAN = { "x-mdis-role": "pimpinan_pwm" } as const;
+// N21-2: peran Mode Live berasal dari SESI nyata (cookie), bukan header peran demo. Header dibangun per pemanggilan.
+const OPERATOR = (): Promise<Record<string, string>> => liveHeaders("operator_diy");
+const PIMPINAN = (): Promise<Record<string, string>> => liveHeaders("pimpinan_pwm");
 
 const ID_BMKG = "e2e_n20_bmkg_resmi";
 const ID_TIER2 = "e2e_n20_berita_tier2";
@@ -201,6 +203,8 @@ async function installLiveMocks(page: Page): Promise<{ rejected: Set<string>; st
 }
 
 async function openLiveMap(page: Page): Promise<void> {
+  // Umpan balik berita = tulis data Live ⇒ masuk sebagai operator DIY (sesi nyata pada konteks peramban).
+  await signInPageAs(page, "operator_diy");
   await page.goto("/?mode=live", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("banner-live-mode")).toBeVisible();
   await expect(page.getByTestId("radar-command-map")).toHaveAttribute("data-map-ready", "true", {
@@ -230,7 +234,7 @@ async function postFeedback(
   title: string
 ): Promise<void> {
   const res = await request.post(`/api/v1/live/incidents/${incidentId}/feedback`, {
-    headers: OPERATOR,
+    headers: await OPERATOR(),
     data: {
       reason: "BUKAN_BENCANA_ALAM",
       incidentTitle: title,
@@ -246,15 +250,15 @@ async function postFeedback(
 async function cleanupTestRows(request: APIRequestContext): Promise<void> {
   // Kandidat uji mungkin tertinggal DISAHKAN/DITOLAK bila uji gagal di tengah: turunkan lalu buka kembali.
   await request.patch(`/api/v1/live/filter-review/candidates/${KOPI_CANDIDATE_ID}`, {
-    headers: PIMPINAN,
+    headers: await PIMPINAN(),
     data: { decision: "DITOLAK" },
   });
   await request.patch(`/api/v1/live/filter-review/candidates/${KOPI_CANDIDATE_ID}`, {
-    headers: PIMPINAN,
+    headers: await PIMPINAN(),
     data: { decision: "USULAN" },
   });
   for (const id of ALL_TEST_INCIDENT_IDS) {
-    await request.delete(`/api/v1/live/incidents/${id}/feedback`, { headers: OPERATOR });
+    await request.delete(`/api/v1/live/incidents/${id}/feedback`, { headers: await OPERATOR() });
   }
 }
 
@@ -263,7 +267,7 @@ async function expectNoTestRowsLeft(request: APIRequestContext): Promise<void> {
     expect(await feedbackFor(request, id), `umpan balik uji ${id} harus nol`).toEqual([]);
   }
   const review = (await (
-    await request.get("/api/v1/live/filter-review", { headers: PIMPINAN })
+    await request.get("/api/v1/live/filter-review", { headers: await PIMPINAN() })
   ).json()) as { candidates: Array<{ id: string }> };
   expect(review.candidates.map((c) => c.id)).not.toContain(KOPI_CANDIDATE_ID);
 }
@@ -357,7 +361,7 @@ test.describe("N20-3 — umpan balik manusia pada berita Live & Tinjauan Filter"
     expect(await readFingerprint(request)).toBe(fpBefore);
 
     // Pembersihan: umpan balik dicabut → 0 baris uji tersisa.
-    const revoke = await request.delete(`/api/v1/live/incidents/${ID_TIER2}/feedback`, { headers: OPERATOR });
+    const revoke = await request.delete(`/api/v1/live/incidents/${ID_TIER2}/feedback`, { headers: await OPERATOR() });
     expect(revoke.status()).toBe(200);
     expect(((await revoke.json()) as { lifecycleRestored: boolean }).lifecycleRestored).toBe(true);
     await expectNoTestRowsLeft(request);
@@ -399,7 +403,7 @@ test.describe("N20-3 — umpan balik manusia pada berita Live & Tinjauan Filter"
     expect(stored).toHaveLength(1);
     expect(stored[0]).toMatchObject({ reason: "METAFORA", reportedByRole: "operator_diy" });
 
-    const revoke = await request.delete(`/api/v1/live/incidents/${ID_TIER3}/feedback`, { headers: OPERATOR });
+    const revoke = await request.delete(`/api/v1/live/incidents/${ID_TIER3}/feedback`, { headers: await OPERATOR() });
     expect(revoke.status()).toBe(200);
     await expectNoTestRowsLeft(request);
 
@@ -407,21 +411,26 @@ test.describe("N20-3 — umpan balik manusia pada berita Live & Tinjauan Filter"
     expect(pageErrors, `Page errors: ${pageErrors.join(" | ")}`).toEqual([]);
   });
 
-  test("3. RBAC server: tanpa peran 403 ROLE_REQUIRED, peran tanpa wewenang 403, alasan tak dikenal 422 — tidak ada baris tersimpan", async ({
+  test("3. RBAC server: tanpa sesi 401 SESSION_REQUIRED (header peran demo tak berlaku di Live), peran tanpa wewenang 403, alasan tak dikenal 422 — tidak ada baris tersimpan", async ({
     request,
   }) => {
     const url = `/api/v1/live/incidents/${ID_TIER2}/feedback`;
     const body = { reason: "METAFORA", incidentTitle: "Uji N20 RBAC" };
 
-    const noRole = await request.post(url, { data: body });
-    expect(noRole.status()).toBe(403);
-    expect(((await noRole.json()) as { code: string }).code).toBe("ROLE_REQUIRED");
+    const noSession = await request.post(url, { data: body });
+    expect(noSession.status()).toBe(401);
+    expect(((await noSession.json()) as { code: string }).code).toBe("SESSION_REQUIRED");
 
-    const forbidden = await request.post(url, { headers: { "x-mdis-role": "relawan_sleman" }, data: body });
+    // Header peran demo (yang dulu diterima) kini tidak memberi akses tulis Live.
+    const demoHeader = await request.post(url, { headers: { "x-mdis-role": "operator_diy" }, data: body });
+    expect(demoHeader.status()).toBe(401);
+    expect(((await demoHeader.json()) as { code: string }).code).toBe("SESSION_REQUIRED");
+
+    const forbidden = await request.post(url, { headers: await liveHeaders("relawan_sleman"), data: body });
     expect(forbidden.status()).toBe(403);
     expect(((await forbidden.json()) as { code: string }).code).toBe("FORBIDDEN_NEWS_FEEDBACK");
 
-    const badReason = await request.post(url, { headers: OPERATOR, data: { reason: "ASAL" } });
+    const badReason = await request.post(url, { headers: await OPERATOR(), data: { reason: "ASAL" } });
     expect(badReason.status()).toBe(422);
 
     expect(await feedbackFor(request, ID_TIER2)).toEqual([]);
@@ -442,7 +451,8 @@ test.describe("N20-3 — umpan balik manusia pada berita Live & Tinjauan Filter"
     const status = page.getByTestId(`filter-candidate-status-${KOPI_CANDIDATE_ID}`);
 
     // Peran tanpa wewenang pengesahan: hanya membaca.
-    await page.goto("/sumber-data?role=operator_diy#tinjauan-filter", { waitUntil: "domcontentloaded" });
+    await signInPageAs(page, "operator_diy");
+    await page.goto("/sumber-data#tinjauan-filter", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("sources-tab-tinjauan")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("filter-review-panel")).toBeVisible();
     await expect(page.getByTestId("filter-review-ratify-banner")).toContainText(
@@ -458,13 +468,16 @@ test.describe("N20-3 — umpan balik manusia pada berita Live & Tinjauan Filter"
 
     // Server menolak pengesahan oleh peran tanpa `rule:ratify` (status tetap USULAN).
     const denied = await request.patch(`/api/v1/live/filter-review/candidates/${KOPI_CANDIDATE_ID}`, {
-      headers: OPERATOR,
+      headers: await OPERATOR(),
       data: { decision: "DISAHKAN" },
     });
     expect(denied.status()).toBe(403);
 
-    // Peran berwenang: klik pengesahan manusia → DISAHKAN + banner demo.
-    await page.goto("/sumber-data?role=pimpinan_pwm#tinjauan-filter", { waitUntil: "domcontentloaded" });
+    // Peran berwenang: klik pengesahan manusia → DISAHKAN + banner demo. Sesi diganti ke pimpinan PWM; URL sama
+    // dengan langkah sebelumnya, sehingga mampir ke about:blank memastikan navigasi penuh (bukan navigasi hash).
+    await signInPageAs(page, "pimpinan_pwm");
+    await page.goto("about:blank");
+    await page.goto("/sumber-data#tinjauan-filter", { waitUntil: "domcontentloaded" });
     await expect(status).toHaveText("USULAN");
     await expect(page.getByTestId("filter-review-readonly-note")).toHaveCount(0);
 

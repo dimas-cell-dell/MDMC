@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyOpsDb } from "@/db";
-import { requirePermission } from "@/lib/auth/guard";
+import { requireLiveSession } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import { DICTIONARY_RATIFICATION_NOTICE } from "@/lib/live/newsFeedbackReasons";
 import { decideDictionaryCandidate } from "@/lib/live/newsFeedbackStore";
@@ -22,7 +22,8 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
-  const guard = requirePermission(request, "rule:ratify");
+  // N21-2: pengesahan kamus Live = aksi manusia berwenang DENGAN sesi login nyata (izin `rule:ratify`).
+  const guard = await requireLiveSession(request, { permission: "rule:ratify" });
   if (!guard.ok) return guard.response;
 
   const { id } = await context.params;

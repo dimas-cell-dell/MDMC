@@ -3,7 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getReadyOpsDb } from "@/db";
 import { liveCache, osintSignals } from "@/db/schema";
-import { resolveRequestRole } from "@/lib/auth/guard";
+import { requireLiveSession } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import { createOsintSignal, listOsintIncidents } from "@/lib/live/osintSource";
 import { canVerifyTier3LiveSignal } from "@/lib/live/verification";
@@ -55,6 +55,10 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  // N21-2: sinyal OSINT Live hanya dapat diajukan pengguna yang sudah login (peran demo tidak cukup).
+  const live = await requireLiveSession(request);
+  if (!live.ok) return live.response;
+
   let raw: unknown;
   try {
     raw = await request.json();
@@ -77,11 +81,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const role = resolveRequestRole(request);
   const { db } = await getReadyOpsDb();
   const incident = await createOsintSignal(db, {
     ...parsed.data,
-    actorRole: role?.id ?? "operator_diy",
+    actorRole: live.role.id,
   });
 
   clearLiveAggregatorCache();
@@ -93,8 +96,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 }
 
 export async function DELETE(request: NextRequest): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  if (!role || !canVerifyTier3LiveSignal(role)) {
+  const live = await requireLiveSession(request);
+  if (!live.ok) return live.response;
+  if (!canVerifyTier3LiveSignal(live.role)) {
     return NextResponse.json(
       { ok: false, error: "Peran operator/koordinator wajib untuk menghapus sinyal OSINT." },
       { status: 403 }

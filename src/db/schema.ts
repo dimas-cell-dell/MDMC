@@ -633,6 +633,56 @@ export const auditLogsOps = sqliteTable(
   (table) => [index("idx_audit_logs_ops_entity").on(table.entityType, table.entityId)]
 );
 
+/**
+ * N21-2 — akun pengguna Mode Live. Hanya di `opsDb`. `passwordHash` = `scrypt$…` (lihat `lib/auth/password.ts`);
+ * kolom ini boleh `NULL` (mis. akun dipulihkan dari cadangan yang menyunting hash) — akun demikian tidak bisa masuk
+ * sampai kata sandinya disetel ulang oleh `admin_pusat`.
+ */
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  /** Nama tampilan FIKTIF atau jabatan (tidak pernah nama orang nyata dalam repo/seed). */
+  displayName: text("display_name").notNull(),
+  roleId: text("role_id").notNull(),
+  /** Unit organisasi tempat pengguna terikat (id `org_units` di simDb), mis. `mdmc_pdm_sleman`. */
+  orgUnitId: text("org_unit_id").notNull(),
+  passwordHash: text("password_hash"),
+  mustChangePassword: integer("must_change_password", { mode: "boolean" }).notNull().default(false),
+  status: text("status").notNull().default("aktif"),
+  failedAttempts: integer("failed_attempts").notNull().default(0),
+  lockedUntil: text("locked_until"),
+  createdAt: text("created_at").notNull(),
+  createdBy: text("created_by").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  lastLoginAt: text("last_login_at"),
+});
+
+/** N21-2 — sesi. `id` = SHA-256 token (token mentah TIDAK pernah disimpan). Tidak ikut cadangan. */
+export const sessions = sqliteTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    createdAt: text("created_at").notNull(),
+    lastSeenAt: text("last_seen_at").notNull(),
+    /** Batas mutlak. */
+    expiresAt: text("expires_at").notNull(),
+    /** Batas tanpa aktivitas (digeser aktivitas, tidak pernah melewati `expiresAt`). */
+    idleExpiresAt: text("idle_expires_at").notNull(),
+    revokedAt: text("revoked_at"),
+  },
+  (table) => [index("idx_sessions_user").on(table.userId)]
+);
+
+/** N21-2 — ember pembatasan laju percobaan masuk (kunci = SHA-256 klien/pengguna). Tidak ikut cadangan. */
+export const loginAttempts = sqliteTable("login_attempts", {
+  key: text("key").primaryKey(),
+  windowStart: text("window_start").notNull(),
+  count: integer("count").notNull().default(0),
+});
+
+export type UserRow = typeof users.$inferSelect;
+export type SessionRow = typeof sessions.$inferSelect;
 export type WorldStateRow = typeof worldState.$inferSelect;
 export type WorldEventRow = typeof worldEvents.$inferSelect;
 export type AuditLogRow = typeof auditLogs.$inferSelect;

@@ -136,15 +136,18 @@ Untuk E2E pertama kali, pasang peramban Playwright: `npx.cmd playwright install 
 | `build` | Bundel produksi Next.js (termasuk pemeriksaan tipe TS strict) |
 | `start` | Server produksi Next.js |
 | `db:push` | Mendorong skema SQLite/Drizzle ke `data/mdis.db` |
-| `db:seed` | Mengisi data awal secara idempoten |
+| `db:seed` | Mengisi data awal secara idempoten (+ akun uji fiktif Mode Live di `opsDb` bila belum ada; kata sandi acak dicetak sekali ke konsol — lihat `auth:seed`) |
 | `db:reset` | Menghapus lalu membangun ulang `data/mdis.db` + seed bersih (simDb saja; `opsDb` tidak disentuh) |
 | `db:push:ops` | Membuat/menyelaraskan skema `opsDb` (penyimpanan operasional persisten, N21-1) |
 | `db:backup` | Mencadangkan `opsDb` ke `data/backup/ops-backup-<UTC>.json` (`--out=<folder>` untuk folder lain) |
 | `db:restore` | Memulihkan `opsDb` dari cadangan: `--file=<path>` atau `--latest`; menolak target tidak kosong kecuali `--replace` |
 | `db:migrate:ops` | Sekali jalan setelah pembaruan: menyalin riwayat Live lama dari `data/mdis.db` ke `opsDb` (idempoten, tidak menghapus apa pun di simDb) |
+| `auth:seed` | Membuat 16 akun uji fiktif (`*@mdmc.test`, satu per peran) bila belum ada; kata sandi **acak dicetak sekali ke konsol**, tidak disimpan di repo. Menolak `NODE_ENV=production` kecuali `MDIS_ALLOW_TEST_ACCOUNTS=1`; `-- --rotate` memutar kata sandi akun yang sudah ada (N21-2) |
+| `auth:create-user` | Membuat satu akun: `npm.cmd run auth:create-user -- --username=<nama> --role=<peran> --name="<nama tampilan>" [--unit=<id unit>]`; kata sandi sekali pakai dicetak sekali dan wajib diganti saat masuk pertama (N21-2) |
+| `auth:gen-secret` | Mencetak rahasia acak 64 heksa untuk `MDIS_SESSION_SECRET` (tidak menulis berkas apa pun) |
 | `region:diy` | Menyusun paket wilayah GeoJSON DIY (`data/region/diy/`) |
 | `region:enrich` | Memperkaya batas wilayah DIY (provinsi/kabupaten/kalurahan) di `data/region/diy/` |
-| `check:static` | Memeriksa 0 pelanggaran determinisme (`world/` & `engines/`) dan larangan pustaka native C++ |
+| `check:static` | Memeriksa 0 pelanggaran determinisme (`world/` & `engines/`), larangan pustaka native C++, dan **literal kunci/token berpola dikenal** di repo (N21-2; pengecualian sadar: penanda `secret-scan:allow` pada baris yang sama) |
 | `test:unit` | Seluruh tes unit & integrasi API (Vitest) |
 | `test:e2e` | Seluruh tes E2E Playwright (Tur 20 Bab, audit tombol mati 21 rute, radar, direktori, & anggaran performa) |
 | `verify` | Gerbang verifikasi terpadu: `check:static` → `test:unit` → `build` → `test:e2e` (exit `0`) |
@@ -165,6 +168,7 @@ Jalankan dengan `npm.cmd run <skrip>`.
 | `/kejadian/[id]` | Detail & kronologi kejadian live (linimasa persisten + penugasan Ground Check) |
 | `/gunung-api` | Direktori gunung api PVMBG & buletin abu vulkanik Darwin VAAC |
 | `/sumber-data` | Kesehatan & katalog sumber data live |
+| `/masuk` | Masuk (login) Mode Live: formulir nama pengguna + kata sandi, ganti kata sandi sekali pakai, keluar. Hanya aksi **tulis** Mode Live yang butuh login (N21-2) |
 | `/siaga` | Tingkat Siaga MDMC (4 RGB BMKG) terpisah dari Status Resmi + Panel `"Mengapa?"` |
 | `/aturan` | Pustaka Aturan (`USULAN` → `DISAHKAN`), `verifyCitation`, cek `KONFLIK` SK264, & ekstraksi luring |
 | `/jalur` | Dua Jalur Komunikasi (Koordinasi MDMC vs. Instruksi Pimpinan) + Eskalasi `>= 30 mnt` + Lapor Naik |
@@ -189,6 +193,7 @@ Semua *endpoint* berada di bawah `/api/v1/` (Route Handlers di `src/app/api/v1/`
 | Kelompok | Endpoint |
 |---|---|
 | Kesehatan & Sistem | `GET health`, `GET system/storage` (status penyimpanan operasional untuk spanduk; tanpa URL/token) |
+| Autentikasi (N21-2) | `auth/login`, `auth/logout`, `auth/me`, `auth/password` (ganti kata sandi sendiri), `auth/users` (daftar/buat akun, `admin_pusat`), `auth/users/[id]` (aktifkan/nonaktifkan), `auth/users/[id]/reset-password` |
 | Live | `live/bmkg`, `live/incidents`, `live/incidents/[id]`, `live/radar`, `live/weather`, `live/air-quality`, `live/volcanoes`, `live/sources`, `live/osint`, `live/verify` |
 | Dunia Simulasi | `world/state`, `world/advance`, `world/reset`, `world/fingerprint`, `world/audit`, `sim/incidents` |
 | Tata Kelola | `rules`, `rules/extract`, `rules/[id]/ratify`, `lanes/koordinasi`, `lanes/instruksi`, `lanes/report-up`, `lanes/escalations/check` |
@@ -207,7 +212,16 @@ Aplikasi berjalan penuh **tanpa** berkas `.env`. Semua variabel berikut opsional
 | `MDIS_DB_AUTH_TOKEN` | Token autentikasi untuk basis data libSQL jarak jauh. |
 | `MDIS_OPS_DB_URL` | Lokasi **opsDb** (riwayat Mode Live, umpan balik berita, penugasan verifikasi, log audit Live). Kosong = berkas saudara simDb (`data/mdis.db` → `data/mdis-ops.db`); `libsql://…` = basis data jarak jauh persisten (disarankan di Vercel). |
 | `MDIS_OPS_DB_AUTH_TOKEN` | Token untuk `MDIS_OPS_DB_URL` jarak jauh (rahasia; hanya lewat env). Bila kosong dan URL sama dengan `MDIS_DB_URL`, token `MDIS_DB_AUTH_TOKEN` dipakai. |
+| `MDIS_SESSION_SECRET` | Rahasia (≥ 32 karakter) penanda tangan cookie sesi login Mode Live (N21-2). **Wajib di produksi** (`next start`/Vercel): tanpa itu login menjawab `503 AUTH_NOT_CONFIGURED` dan tidak ada sesi yang sah. Pengembangan tanpa nilai ini memakai rahasia acak sementara per proses (sesi hilang saat server dimulai ulang). Buat dengan `npm.cmd run auth:gen-secret`; isi hanya lewat env. |
+| `MDIS_ALLOW_TEST_ACCOUNTS` | `1` = izinkan `auth:seed`/`db:seed` membuat akun uji fiktif saat `NODE_ENV=production` (hanya untuk demo lokal; jangan di server nyata). |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | Mengaktifkan ekstraksi usulan aturan berbasis LLM di `/aturan`; `GEMINI_API_KEY` juga dipakai mesin filter berita. Bila kosong/luring, otomatis memakai preset `"Mode Luring (Siap Pakai)"`. |
+
+### Login Mode Live (N21-2)
+
+- **Hanya aksi tulis Mode Live** (mencatat sinyal, memverifikasi, menugaskan relawan, umpan balik berita, mengaktifkan kembali sumber, pengesahan kandidat kamus, dsb.) yang menuntut sesi login; tanpa sesi server menjawab **HTTP 401 `SESSION_REQUIRED`** (peran salah = **403**). Rute baca-saja, **Mode Simulasi**, dan Tur 20 Bab tetap terbuka tanpa login. Sakelar peran demo di bilah atas hanya untuk Mode Simulasi dan **tidak** memberi akses tulis ke data Live.
+- **Menyiapkan:** `npm.cmd run auth:gen-secret` → isi `MDIS_SESSION_SECRET` di lingkungan server. Akun pertama: `npm.cmd run auth:seed` (16 akun uji fiktif untuk demo lokal) atau `npm.cmd run auth:create-user -- --username=admin.demo@mdmc.test --role=admin_pusat --name="Admin Demo"`. Kata sandi acak dicetak **sekali** ke konsol dan tidak pernah disimpan di repo; akun buatan admin wajib mengganti kata sandi sekali pakai saat masuk pertama. Hanya `admin_pusat` yang dapat membuat/menonaktifkan akun atau menyetel ulang kata sandi lewat `api/v1/auth/users`.
+- **Keamanan:** kata sandi di-hash `scrypt` (`node:crypto`, tanpa pustaka native); cookie `mdis_session` `HttpOnly; SameSite=Lax; Path=/` (+`Secure` bila HTTPS/`x-forwarded-proto: https`), kedaluwarsa tak-aktif 8 jam dan mutlak 24 jam; pembatasan percobaan gagal (per klien, per klien+pengguna, dan kunci akun sementara). Batasan yang diketahui dicatat di `docs/LIMITATIONS.md`.
+- **Pengujian E2E:** `playwright.config.ts` membuat `MDIS_SESSION_SECRET` acak per jalankan bila belum ada; server uji harus dijalankan oleh Playwright (jangan memakai ulang server lain yang rahasianya berbeda).
 
 ---
 

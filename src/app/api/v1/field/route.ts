@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getReadyDb, getReadyOpsDb } from "@/db";
 import { fieldReports } from "@/db/schema";
-import { resolveRequestRole } from "@/lib/auth/guard";
+import {
+  requireLiveSession,
+  requireRoleForMode,
+  resolveLiveActionRole,
+  resolveRequestRole,
+} from "@/lib/auth/guard";
 import {
   getFieldReportsSnapshot,
   submitFieldReport,
@@ -23,14 +28,6 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  if (!role) {
-    return NextResponse.json(
-      { ok: false, code: "ROLE_REQUIRED", error: "Peran aktif wajib dipilih." },
-      { status: 403 }
-    );
-  }
-
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -40,6 +37,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       { status: 400 }
     );
   }
+
+  // N21-2: laporan bermode Live (atau yang menautkan tiket konfirmasi Live) memerlukan sesi login nyata; laporan
+  // Simulasi tetap memakai peran demo.
+  const linksLiveAssignment = typeof body.assignmentId === "string" && body.assignmentId.trim().length > 0;
+  const guard = await requireRoleForMode(request, { isLive: body.mode === "live" || linksLiveAssignment });
+  if (!guard.ok) return guard.response;
+  const role = guard.role;
 
   const { db } = await getReadyDb();
   const result = await submitFieldReport(db, {
@@ -120,7 +124,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 }
 
 export async function DELETE(request: NextRequest): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
+  // Peran demo cukup untuk laporan Simulasi; laporan Live (`dataStatus: LIVE`) memerlukan sesi login nyata (N21-2).
+  const demoRole = resolveRequestRole(request);
+  const sessionRole = await resolveLiveActionRole(request);
+  const role = sessionRole ?? demoRole;
   if (!role || !canAssignGroundCheck(role)) {
     return NextResponse.json(
       {
@@ -143,7 +150,7 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
 
   const { db } = await getReadyDb();
   const existing = await db
-    .select({ id: fieldReports.id })
+    .select({ id: fieldReports.id, dataStatus: fieldReports.dataStatus })
     .from(fieldReports)
     .where(eq(fieldReports.id, id))
     .limit(1);
@@ -153,6 +160,22 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
       { ok: false, error: "Laporan lapangan tidak ditemukan." },
       { status: 404 }
     );
+  }
+
+  if (existing[0].dataStatus === "LIVE") {
+    const live = await requireLiveSession(request);
+    if (!live.ok) return live.response;
+    if (!canAssignGroundCheck(live.role)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "FORBIDDEN_DELETE_FIELD_REPORT",
+          error:
+            "Hanya Koordinator atau Operator Pusdalops yang berwenang menghapus laporan lapangan uji.",
+        },
+        { status: 403 }
+      );
+    }
   }
 
   await db.delete(fieldReports).where(eq(fieldReports.id, id));

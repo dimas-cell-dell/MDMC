@@ -1,15 +1,17 @@
 /**
  * N21-1 — cadangan & pemulihan `opsDb` (`npm.cmd run db:backup` / `db:restore`).
  *
- * Format: satu berkas JSON bertanda waktu UTC di `data/backup/` (git-ignored) berisi SELURUH tabel ops
+ * Format: satu berkas JSON bertanda waktu UTC di `data/backup/` (git-ignored) berisi tabel ops
  * (`{ columns, rows }` per tabel, urut `rowid`). Berkas TIDAK memuat URL basis data, token, maupun kata sandi:
  *  - URL/token tidak pernah masuk ke fungsi ini (hanya `Client` yang sudah terbuka);
- *  - {@link BackupPolicy} mengecualikan tabel/mengosongkan kolom rahasia. Bawaan kosong sebab tabel ops saat ini
- *    tidak menyimpan rahasia; kartu yang menambah tabel berisi rahasia (`users`, `sessions`, …) WAJIB menambahkannya
- *    ke {@link DEFAULT_OPS_BACKUP_POLICY} beserta tesnya.
+ *  - {@link BackupPolicy} mengecualikan tabel/mengosongkan kolom rahasia. Sejak N21-2 bawaannya mengecualikan
+ *    `sessions` dan `login_attempts` (keadaan sementara) dan mengosongkan `users.password_hash`: akun hasil
+ *    pemulihan tidak dapat masuk sampai admin menyetel ulang kata sandinya. Kartu yang menambah tabel berisi rahasia
+ *    WAJIB menambahkannya ke {@link DEFAULT_OPS_BACKUP_POLICY} beserta tesnya.
  *
  * Pemulihan bersifat atomik (satu `batch` = satu transaksi) dan menolak menimpa basis data yang sudah berisi
- * kecuali `replace: true`.
+ * kecuali `replace: true`. Tabel sementara ({@link VOLATILE_OPS_TABLES}) TIDAK PERNAH dipulihkan dari berkas apa pun
+ * dan dikosongkan saat `replace` ⇒ pemulihan selalu mencabut semua sesi.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -41,7 +43,13 @@ export interface BackupPolicy {
   redactColumns?: Readonly<Record<string, readonly string[]>>;
 }
 
-export const DEFAULT_OPS_BACKUP_POLICY: BackupPolicy = { excludeTables: [], redactColumns: {} };
+/** Tabel keadaan sementara (sesi login aktif, penghitung percobaan masuk): tidak dicadangkan dan tidak dipulihkan. */
+export const VOLATILE_OPS_TABLES = ["sessions", "login_attempts"] as const;
+
+export const DEFAULT_OPS_BACKUP_POLICY: BackupPolicy = {
+  excludeTables: VOLATILE_OPS_TABLES,
+  redactColumns: { users: ["password_hash"] },
+};
 
 export interface RestoreSummary {
   /** Jumlah baris yang dipulihkan per tabel. */
@@ -150,7 +158,8 @@ export async function restoreOpsBackup(
   backup: OpsBackup,
   options: { replace?: boolean } = {}
 ): Promise<RestoreSummary> {
-  const names = OPS_TABLE_NAMES.filter((name) => backup.tables[name] !== undefined);
+  const volatile = new Set<string>(VOLATILE_OPS_TABLES);
+  const names = OPS_TABLE_NAMES.filter((name) => backup.tables[name] !== undefined && !volatile.has(name));
 
   for (const name of names) {
     const info = await client.execute(`PRAGMA table_info(${name})`);
@@ -177,6 +186,8 @@ export async function restoreOpsBackup(
   const statements: InStatement[] = [];
   if (options.replace) {
     for (const name of names) statements.push(`DELETE FROM ${name}`);
+    // Pemulihan mengganti dasar akun ⇒ semua sesi dan penghitung percobaan masuk lama dicabut.
+    for (const name of VOLATILE_OPS_TABLES) statements.push(`DELETE FROM ${name}`);
   }
   const summary: RestoreSummary = { tables: {}, totalRows: 0 };
   for (const name of names) {

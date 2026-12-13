@@ -15,6 +15,7 @@ import {
 import { GET as liveIncidentsGet } from "@/app/api/v1/live/incidents/route";
 import { POST as liveOsintPost } from "@/app/api/v1/live/osint/route";
 import type { IncidentRecord } from "@/lib/types/incident";
+import { liveSessionHeaders } from "./helpers/liveSession";
 
 const MOCK_BMKG_AUTO = {
   Infogempa: {
@@ -208,7 +209,7 @@ describe("RUX-2 Multi-Sumber Live Aggregator (/api/v1/live/incidents & /api/v1/l
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-mdis-role": "operator_diy",
+        ...(await liveSessionHeaders("operator_diy")), // N21-2: aksi tulis Live memakai sesi login nyata
       },
       body: JSON.stringify({
         platform: "X/Twitter",

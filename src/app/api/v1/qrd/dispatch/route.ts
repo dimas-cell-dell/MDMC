@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getReadyDb, getReadyOpsDb } from "@/db";
-import { requirePermission } from "@/lib/auth/guard";
+import { requireRoleForMode } from "@/lib/auth/guard";
 import type { HazardType } from "@/lib/engines/impact";
 import {
   approveQrdDispatch,
@@ -10,11 +10,6 @@ import {
 import { appendIncidentTimelineEvent } from "@/lib/live/livePersistence";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const guard = requirePermission(request, "qrd:dispatch");
-  if (!guard.ok) {
-    return guard.response;
-  }
-
   let body: {
     scenarioKey?: QrdScenarioKey;
     hazardType?: HazardType;
@@ -36,6 +31,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       { ok: false, error: "Body JSON tidak valid." },
       { status: 400 }
     );
+  }
+
+  // N21-2: pengerahan yang menaut ke insiden Mode Live (`live_…`) memerlukan sesi login nyata; pengerahan Simulasi
+  // tetap memakai peran demo.
+  const liveIncidentId =
+    typeof body.incidentId === "string" && body.incidentId.startsWith("live_")
+      ? body.incidentId.trim()
+      : null;
+  const guard = await requireRoleForMode(request, { isLive: liveIncidentId !== null, permission: "qrd:dispatch" });
+  if (!guard.ok) {
+    return guard.response;
   }
 
   const { db } = await getReadyDb();
@@ -73,10 +79,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   // Catat QRD_DISPATCHED pada linimasa arsip Live jika berasal dari insiden Mode Live (0 dampak ke world_events)
-  const liveIncidentId =
-    typeof body.incidentId === "string" && body.incidentId.startsWith("live_")
-      ? body.incidentId.trim()
-      : null;
   if (liveIncidentId) {
     const firstSurat = result.issuedSuratTugas[0]?.suratTugasNumber;
     const suratNote = firstSurat

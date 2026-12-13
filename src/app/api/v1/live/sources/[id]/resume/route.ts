@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getReadyOpsDb } from "@/db";
-import { requireRole } from "@/lib/auth/guard";
+import { requireLiveSession } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import { clearConditionalSourceCache } from "@/lib/live/singleFlight";
 import { resumeSource } from "@/lib/live/sourceMonitorStore";
@@ -19,7 +19,8 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
-  const guard = requireRole(request, ["admin_pusat"]);
+  // N21-2: pemulihan sumber = keputusan `admin_pusat` DENGAN sesi login nyata (peran demo tidak cukup).
+  const guard = await requireLiveSession(request, { roles: ["admin_pusat"] });
   if (!guard.ok) return guard.response;
 
   const { id } = await context.params;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyOpsDb } from "@/db";
-import { resolveRequestRole } from "@/lib/auth/guard";
+import { requireLiveSession } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
   canAssignGroundCheck,
@@ -69,18 +69,10 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  if (!role) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "ROLE_REQUIRED",
-        error:
-          "Peran aktif wajib dipilih untuk memperbarui hasil konfirmasi lapangan.",
-      },
-      { status: 403 }
-    );
-  }
+  // N21-2: pembaruan hasil konfirmasi lapangan (data Live) memerlukan sesi login nyata.
+  const live = await requireLiveSession(request);
+  if (!live.ok) return live.response;
+  const role = live.role;
 
   if (!canUpdateGroundCheck(role)) {
     return NextResponse.json(
@@ -158,8 +150,10 @@ export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  if (!role || !canAssignGroundCheck(role)) {
+  const live = await requireLiveSession(request);
+  if (!live.ok) return live.response;
+  const role = live.role;
+  if (!canAssignGroundCheck(role)) {
     return NextResponse.json(
       {
         ok: false,

@@ -19,13 +19,15 @@ import { createClient, type Client } from "@libsql/client";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { resolveOpsDbUrl } from "../../src/db";
+import { liveHeaders, signInPageAs } from "./helpers/liveAuth";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-const ADMIN = { "x-mdis-role": "admin_pusat" } as const;
-const PIMPINAN = { "x-mdis-role": "pimpinan_pwm" } as const;
-const OPERATOR = { "x-mdis-role": "operator_diy" } as const;
+// N21-2: peran Mode Live berasal dari SESI nyata (cookie), bukan header peran demo. Header dibangun per pemanggilan.
+const ADMIN = (): Promise<Record<string, string>> => liveHeaders("admin_pusat");
+const PIMPINAN = (): Promise<Record<string, string>> => liveHeaders("pimpinan_pwm");
+const OPERATOR = (): Promise<Record<string, string>> => liveHeaders("operator_diy");
 
 const FEED_ID = "harian_jogja"; // butir + umpan balik (presisi rendah)
 const PAUSED_ID = "radar_jogja"; // dijeda otomatis
@@ -187,7 +189,7 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
   });
 
   test("1. API: blok `monitor` memuat hitungan 7 hari, presisi dari umpan balik, peringatan, jeda otomatis, dan canResume sesuai peran", async ({ page }) => {
-    const admin = await fetchPayload(page, ADMIN);
+    const admin = await fetchPayload(page, await ADMIN());
     expect(admin.monitor).not.toBeNull();
     const monitor = admin.monitor!;
     expect(monitor.windowDays).toBe(7);
@@ -219,7 +221,7 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
     );
 
     // canResume: hanya admin_pusat — pimpinan_pwm (yang berwenang mengesahkan aturan) dan operator tidak.
-    for (const headers of [PIMPINAN, OPERATOR, {}]) {
+    for (const headers of [await PIMPINAN(), await OPERATOR(), {}]) {
       const other = await fetchPayload(page, headers);
       expect(other.monitor?.canResume, JSON.stringify(headers)).toBe(false);
     }
@@ -236,7 +238,8 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/sumber-data?role=operator_diy", { waitUntil: "domcontentloaded" });
+    await signInPageAs(page, "operator_diy");
+    await page.goto("/sumber-data", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("sources-health-page")).toBeVisible();
 
     const banner = page.getByTestId("sources-alert-banner");
@@ -277,30 +280,35 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
     expect(consoleErrors, `console.error: ${consoleErrors.join(" | ")}`).toHaveLength(0);
   });
 
-  test("3. peran non-admin: tidak ada tombol 'Aktifkan kembali'; server menolak POST langsung (pimpinan_pwm 403 FORBIDDEN) dan sumber tetap dijeda", async ({ page }) => {
+  test("3. peran non-admin: tidak ada tombol 'Aktifkan kembali'; server menolak POST langsung (tanpa sesi 401 SESSION_REQUIRED, pimpinan_pwm 403 FORBIDDEN) dan sumber tetap dijeda", async ({ page, request }) => {
     await keepSourcesRequestOffline(page);
-    for (const role of ["operator_diy", "pimpinan_pwm"]) {
-      await page.goto(`/sumber-data?role=${role}`, { waitUntil: "domcontentloaded" });
+    for (const role of ["operator_diy", "pimpinan_pwm"] as const) {
+      await signInPageAs(page, role);
+      await page.goto("/sumber-data", { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId(`source-paused-${PAUSED_ID}`), role).toBeVisible();
       await expect(page.getByTestId(`source-resume-${PAUSED_ID}`), role).toHaveCount(0);
       await expect(page.getByTestId(`source-resume-note-${PAUSED_ID}`), role).toContainText("Administrator MDMC PP");
     }
 
-    const anonymous = await page.request.post(`/api/v1/live/sources/${PAUSED_ID}/resume`);
-    expect(anonymous.status()).toBe(403);
-    expect(((await anonymous.json()) as { code: string }).code).toBe("ROLE_REQUIRED");
-    for (const headers of [PIMPINAN, OPERATOR]) {
-      const res = await page.request.post(`/api/v1/live/sources/${PAUSED_ID}/resume`, { headers });
-      expect(res.status(), JSON.stringify(headers)).toBe(403);
+    // Tanpa sesi (konteks `request` terpisah dari cookie peramban) ⇒ 401; header peran demo tidak memberi akses Live.
+    const anonymous = await request.post(`/api/v1/live/sources/${PAUSED_ID}/resume`);
+    expect(anonymous.status()).toBe(401);
+    expect(((await anonymous.json()) as { code: string }).code).toBe("SESSION_REQUIRED");
+    const demoRole = await request.post(`/api/v1/live/sources/${PAUSED_ID}/resume`, { headers: { "x-mdis-role": "admin_pusat" } });
+    expect(demoRole.status()).toBe(401);
+    for (const headers of [await PIMPINAN(), await OPERATOR()]) {
+      const res = await request.post(`/api/v1/live/sources/${PAUSED_ID}/resume`, { headers });
+      expect(res.status()).toBe(403);
       expect(((await res.json()) as { code: string }).code).toBe("FORBIDDEN");
     }
-    const body = await fetchPayload(page, ADMIN);
+    const body = await fetchPayload(page, await ADMIN());
     expect(body.monitor?.sources[PAUSED_ID].paused.paused).toBe(true);
   });
 
   test("4. admin_pusat: tombol 'Aktifkan kembali' (≥ 44 px) berhasil, tercatat di audit log mode live, sumber tidak lagi dijeda", async ({ page }) => {
     await keepSourcesRequestOffline(page);
-    await page.goto("/sumber-data?role=admin_pusat", { waitUntil: "domcontentloaded" });
+    await signInPageAs(page, "admin_pusat");
+    await page.goto("/sumber-data", { waitUntil: "domcontentloaded" });
     const resume = page.getByTestId(`source-resume-${PAUSED_ID}`);
     await expect(resume).toBeVisible();
     await expect(resume).toHaveText("Aktifkan kembali");
@@ -331,7 +339,7 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
     expect(detail.previousReason).toBe(PAUSE_REASON);
 
     // Mengaktifkan kembali sumber yang tidak dijeda ⇒ 409 (tidak ada audit ganda).
-    const again = await page.request.post(`/api/v1/live/sources/${PAUSED_ID}/resume`, { headers: ADMIN });
+    const again = await page.request.post(`/api/v1/live/sources/${PAUSED_ID}/resume`, { headers: await ADMIN() });
     expect(again.status()).toBe(409);
   });
 
@@ -364,7 +372,8 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
 
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
-    await page.goto("/sumber-data?role=operator_diy", { waitUntil: "domcontentloaded" });
+    await signInPageAs(page, "operator_diy");
+    await page.goto("/sumber-data", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByTestId(`source-status-${STORED_ID}`)).toContainText("Offline");
     await expect(page.getByTestId(`source-last-known-${STORED_ID}`)).toContainText("Terakhir diketahui (tersimpan)");
@@ -395,7 +404,8 @@ test.describe("N20-5 — pemantau kesehatan & mutu sumber di /sumber-data", () =
   test("6. ponsel 390 px: banner & kolom pemantau tanpa gulir horizontal pada isi; 0 pelanggaran axe serius/kritis; tombol aktifkan kembali ≥ 44 px", async ({ page }) => {
     await keepSourcesRequestOffline(page);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/sumber-data?role=admin_pusat", { waitUntil: "domcontentloaded" });
+    await signInPageAs(page, "admin_pusat");
+    await page.goto("/sumber-data", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId(`source-alert-${FEED_ID}-PRESISI_RENDAH`)).toBeVisible();
     await expect(page.getByTestId(`source-resume-${PAUSED_ID}`)).toBeAttached();
 

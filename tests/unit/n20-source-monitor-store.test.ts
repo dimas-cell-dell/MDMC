@@ -19,7 +19,7 @@ import {
   sourceItemLog,
   worldEvents,
 } from "@/db/schema";
-import { ROLE_MAP } from "@/lib/auth/roles";
+import { ROLE_MAP, type RoleId } from "@/lib/auth/roles";
 import { aggregateLiveIncidents, clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import { clearBmkgMemoryCache } from "@/lib/live/bmkg";
 import { clearConditionalSourceCache, type LiveSourceStatusEntry } from "@/lib/live/singleFlight";
@@ -36,6 +36,7 @@ import {
 import { getAvailableSources, getEnabledFeedSources, getRegistrySource } from "@/lib/live/sourceRegistry";
 import { GET as sourcesGet } from "@/app/api/v1/live/sources/route";
 import { POST as resumePost } from "@/app/api/v1/live/sources/[id]/resume/route";
+import { liveSessionHeaders } from "./helpers/liveSession";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -78,10 +79,16 @@ async function worldEventCount(db: MdisDb): Promise<number> {
   return row?.n ?? 0;
 }
 
-function req(method: string, url: string, role?: string): NextRequest {
+/** Permintaan tanpa sesi login; `demoRole` (opsional) = header peran DEMO, yang TIDAK memberi akses tulis Live (N21-2). */
+function req(method: string, url: string, demoRole?: string): NextRequest {
   const headers: Record<string, string> = {};
-  if (role) headers["x-mdis-role"] = role;
+  if (demoRole) headers["x-mdis-role"] = demoRole;
   return new NextRequest(`http://127.0.0.1:3000${url}`, { method, headers });
+}
+
+/** Permintaan dengan sesi login nyata untuk `role` (N21-2). */
+async function liveReq(method: string, url: string, role: RoleId): Promise<NextRequest> {
+  return new NextRequest(`http://127.0.0.1:3000${url}`, { method, headers: await liveSessionHeaders(role) });
 }
 
 const ctx = (id: string): { params: Promise<{ id: string }> } => ({ params: Promise.resolve({ id }) });
@@ -735,14 +742,17 @@ describe("N20-5 · pemantau sumber (DB)", () => {
         expect(body.monitor?.sources[s.key], s.key).toBeDefined();
       }
 
-      const admin = await sourcesGet(req("GET", "/api/v1/live/sources?probe=0", "admin_pusat"));
+      // N21-2: `canResume` mengikuti SESI LOGIN; header peran demo admin_pusat tidak dihitung.
+      const demoAdmin = await sourcesGet(req("GET", "/api/v1/live/sources?probe=0", "admin_pusat"));
+      expect(((await demoAdmin.json()) as { monitor: { canResume: boolean } }).monitor.canResume).toBe(false);
+      const admin = await sourcesGet(await liveReq("GET", "/api/v1/live/sources?probe=0", "admin_pusat"));
       const adminBody = (await admin.json()) as { monitor: { canResume: boolean } };
       expect(adminBody.monitor.canResume).toBe(true);
-      const operator = await sourcesGet(req("GET", "/api/v1/live/sources?probe=0", "operator_diy"));
+      const operator = await sourcesGet(await liveReq("GET", "/api/v1/live/sources?probe=0", "operator_diy"));
       expect(((await operator.json()) as { monitor: { canResume: boolean } }).monitor.canResume).toBe(false);
     });
 
-    it("POST …/resume: tanpa peran 403 ROLE_REQUIRED; peran lain (termasuk pimpinan_pwm) 403 FORBIDDEN; admin_pusat berhasil", async () => {
+    it("POST …/resume: tanpa sesi login 401 SESSION_REQUIRED (peran demo pun 401); peran lain (termasuk pimpinan_pwm) 403 FORBIDDEN; admin_pusat berhasil", async () => {
       await opsDb.insert(sourceHealthState).values({
         sourceId: "radar_jogja",
         firstTrackedMs: T0 - DAY,
@@ -755,17 +765,22 @@ describe("N20-5 · pemantau sumber (DB)", () => {
       });
 
       const noRole = await resumePost(req("POST", "/api/v1/live/sources/radar_jogja/resume"), ctx("radar_jogja"));
-      expect(noRole.status).toBe(403);
-      expect(((await noRole.json()) as { code: string }).code).toBe("ROLE_REQUIRED");
+      expect(noRole.status).toBe(401);
+      expect(((await noRole.json()) as { code: string }).code).toBe("SESSION_REQUIRED");
+      const demoAdmin = await resumePost(
+        req("POST", "/api/v1/live/sources/radar_jogja/resume", "admin_pusat"),
+        ctx("radar_jogja")
+      );
+      expect(demoAdmin.status).toBe(401);
 
-      for (const role of ["operator_diy", "pimpinan_pwm", "ketua_mdmc_diy"]) {
-        const res = await resumePost(req("POST", "/api/v1/live/sources/radar_jogja/resume", role), ctx("radar_jogja"));
+      for (const role of ["operator_diy", "pimpinan_pwm", "ketua_mdmc_diy"] as const) {
+        const res = await resumePost(await liveReq("POST", "/api/v1/live/sources/radar_jogja/resume", role), ctx("radar_jogja"));
         expect(res.status, role).toBe(403);
         expect(((await res.json()) as { code: string }).code, role).toBe("FORBIDDEN");
       }
       expect(await loadPausedSourceIds(opsDb)).toEqual(["radar_jogja"]);
 
-      const ok = await resumePost(req("POST", "/api/v1/live/sources/radar_jogja/resume", "admin_pusat"), ctx("radar_jogja"));
+      const ok = await resumePost(await liveReq("POST", "/api/v1/live/sources/radar_jogja/resume", "admin_pusat"), ctx("radar_jogja"));
       expect(ok.status).toBe(200);
       const okBody = (await ok.json()) as { ok: boolean; sourceId: string; officialStatusMutated: boolean };
       expect(okBody).toMatchObject({ ok: true, sourceId: "radar_jogja", officialStatusMutated: false });
@@ -773,11 +788,11 @@ describe("N20-5 · pemantau sumber (DB)", () => {
     });
 
     it("POST …/resume: tidak dijeda ⇒ 409; tidak dikenal ⇒ 404; id janggal ⇒ 422", async () => {
-      const notPaused = await resumePost(req("POST", "/api/v1/live/sources/radar_jogja/resume", "admin_pusat"), ctx("radar_jogja"));
+      const notPaused = await resumePost(await liveReq("POST", "/api/v1/live/sources/radar_jogja/resume", "admin_pusat"), ctx("radar_jogja"));
       expect(notPaused.status).toBe(409);
-      const unknown = await resumePost(req("POST", "/api/v1/live/sources/tidak_ada/resume", "admin_pusat"), ctx("tidak_ada"));
+      const unknown = await resumePost(await liveReq("POST", "/api/v1/live/sources/tidak_ada/resume", "admin_pusat"), ctx("tidak_ada"));
       expect(unknown.status).toBe(404);
-      const weird = await resumePost(req("POST", "/api/v1/live/sources/x/resume", "admin_pusat"), ctx("../../etc/passwd"));
+      const weird = await resumePost(await liveReq("POST", "/api/v1/live/sources/x/resume", "admin_pusat"), ctx("../../etc/passwd"));
       expect(weird.status).toBe(422);
     });
   });

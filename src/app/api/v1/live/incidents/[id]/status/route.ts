@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyOpsDb } from "@/db";
-import { resolveRequestRole } from "@/lib/auth/guard";
+import { requireLiveSession } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
   buildOverrideCrossCheckMeta,
@@ -35,18 +35,10 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  if (!role) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "ROLE_REQUIRED",
-        error:
-          "Peran aktif wajib dipilih untuk mengubah status siklus hidup kejadian Live.",
-      },
-      { status: 403 }
-    );
-  }
+  // N21-2: aksi tulis Mode Live memerlukan sesi login nyata; peran demo (header/cookie) tidak cukup.
+  const live = await requireLiveSession(request);
+  if (!live.ok) return live.response;
+  const role = live.role;
 
   if (!canManageLiveLifecycleStatus(role)) {
     return NextResponse.json(

@@ -29,7 +29,7 @@ Dokumen ini memandu operator, pimpinan persyarikatan, dan presenter dalam mengop
 - **`Mode Simulasi DIY`** (kuning/amber): Mengaktifkan *sandbox* deterministik skenario Senin, 7 Desember 2026 (`05:30–22:00 WIB`, `seed=2026`). Spanduk **`SIMULASI · BUKAN KEJADIAN NYATA`** selalu tampil.
 
 ### 2.2 Role Switcher Instan (Penegakan RBAC Backend)
-Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. Setiap permintaan API mengirim header `x-mdis-role` dan divalidasi ketat di server (HTTP `403` untuk kewenangan tidak cocok, HTTP `422` untuk pelanggaran aturan tata kelola persyarikatan):
+Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mode Simulasi**, setiap permintaan API mengirim header `x-mdis-role` dan divalidasi ketat di server (HTTP `403` untuk kewenangan tidak cocok, HTTP `422` untuk pelanggaran aturan tata kelola persyarikatan). **Untuk aksi tulis di Mode Live**, peran demo tidak berlaku — lihat §2.3 (Masuk):
 
 | Role ID | Jabatan Tampil (Tanpa Nama Nyata) | Kewenangan Utama |
 |---|---|---|
@@ -51,6 +51,14 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. Setiap per
 | `medis_pku` | Tim DMC RS PKU Muhammadiyah Yogyakarta | Dukungan respons cepat medis & pos kesehatan |
 
 > **Uji Pagar Tata Kelola Langsung:** Saat aktif sebagai peran unit MDMC (mis. `operator_diy`), mencoba menerbitkan **Instruksi** di `/jalur` akan langsung ditolak backend dengan **HTTP 422**: `"Lembaga tidak menerbitkan instruksi (SK PP 264/2012; Qaidah UPP Ps. 7)"`.
+
+### 2.3 Masuk (Login) untuk Aksi Tulis Mode Live (N21-2)
+- **Yang butuh login:** hanya aksi yang **mengubah data Mode Live** — mencatat sinyal warga (OSINT), memverifikasi sinyal Tier 3, menugaskan relawan konfirmasi (Ground Check), laporan lapangan Live, umpan balik "bukan bencana alam" pada berita, mengaktifkan kembali sumber data yang dijeda, pengesahan kandidat kamus saringan, dan QRD untuk kejadian Live. **Membaca** data Live, **Mode Simulasi**, dan **Tur 20 Bab** tidak memerlukan login.
+- **Cara masuk:** klik **`Masuk`** di bilah atas (muncul di Mode Live bila belum masuk) atau tautan **`Masuk`** pada pemberitahuan *"Masuk diperlukan untuk aksi Mode Live"* yang muncul saat sebuah aksi tulis ditolak server dengan HTTP `401`. Isi nama pengguna + kata sandi dari admin; setelah berhasil, bilah atas menampilkan **chip sesi** (nama + jabatan) dan tombol **`Keluar`** menggantikan sakelar peran demo. Sesi berakhir otomatis setelah 8 jam tanpa aktivitas atau 24 jam sejak masuk.
+- **Kata sandi sekali pakai:** akun baru/hasil setel ulang admin wajib mengganti kata sandi pada masuk pertama (minimal 12 karakter, bukan nama pengguna, tidak sama dengan yang lama). Sebelum diganti, aksi tulis Live ditolak (`403`).
+- **Kesalahan masuk:** pesan selalu seragam ("Nama pengguna atau kata sandi salah.") agar keberadaan akun tidak bisa ditebak; setelah 5 kali gagal akun terkunci sementara (15 menit), dan percobaan beruntun dari satu perangkat dibatasi.
+- **Peran demo ≠ akses Live:** memilih peran lain di sakelar tidak memberi akses tulis ke data Live; peran yang berlaku adalah peran **akun yang masuk** dan dicatat di audit log Live.
+- **Admin (`admin_pusat`):** membuat/menonaktifkan akun dan menyetel ulang kata sandi lewat `api/v1/auth/users` atau perintah `npm.cmd run auth:create-user` (lihat README). Tidak ada antarmuka manajemen akun pada fase ini.
 
 ---
 

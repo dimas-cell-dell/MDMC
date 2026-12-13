@@ -23,6 +23,7 @@ import {
 } from "@/lib/radar/commandHelpers";
 import { computeNeedsProfile } from "@/lib/engines/needsProfile";
 import type { IncidentRecord } from "@/lib/types/incident";
+import { liveSessionHeaders } from "./helpers/liveSession";
 
 describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator Tier 3", () => {
   const prevDbUrl = process.env.MDIS_DB_URL;
@@ -154,7 +155,7 @@ describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator 
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "operator_diy",
+          ...(await liveSessionHeaders("operator_diy")), // N21-2: aksi tulis Live memakai sesi login nyata
         },
         body: JSON.stringify({
           platform: "X/Twitter",
@@ -176,7 +177,7 @@ describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator 
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "relawan_sleman",
+          ...(await liveSessionHeaders("relawan_sleman")),
         },
         body: JSON.stringify({
           incidentId: createdOsint.id,
@@ -192,7 +193,7 @@ describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator 
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "koordinator_sleman",
+          ...(await liveSessionHeaders("koordinator_sleman")),
         },
         body: JSON.stringify({
           incidentId: createdOsint.id,
@@ -243,7 +244,7 @@ describe("N12-3 Helper UI 3-Tier, 12 Kategori Bencana, & Verifikasi Koordinator 
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "operator_diy",
+          ...(await liveSessionHeaders("operator_diy")),
         },
         body: JSON.stringify({
           incidentId: soloNews!.id,

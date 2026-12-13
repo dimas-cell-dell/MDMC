@@ -64,6 +64,8 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   },
   { path: "/gunung-api", name: "Direktori Gunung Api & Darwin VAAC" },
   { path: "/sumber-data", name: "Dashboard Kesehatan Sumber Data" },
+  // N21-2: halaman masuk Mode Live (formulir, tombol tampilkan kata sandi, tombol Masuk).
+  { path: "/masuk", name: "Masuk — Mode Live", ready: "login-form" },
 ];
 
 interface DomAuditResult {

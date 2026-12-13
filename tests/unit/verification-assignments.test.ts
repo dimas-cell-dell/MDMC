@@ -29,6 +29,8 @@ import {
   PATCH as verificationAssignmentPatch,
 } from "@/app/api/v1/verification-assignments/[id]/route";
 import { POST as fieldReportsPost } from "@/app/api/v1/field-reports/route";
+import type { RoleId } from "@/lib/auth/roles";
+import { liveSessionHeaders } from "./helpers/liveSession";
 
 describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignments) & Fix Routing QRD Luar DIY", () => {
   const prevDbUrl = process.env.MDIS_DB_URL;
@@ -78,7 +80,8 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
       notes: "Cek genangan di Samarinda dan akses jalan lintas Kutai.",
     };
 
-    // A. Tanpa peran -> ditolak HTTP 403
+    // A. Tanpa sesi login -> ditolak HTTP 401 (N21-2: dahulu 403 ROLE_REQUIRED). Peran DEMO (header) tidak memberi
+    // akses tulis ke data Live, jadi header x-mdis-role pun tetap 401.
     const noRoleRes = await verificationAssignmentsPost(
       new NextRequest("http://127.0.0.1:3000/api/v1/verification-assignments", {
         method: "POST",
@@ -86,7 +89,15 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
         body: JSON.stringify(payload),
       })
     );
-    expect(noRoleRes.status).toBe(403);
+    expect(noRoleRes.status).toBe(401);
+    const demoHeaderRes = await verificationAssignmentsPost(
+      new NextRequest("http://127.0.0.1:3000/api/v1/verification-assignments", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-mdis-role": "operator_diy" },
+        body: JSON.stringify(payload),
+      })
+    );
+    expect(demoHeaderRes.status).toBe(401);
 
     // B. Peran non-koordinator (relawan_sleman & lazismu_diy) -> ditolak HTTP 403
     for (const forbiddenRole of ["relawan_sleman", "lazismu_diy", "prm_glagaharjo"]) {
@@ -95,7 +106,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
           method: "POST",
           headers: {
             "content-type": "application/json",
-            "x-mdis-role": forbiddenRole,
+            ...(await liveSessionHeaders(forbiddenRole as RoleId)),
           },
           body: JSON.stringify(payload),
         })
@@ -109,7 +120,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "operator_diy",
+          ...(await liveSessionHeaders("operator_diy")),
         },
         body: JSON.stringify(payload),
       })
@@ -186,7 +197,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
           method: "POST",
           headers: {
             "content-type": "application/json",
-            "x-mdis-role": "koordinator_sleman",
+            ...(await liveSessionHeaders("koordinator_sleman")),
           },
           body: JSON.stringify({
             incidentId,
@@ -217,7 +228,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-mdis-role": "lazismu_diy",
+            ...(await liveSessionHeaders("lazismu_diy")),
           },
           body: JSON.stringify({ status: "CONFIRMED_DISASTER" }),
         }
@@ -234,7 +245,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-mdis-role": "operator_diy",
+            ...(await liveSessionHeaders("operator_diy")),
           },
           body: JSON.stringify({
             status: "CONFIRMED_DISASTER",
@@ -276,7 +287,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-mdis-role": "relawan_sleman",
+            ...(await liveSessionHeaders("relawan_sleman")),
           },
           body: JSON.stringify({
             status: "CONFIRMED_SAFE",
@@ -303,7 +314,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "relawan_sleman",
+          ...(await liveSessionHeaders("relawan_sleman")),
         },
         body: JSON.stringify({
           mode: "live",
@@ -347,7 +358,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
         `http://127.0.0.1:3000/api/v1/verification-assignments/${ticketFromField.id}`,
         {
           method: "DELETE",
-          headers: { "x-mdis-role": "operator_diy" },
+          headers: await liveSessionHeaders("operator_diy"),
         }
       ),
       { params: Promise.resolve({ id: ticketFromField.id }) }
@@ -491,7 +502,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-mdis-role": "operator_diy",
+          ...(await liveSessionHeaders("operator_diy")),
         },
         body: JSON.stringify({
           incidentId: targetId,
@@ -523,7 +534,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
           method: "PATCH",
           headers: {
             "content-type": "application/json",
-            "x-mdis-role": "operator_diy",
+            ...(await liveSessionHeaders("operator_diy")),
           },
           body: JSON.stringify({
             status: "CONFIRMED_DISASTER",
@@ -557,7 +568,7 @@ describe("N17-2 — Penugasan Konfirmasi Lapangan Relawan (verification_assignme
         `http://127.0.0.1:3000/api/v1/verification-assignments/${created.assignment.id}`,
         {
           method: "DELETE",
-          headers: { "x-mdis-role": "operator_diy" },
+          headers: await liveSessionHeaders("operator_diy"),
         }
       ),
       { params: Promise.resolve({ id: created.assignment.id }) }

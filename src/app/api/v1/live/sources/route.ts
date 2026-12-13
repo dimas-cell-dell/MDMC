@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getReadyLiveDbs, getReadyOpsDb } from "@/db";
-import { resolveRequestRole } from "@/lib/auth/guard";
+import { resolveLiveActionRole } from "@/lib/auth/guard";
 import { aggregateLiveIncidents } from "@/lib/live/aggregator";
 import {
   listUnavailableSources,
@@ -32,8 +32,8 @@ async function loadMonitor(
   try {
     const { db } = await getReadyOpsDb();
     const report = await buildMonitorReport(db, { nowMs: Date.now(), sourcesStatus });
-    // Hanya `admin_pusat` yang dapat mengaktifkan kembali sumber yang dijeda (peran lain melihat laporan saja).
-    return { ...report, canResume: resolveRequestRole(request)?.id === "admin_pusat" };
+    // Hanya sesi login `admin_pusat` yang dapat mengaktifkan kembali sumber yang dijeda (selainnya melihat laporan saja).
+    return { ...report, canResume: (await resolveLiveActionRole(request))?.id === "admin_pusat" };
   } catch {
     return null;
   }

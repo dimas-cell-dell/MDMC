@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyOpsDb } from "@/db";
-import { resolveRequestRole } from "@/lib/auth/guard";
+import { requireLiveSession } from "@/lib/auth/guard";
+import type { RoleDefinition } from "@/lib/auth/roles";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import { NEWS_FEEDBACK_REASONS, canSubmitNewsFeedback } from "@/lib/live/newsFeedbackReasons";
 import {
@@ -31,20 +32,7 @@ async function resolveIncidentId(context: RouteContext): Promise<string | null> 
   return incidentId && incidentId.length <= 180 ? incidentId : null;
 }
 
-function roleErrorResponse(
-  role: ReturnType<typeof resolveRequestRole>,
-  action: string
-): NextResponse | null {
-  if (!role) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "ROLE_REQUIRED",
-        error: `Peran aktif wajib dipilih untuk ${action}.`,
-      },
-      { status: 403 }
-    );
-  }
+function roleErrorResponse(role: RoleDefinition): NextResponse | null {
   if (!canSubmitNewsFeedback(role)) {
     return NextResponse.json(
       {
@@ -75,9 +63,12 @@ export async function GET(_request: NextRequest, context: RouteContext): Promise
 }
 
 export async function POST(request: NextRequest, context: RouteContext): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  const denied = roleErrorResponse(role, "memberi umpan balik pada berita Live");
-  if (denied || !role) return denied as NextResponse;
+  // N21-2: umpan balik pada berita Live memerlukan sesi login nyata (peran demo tidak cukup).
+  const live = await requireLiveSession(request);
+  if (!live.ok) return live.response;
+  const role = live.role;
+  const denied = roleErrorResponse(role);
+  if (denied) return denied;
 
   const incidentId = await resolveIncidentId(context);
   if (!incidentId) {
@@ -133,9 +124,11 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
 
 /** Mencabut umpan balik satu insiden (dan penolakan hasilnya) — mengembalikan insiden ke peta. */
 export async function DELETE(request: NextRequest, context: RouteContext): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  const denied = roleErrorResponse(role, "mencabut umpan balik pada berita Live");
-  if (denied || !role) return denied as NextResponse;
+  const live = await requireLiveSession(request);
+  if (!live.ok) return live.response;
+  const role = live.role;
+  const denied = roleErrorResponse(role);
+  if (denied) return denied;
 
   const incidentId = await resolveIncidentId(context);
   if (!incidentId) {

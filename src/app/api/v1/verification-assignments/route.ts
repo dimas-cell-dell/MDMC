@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getReadyOpsDb } from "@/db";
-import { resolveRequestRole } from "@/lib/auth/guard";
+import { requireLiveSession } from "@/lib/auth/guard";
 import { clearLiveAggregatorCache } from "@/lib/live/aggregator";
 import {
   DEFAULT_VERIFICATION_CHECKLIST,
@@ -46,18 +46,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const role = resolveRequestRole(request);
-  if (!role) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "ROLE_REQUIRED",
-        error:
-          "Peran aktif wajib dipilih untuk menugaskan relawan konfirmasi lapangan.",
-      },
-      { status: 403 }
-    );
-  }
+  // N21-2: penugasan konfirmasi lapangan (data Live) memerlukan sesi login nyata; peran demo tidak cukup.
+  const live = await requireLiveSession(request);
+  if (!live.ok) return live.response;
+  const role = live.role;
 
   if (!canAssignGroundCheck(role)) {
     return NextResponse.json(

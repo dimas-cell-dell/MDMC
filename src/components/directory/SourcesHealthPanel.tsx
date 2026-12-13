@@ -26,6 +26,7 @@ import {
   type LiveSourceCategory,
   type LiveSourceHealthViewItem,
 } from "@/lib/live/sourceCatalog";
+import { OfficialImportPanel } from "@/components/directory/OfficialImportPanel";
 import { FilterReviewPanel } from "@/components/news/FilterReviewPanel";
 import { StorageBanner } from "@/components/StorageBanner";
 import { useOptionalMdis } from "@/components/shell/MdisProvider";
@@ -87,8 +88,9 @@ const STATUS_OPTIONS: ReadonlyArray<{
   { key: "offline", label: "Offline / Siaga Luring" },
 ];
 
-type SourcesTab = "sumber" | "tinjauan";
+type SourcesTab = "sumber" | "tinjauan" | "impor";
 const TINJAUAN_HASH = "#tinjauan-filter";
+const IMPOR_HASH = "#impor-laporan-resmi";
 
 /** Tanpa `MdisProvider` (render statis pada tes) peran tidak diketahui: permintaan jalan tanpa header peran. */
 const plainFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => fetch(input, init);
@@ -116,6 +118,7 @@ function lastKnownFor(entry: SourceMonitorEntry | undefined): { label: string } 
 const SOURCES_TABS: ReadonlyArray<{ key: SourcesTab; label: string }> = [
   { key: "sumber", label: "Kesehatan Sumber" },
   { key: "tinjauan", label: "Tinjauan Filter" },
+  { key: "impor", label: "Impor Laporan Resmi" },
 ];
 
 export function SourcesHealthPanel({
@@ -157,11 +160,12 @@ export function SourcesHealthPanel({
   // Tautan langsung ke tab ("/sumber-data#tinjauan-filter"); dibaca setelah mount agar SSR tetap stabil.
   useEffect(() => {
     if (window.location.hash === TINJAUAN_HASH) setActiveTab("tinjauan");
+    else if (window.location.hash === IMPOR_HASH) setActiveTab("impor");
   }, []);
 
   const selectTab = useCallback((tab: SourcesTab) => {
     setActiveTab(tab);
-    const nextHash = tab === "tinjauan" ? TINJAUAN_HASH : "";
+    const nextHash = tab === "tinjauan" ? TINJAUAN_HASH : tab === "impor" ? IMPOR_HASH : "";
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${nextHash}`);
   }, []);
 
@@ -351,7 +355,9 @@ export function SourcesHealthPanel({
             onKeyDown={(ev) => {
               if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
               ev.preventDefault();
-              const other = SOURCES_TABS.find((t) => t.key !== tab.key);
+              const at = SOURCES_TABS.findIndex((t) => t.key === tab.key);
+              const step = ev.key === "ArrowRight" ? 1 : -1;
+              const other = SOURCES_TABS[(at + step + SOURCES_TABS.length) % SOURCES_TABS.length];
               if (other) {
                 selectTab(other.key);
                 document.getElementById(`sources-tab-${other.key}`)?.focus();
@@ -376,6 +382,17 @@ export function SourcesHealthPanel({
           data-testid="sources-panel-tinjauan"
         >
           <FilterReviewPanel />
+        </div>
+      )}
+
+      {activeTab === "impor" && (
+        <div
+          role="tabpanel"
+          id="sources-panel-impor"
+          aria-labelledby="sources-tab-impor"
+          data-testid="sources-panel-impor"
+        >
+          <OfficialImportPanel />
         </div>
       )}
 

@@ -40,7 +40,8 @@ export type LiveTimelineEventType =
   | "QRD_DISPATCHED"
   | "RESOLVED"
   | "IMPACT_SNAPSHOT"
-  | "IMPACT_CORRECTION";
+  | "IMPACT_CORRECTION"
+  | "OFFICIAL_IMPORT";
 
 export interface AppendTimelineEventInput {
   incidentId: string;

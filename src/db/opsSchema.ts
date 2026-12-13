@@ -3,6 +3,7 @@ import { CITIZEN_OPS_STATEMENTS } from "../lib/citizen/ddl";
 import { MEETING_OPS_STATEMENTS } from "../lib/meeting/ddl";
 import { USABILITY_OPS_STATEMENTS } from "../lib/usability/ddl";
 import { IMPACT_OPS_STATEMENTS } from "../lib/live/impact/impactDdl";
+import { OFFICIAL_IMPORT_OPS_STATEMENTS } from "../lib/live/officialImport/officialImportDdl";
 import { ACTION_OPS_STATEMENTS } from "../lib/live/actions/actionDdl";
 
 /**
@@ -343,6 +344,7 @@ export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...USABILITY_OPS_STATEMENTS,
   ...IMPACT_OPS_STATEMENTS,
   ...ACTION_OPS_STATEMENTS,
+  ...OFFICIAL_IMPORT_OPS_STATEMENTS,
 ];
 
 /** Nama tabel dari daftar pernyataan `CREATE TABLE IF NOT EXISTS <nama> (`, urutan kemunculan. */

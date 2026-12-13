@@ -825,6 +825,40 @@ export const liveImpactCorrection = sqliteTable(
   (table) => [index("idx_live_impact_correction_incident").on(table.incidentId, table.createdAt)]
 );
 
+/** N25-10 - baris impor laporan resmi BNPB/BPBD (manusia): USULAN -> DISAHKAN/DITOLAK; opsDb saja. */
+export const officialImportRow = sqliteTable(
+  "official_import_row",
+  {
+    id: text("id").primaryKey(),
+    batchId: text("batch_id").notNull(),
+    rowIndex: integer("row_index").notNull(),
+    status: text("status").notNull(),
+    hazard: text("hazard").notNull(),
+    hazardsJson: text("hazards_json").notNull(),
+    province: text("province"),
+    regency: text("regency").notNull(),
+    sourceLabel: text("source_label").notNull(),
+    docTitle: text("doc_title"),
+    publisher: text("publisher"),
+    docDate: text("doc_date"),
+    periodLabel: text("period_label"),
+    valuesJson: text("values_json").notNull(),
+    rawLine: text("raw_line").notNull(),
+    warningsJson: text("warnings_json").notNull(),
+    incidentId: text("incident_id"),
+    createdIncident: integer("created_incident").notNull().default(0),
+    decidedByRole: text("decided_by_role"),
+    decidedByUser: text("decided_by_user"),
+    decidedAt: text("decided_at"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("idx_official_import_row_status").on(table.status, table.createdAt),
+    index("idx_official_import_row_incident").on(table.incidentId),
+  ]
+);
+export type OfficialImportRowRecord = typeof officialImportRow.$inferSelect;
+
 export const actionCardState = sqliteTable(
   "action_card_state",
   {

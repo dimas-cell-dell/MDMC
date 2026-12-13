@@ -18,6 +18,7 @@ import { fetchHumanitarianIncidents } from "@/lib/live/humanitarianSource";
 import type { StructuredImpactItem } from "@/lib/live/impact/impactAssessment";
 import { applyStoredCorrections, attachVerifiedStructuredImpact } from "@/lib/live/impact/impactIncident";
 import { loadImpactCorrections, persistImpactSnapshots } from "@/lib/live/impact/impactStore";
+import { overlayOfficialImports } from "@/lib/live/officialImport/officialImportRead";
 import {
   isWithinLivePeriodWindow,
   loadArchivedLiveIncidentsByPeriod,
@@ -857,6 +858,10 @@ export async function aggregateLiveIncidents(
 
       return inc;
     });
+
+  // 3a. N25-10: baris laporan resmi (BNPB/BPBD) yang DISAHKAN manusia menjadi bidang RESMI pada insiden terkait; insiden yang
+  // dibuat impor ikut tampil walau tidak ada pada umpan. Input manual, bukan umpan otomatis; fail-open.
+  classified = await overlayOfficialImports(dbs.ops, classified, now);
 
   // 3b. N25-7: koreksi koordinator tersimpan (setujui/koreksi/tolak) diterapkan di atas penilaian dampak; gagal baca = fail-open.
   try {

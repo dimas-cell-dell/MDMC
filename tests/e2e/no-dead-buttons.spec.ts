@@ -76,6 +76,8 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   { path: "/sumber-data", name: "Dashboard Kesehatan Sumber Data" },
   // N21-2: halaman masuk Mode Live (formulir, tombol tampilkan kata sandi, tombol Masuk).
   { path: "/masuk", name: "Masuk — Mode Live", ready: "login-form" },
+  // N25-10: tab "Impor Laporan Resmi" (tanpa login: tombol aksi nonaktif berpenjelasan, bukan mati).
+  { path: "/sumber-data#impor-laporan-resmi", name: "Dashboard Sumber Data — Tab Impor Laporan Resmi", ready: "official-import-panel" },
   // N21-3: kebijakan privasi & klasifikasi data pribadi Mode Live.
   { path: "/privasi", name: "Privasi & Pelindungan Data Pribadi", ready: "privasi-page" },
   // N21-4: notifikasi relawan (kotak keluar, persetujuan, kanal).

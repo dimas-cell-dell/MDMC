@@ -8,6 +8,7 @@
  */
 import type { MdisDb } from "@/db";
 import type { IncidentRecord } from "@/lib/types/incident";
+import { officialCandidatesFor } from "@/lib/live/officialImport/officialImportRead";
 import { assessFromCandidates } from "./impactAssessment";
 import { applyImpactAssessment, applyStoredCorrections, impactOptions } from "./impactIncident";
 import { loadImpactCorrections, loadImpactHistory, loadLatestSnapshot } from "./impactStore";
@@ -42,9 +43,12 @@ function candidatesFromSnapshot(fields: Partial<Record<ImpactField, ImpactValue>
 export async function withStoredCorrections(db: MdisDb, incident: IncidentRecord, nowMs: number): Promise<IncidentRecord> {
   try {
     let current = incident;
+    // N25-10: baris laporan resmi yang DISAHKAN manusia selalu menjadi kandidat RESMI (tidak bergantung snapshot terbaru).
+    const official = current.mode === "live" ? await officialCandidatesFor(db, current, nowMs) : [];
     if (!current.impactAssessment && current.mode === "live") {
       const snapshot = await loadLatestSnapshot(db, current.id);
-      const candidates = snapshot ? candidatesFromSnapshot(snapshot.fields, current) : [];
+      const fromSnapshot = snapshot ? candidatesFromSnapshot(snapshot.fields, current) : [];
+      const candidates = [...fromSnapshot.filter((c) => !c.sourceId.startsWith("impor:")), ...official];
       if (candidates.length > 0) {
         const corrections = (await loadImpactCorrections(db, [current.id])).get(current.id) ?? [];
         const built = assessFromCandidates(candidates, { ...impactOptions(current, nowMs), corrections });
@@ -55,6 +59,14 @@ export async function withStoredCorrections(db: MdisDb, incident: IncidentRecord
       return current;
     }
     if (!current.impactAssessment) return current;
+    if (official.length > 0 && !(current.impactAssessment.candidates ?? []).some((c) => c.sourceId.startsWith("impor:"))) {
+      const byIncident = await loadImpactCorrections(db, [current.id]);
+      const built = assessFromCandidates([...(current.impactAssessment.candidates ?? []), ...official], {
+        ...impactOptions(current, nowMs),
+        corrections: byIncident.get(current.id) ?? [],
+      });
+      return applyImpactAssessment(current, built);
+    }
     const byIncident = await loadImpactCorrections(db, [current.id]);
     return applyStoredCorrections(current, byIncident.get(current.id), nowMs);
   } catch {

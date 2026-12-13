@@ -140,6 +140,15 @@ Buka `/kejadian/<id>` untuk kejadian Mode Live. Dua panel tampil di bawah ringka
 
 Angka yang sama dipakai di peta, daftar `/kejadian`, laci insiden, Kelas Respons dan kebutuhan Live (hanya dari angka berbasis laporan/resmi; selain itu "belum dapat dihitung"), Briefing Pagi (bagian "Tiga hal yang perlu diputuskan hari ini"), Tanya Data (menyebut bidang dan sumber, atau menolak dengan jujur), dan blok "Rekomendasi tindak lanjut" di `/sitrep`. Seluruh ambang kartu masih "demo" sampai ditinjau praktisi (`docs/PANDUAN-TINJAUAN-AMBANG.md`).
 
+### 2.17 Impor Laporan Resmi BNPB/BPBD (N25-10)
+
+Buka `/sumber-data` lalu tab **Impor Laporan Resmi** (`#impor-laporan-resmi`). Tab ini untuk tabel "Laporan Penanganan" per kabupaten/provinsi yang tidak dapat diambil otomatis; ini **input manual oleh manusia berwenang**, bukan umpan otomatis.
+
+1. Masuk (login) sebagai Admin Pusat, Koordinator, Operator Pusdalops, atau Pimpinan MDMC. Tanpa login, tab dapat dilihat tetapi tombol aksi nonaktif beserta alasannya.
+2. Salin tabel dari sumber (kepala tabel + baris) dan tempel pada kotak teks (tab, titik-koma, koma, atau pipa). Isi judul, penerbit, tanggal dokumen, dan periode bila tidak terbaca otomatis. Tekan **Urai & simpan sebagai USULAN**.
+3. Pratinjau menampilkan tiap baris **berdampingan dengan teks aslinya**. Peringatan menyebut baris total yang dikecualikan, baris yang tak dapat diurai, satuan yang tidak cocok, dan angka desimal. Tanda "-" dibaca kosong (bukan 0). Nomor telepon/rekening disamarkan dan baris kontak/narahubung dibuang sebelum apa pun disimpan.
+4. Koreksi jenis bahaya atau angka pada baris (**Simpan koreksi**), lalu **Sahkan baris ini** atau **Tolak**. Spanduk: "Pengesahan demo, bukan pengesahan resmi MDMC". Keputusan bersifat final dan tercatat di audit.
+5. Baris yang disahkan menjadi bidang berbasis `RESMI` (sumber "BNPB (diinput manual)") pada insiden Live yang cocok (kabupaten/kota sama, bahaya sama, selisih <= 7 hari) atau membuat insiden baru. Ini bukan Status Resmi: kolom Status Resmi dan Tingkat Siaga tidak berubah. Panel dampak insiden menunjukkan angkanya pada `/kejadian/<id>`.
 ## 3. Panduan Operasional Modul Utama
 
 1. **Tingkat Siaga BMKG (`/siaga`):**

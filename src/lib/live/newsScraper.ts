@@ -18,6 +18,7 @@ import {
 import { fetchRegistryFeeds } from "@/lib/live/feedAdapter";
 import type { RawRssItem } from "@/lib/live/rssParser";
 import type { LiveSourceStatusEntry } from "@/lib/live/singleFlight";
+import type { NewsItemOutcome, NewsSourceCycle } from "@/lib/live/sourceMonitor";
 import {
   getEnabledFeedSources,
   hasFeedSpec,
@@ -65,6 +66,15 @@ function normalizeTitleKey(title: string): string {
  */
 export function isDisasterRelevant(text: string): boolean {
   return hasHazardVocabulary(text);
+}
+
+/**
+ * Kunci stabil butir pada sumbernya (N20-5): hash tautan (atau judul bersih bila tak ada tautan). Dasar de-duplikasi
+ * ledger 7 hari antar-siklus; sengaja TIDAK memuat id sumber (ledger sudah berkunci sumber + butir).
+ */
+function newsItemKey(item: RawRssItem): string {
+  const basis = item.link.trim() || normalizeTitleKey(item.title) || item.title;
+  return createHash("sha256").update(basis).digest("hex").slice(0, 16);
 }
 
 function parsePubDateToIso(raw: string): string {
@@ -127,6 +137,11 @@ export interface NewsScraperResult {
   rejectedItems: RejectedNewsAuditItem[];
   sourcesStatus: Record<string, LiveSourceStatusEntry>;
   stats?: NewsScrapeStats;
+  /**
+   * N20-5: hasil per butir untuk SETIAP feed yang diambil pada siklus ini (termasuk yang gagal/kosong), dasar pemantau
+   * kesehatan & mutu sumber. Tidak ada pada hasil `offline` penuh (tak satu pun feed menjawab dan tak ada cache).
+   */
+  perSource?: NewsSourceCycle[];
 }
 
 export async function fetchNewsIncidents(options: {
@@ -152,6 +167,11 @@ export async function fetchNewsIncidents(options: {
    * feed yang dipakai; sumber `tidak_tersedia`/nonaktif ditolak adaptor tanpa menyentuh jaringan. `[]` = tidak ada permintaan.
    */
   feedSources?: readonly LiveSourceDef[];
+  /**
+   * N20-5: id sumber yang dijeda otomatis oleh pemantau — dikeluarkan dari pengambilan (tanpa permintaan jaringan,
+   * tanpa status, tanpa entri `perSource`). Dipulihkan hanya manual oleh `admin_pusat`.
+   */
+  pausedSourceIds?: readonly string[];
 } = {}): Promise<NewsScraperResult> {
   const fetchFn = options.fetchFn ?? globalThis.fetch;
   const nowMs = options.nowMs;
@@ -163,13 +183,21 @@ export async function fetchNewsIncidents(options: {
   // N20-4: sumber feed dibaca dari registri tunggal (`sourceRegistry.ts`); tes/pemanggil dapat membatasi lewat
   // `options.feedSources`. Hanya definisi ber-spesifikasi feed yang diambil; adaptor memaksakan interval per sumber,
   // timeout ≤ 6 dtk, backoff, ETag, dan batas konkurensi tanpa pernah melempar.
-  const feedSources = (options.feedSources ?? getEnabledFeedSources()).filter(hasFeedSpec);
+  const pausedIds = new Set(options.pausedSourceIds ?? []);
+  const feedSources = (options.feedSources ?? getEnabledFeedSources())
+    .filter(hasFeedSpec)
+    .filter((source) => !pausedIds.has(source.id));
   const feedResults = await fetchRegistryFeeds(feedSources, { fetchFn, nowMs });
+
+  // Jam acuan usia berita: disuntikkan lewat `options.nowMs` (tes) atau jam sistem (produksi).
+  const clockMs = nowMs ? nowMs() : Date.now();
 
   let anyFeedSucceeded = false;
   let anyFeedFresh200 = false;
   const sourcesStatus: Record<string, LiveSourceStatusEntry> = {};
-  const taggedItems: Array<{ item: RawRssItem; feedScope: "DIY" | "NASIONAL" }> = [];
+  const taggedItems: Array<{ item: RawRssItem; feedScope: "DIY" | "NASIONAL"; sourceId: string }> = [];
+  // N20-5: hasil per butir tiap feed (urutan sumber = urutan registri). Diisi saat butir diproses di bawah.
+  const cycles = new Map<string, NewsSourceCycle>();
   for (let i = 0; i < feedResults.length; i += 1) {
     const source = feedSources[i];
     const res = feedResults[i];
@@ -180,16 +208,29 @@ export async function fetchNewsIncidents(options: {
         anyFeedFresh200 = true;
       }
     }
-    if (Array.isArray(res.value)) {
-      for (const item of res.value) {
-        taggedItems.push({ item, feedScope: source.feed.scope });
+    const items = Array.isArray(res.value) ? res.value : [];
+    // Tanggal terbit terbaru = bukti umpan masih menerbitkan; tanggal masa depan (salah zona waktu) dibatasi ke jam
+    // acuan agar tidak menutupi umpan yang sebenarnya membeku. Butir tanpa tanggal terbaca tidak ikut dihitung.
+    let newestPubMs: number | null = null;
+    for (const item of items) {
+      taggedItems.push({ item, feedScope: source.feed.scope, sourceId: source.id });
+      const published = Date.parse(item.pubDate);
+      if (Number.isFinite(published)) {
+        const capped = Math.min(published, clockMs);
+        newestPubMs = newestPubMs === null ? capped : Math.max(newestPubMs, capped);
       }
     }
+    cycles.set(source.id, { sourceId: source.id, itemCount: items.length, newestPubMs, items: [] });
   }
 
   if (!anyFeedSucceeded && taggedItems.length === 0) {
     return { status: "offline", incidents: [], rejectedItems: [], sourcesStatus };
   }
+
+  /** Mencatat hasil gerbang SATU butir pada sumbernya — tepat satu catatan per butir yang diproses. */
+  const noteOutcome = (sourceId: string, itemKey: string, outcome: NewsItemOutcome, incidentId?: string): void => {
+    cycles.get(sourceId)?.items.push(incidentId ? { itemKey, outcome, incidentId } : { itemKey, outcome });
+  };
 
   const seenTitles = new Set<string>();
   const diyIncidents: IncidentRecord[] = [];
@@ -203,10 +244,8 @@ export async function fetchNewsIncidents(options: {
     evaluated: 0,
     maxAgeHours: typeof maxAgeHours === "number" ? maxAgeHours : null,
   };
-  // Jam acuan usia berita: disuntikkan lewat `options.nowMs` (tes) atau jam sistem (produksi).
-  const clockMs = nowMs ? nowMs() : Date.now();
-
-  for (const { item, feedScope } of taggedItems) {
+  for (const { item, feedScope, sourceId } of taggedItems) {
+    const itemKey = newsItemKey(item);
     const cleanTitle =
       stripPublisherFromNewsText(item.title, item.publisher) || item.title;
     const cleanDescription = stripPublisherFromNewsText(
@@ -217,6 +256,7 @@ export async function fetchNewsIncidents(options: {
     // Urutan gerbang IDENTIK dengan `evaluateNewsGate` (newsGate.ts): prasaring → usia → relevansi → lokasi.
     if (!isDisasterRelevant(`${item.title} ${item.description}`)) {
       stats.prefilterDropped += 1;
+      noteOutcome(sourceId, itemKey, "prasaring");
       continue;
     }
 
@@ -236,12 +276,14 @@ export async function fetchNewsIncidents(options: {
       ).status === "kedaluwarsa"
     ) {
       stats.staleDropped += 1;
+      noteOutcome(sourceId, itemKey, "usang");
       continue;
     }
 
     const dedupKey = normalizeTitleKey(cleanTitle);
     if (!dedupKey || seenTitles.has(dedupKey)) {
       stats.duplicateDropped += 1;
+      noteOutcome(sourceId, itemKey, "duplikat");
       continue;
     }
     seenTitles.add(dedupKey);
@@ -317,6 +359,7 @@ export async function fetchNewsIncidents(options: {
           },
         });
       }
+      noteOutcome(sourceId, itemKey, "ditolak");
       continue;
     }
 
@@ -339,6 +382,7 @@ export async function fetchNewsIncidents(options: {
           filterAudit,
         });
       }
+      noteOutcome(sourceId, itemKey, "ditolak");
       continue;
     }
 
@@ -369,6 +413,7 @@ export async function fetchNewsIncidents(options: {
           },
         });
       }
+      noteOutcome(sourceId, itemKey, "ditolak");
       continue;
     }
 
@@ -411,6 +456,7 @@ export async function fetchNewsIncidents(options: {
             },
           });
         }
+        noteOutcome(sourceId, itemKey, "ditolak");
         continue;
       }
     }
@@ -419,10 +465,13 @@ export async function fetchNewsIncidents(options: {
     const isDiyArticle = geo.matched && geo.region === "DIY";
     const regionScope: "DIY" | "NASIONAL" = isDiyArticle ? "DIY" : "NASIONAL";
 
+    // Butir yang lolos seluruh gerbang tetapi tertahan batas tampilan tetap "lolos" bagi mutu sumbernya (tanpa id insiden).
     if (regionScope === "DIY" && diyIncidents.length >= maxDiyItems) {
+      noteOutcome(sourceId, itemKey, "lolos");
       continue;
     }
     if (regionScope === "NASIONAL" && nationalIncidents.length >= maxNationalItems) {
+      noteOutcome(sourceId, itemKey, "lolos");
       continue;
     }
 
@@ -499,6 +548,7 @@ export async function fetchNewsIncidents(options: {
     } else {
       nationalIncidents.push(record);
     }
+    noteOutcome(sourceId, itemKey, "lolos", record.id);
   }
 
   const combined = [...diyIncidents, ...nationalIncidents];
@@ -513,5 +563,6 @@ export async function fetchNewsIncidents(options: {
     rejectedItems,
     sourcesStatus,
     stats,
+    perSource: [...cycles.values()],
   };
 }

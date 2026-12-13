@@ -38,6 +38,7 @@ import {
 } from "@/lib/live/lifecycleEngine";
 import { loadCoordinatorLifecycleOverrides } from "@/lib/live/lifecycleOverride";
 import { loadApprovedRejectPhrases } from "@/lib/live/newsFeedbackStore";
+import { loadPausedSourceIds, recordSourceCycleSafe } from "@/lib/live/sourceMonitorStore";
 import {
   buildCoordinatorCorroboratingEntry,
   loadCoordinatorVerifications,
@@ -374,6 +375,9 @@ export async function aggregateLiveIncidents(
         // N20-3: frasa kamus berstatus DISAHKAN (keputusan manusia). Kamus hanya MENAMBAH penolakan, jadi bila DB
         // gagal dibaca daftar dianggap kosong (fail-open) — pemantauan Live tidak boleh macet karenanya.
         const approvedRejectPhrases = await loadApprovedRejectPhrases(db).catch((): string[] => []);
+        // N20-5: sumber feed yang dijeda otomatis pemantau tidak diambil (dipulihkan manual oleh admin_pusat).
+        // Fail-open: bila DB tak terbaca, tidak ada sumber yang dikecualikan.
+        const pausedSourceIds = await loadPausedSourceIds(db).catch((): string[] => []);
 
         const [
           bmkgSettled,
@@ -398,7 +402,7 @@ export async function aggregateLiveIncidents(
           fetchPvmbgVolcanoStatus({ fetchFn, nowMs: () => now }),
           fetchDarwinVaacAdvisories({ fetchFn, nowMs: () => now }),
           fetchHumanitarianIncidents({ fetchFn, nowMs: () => now }),
-          fetchNewsIncidents({ fetchFn, nowMs: () => now, approvedRejectPhrases }),
+          fetchNewsIncidents({ fetchFn, nowMs: () => now, approvedRejectPhrases, pausedSourceIds }),
         ]);
 
         const bmkgStatus: "live" | "cache" | "snapshot" | "error" =
@@ -514,6 +518,15 @@ export async function aggregateLiveIncidents(
             ? newsSettled.value.sourcesStatus
             : {}),
         };
+
+        // N20-5: pemantau kesehatan & mutu sumber — mencatat status, butir 7 hari, peringatan, dan jeda otomatis.
+        // Fail-open (`null` bila gagal): pemantau tidak pernah mengganggu siklus Live; hanya menulis tabel pemantau
+        // dan audit log mode "live" (bukan `world_events`, bukan Status Resmi).
+        await recordSourceCycleSafe(db, {
+          nowMs: now,
+          sourcesStatus,
+          perSource: newsSettled.status === "fulfilled" ? newsSettled.value.perSource : undefined,
+        });
 
         refreshCycleCounter += 1;
         const cycleId = refreshCycleCounter;

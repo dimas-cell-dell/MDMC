@@ -125,6 +125,14 @@ export function MdisProvider({ children }: { children: React.ReactNode }) {
   return <MdisContext.Provider value={value}>{children}</MdisContext.Provider>;
 }
 
+/**
+ * Seperti `useMdis`, tetapi `null` di luar `MdisProvider` (mis. render statis pada tes). Untuk komponen yang tetap
+ * berfungsi tanpa peran aktif — hanya kehilangan kemampuan yang membutuhkan peran (mis. header `x-mdis-role`).
+ */
+export function useOptionalMdis(): MdisContextValue | null {
+  return useContext(MdisContext);
+}
+
 export function useMdis(): MdisContextValue {
   const ctx = useContext(MdisContext);
   if (!ctx) {

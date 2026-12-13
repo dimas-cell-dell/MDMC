@@ -4,11 +4,13 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  AlertTriangle,
   Ban,
   CheckCircle2,
   Clock,
   Database,
   ExternalLink,
+  PauseCircle,
   RefreshCw,
   Server,
   ShieldCheck,
@@ -25,9 +27,19 @@ import {
   type LiveSourceHealthViewItem,
 } from "@/lib/live/sourceCatalog";
 import { FilterReviewPanel } from "@/components/news/FilterReviewPanel";
+import { useOptionalMdis } from "@/components/shell/MdisProvider";
+import { ROLE_MAP, isValidRoleId } from "@/lib/auth/roles";
 import type { LiveSourceHealthStatus } from "@/lib/live/singleFlight";
+import {
+  SOURCE_ALERT_TITLES,
+  SOURCE_MONITOR_CONFIG,
+  type SourceMonitorEntry,
+  type SourceMonitorReport,
+} from "@/lib/live/sourceMonitor";
 import { LIVE_SOURCE_CATEGORIES, summarizeRegistry } from "@/lib/live/sourceRegistry";
 import { formatIncidentTimeShort } from "@/lib/radar/commandHelpers";
+
+type SourceMonitorPayload = SourceMonitorReport & { canResume: boolean };
 
 interface SourcesApiPayload {
   ok: boolean;
@@ -41,6 +53,8 @@ interface SourcesApiPayload {
     offline: number;
   };
   sources: LiveSourceHealthViewItem[];
+  /** N20-5: kesehatan & mutu per sumber; `null`/hilang bila DB pemantau tidak terbaca (halaman tetap berfungsi). */
+  monitor?: SourceMonitorPayload | null;
   policies: {
     singleFlight: boolean;
     conditionalEtag304: boolean;
@@ -74,6 +88,29 @@ const STATUS_OPTIONS: ReadonlyArray<{
 
 type SourcesTab = "sumber" | "tinjauan";
 const TINJAUAN_HASH = "#tinjauan-filter";
+
+/** Tanpa `MdisProvider` (render statis pada tes) peran tidak diketahui: permintaan jalan tanpa header peran. */
+const plainFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => fetch(input, init);
+
+const PRECISION_PERCENT = Math.round(SOURCE_MONITOR_CONFIG.precisionThreshold * 100);
+
+/** Jabatan peran untuk tampilan (id internal → nama jabatan); id tak dikenal ditampilkan apa adanya. */
+function roleLabel(roleId: string): string {
+  return isValidRoleId(roleId) ? ROLE_MAP[roleId].jabatan : roleId;
+}
+
+function formatPercent(value: number): string {
+  return `${Math.round(value * 100)}%`;
+}
+
+/**
+ * Status terakhir yang DIKETAHUI untuk sumber yang tidak punya snapshot pada proses server ini (luring / server
+ * baru dimulai): kembali ke keadaan tersimpan di DB, bukan sekadar "offline".
+ */
+function lastKnownFor(entry: SourceMonitorEntry | undefined): { label: string } | null {
+  if (!entry || entry.statusOrigin !== "tersimpan" || entry.status === null) return null;
+  return { label: getSourceStatusBadgeMeta(entry.status).label };
+}
 
 const SOURCES_TABS: ReadonlyArray<{ key: SourcesTab; label: string }> = [
   { key: "sumber", label: "Kesehatan Sumber" },
@@ -110,6 +147,11 @@ export function SourcesHealthPanel({
     "ALL" | LiveSourceHealthStatus
   >("ALL");
   const [activeTab, setActiveTab] = useState<SourcesTab>("sumber");
+  const [monitor, setMonitor] = useState<SourceMonitorPayload | null>(null);
+  const [resumingId, setResumingId] = useState<string | null>(null);
+  const [actionBanner, setActionBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  // Header peran (`x-mdis-role`) dibutuhkan agar server menentukan `canResume`; tanpa provider = fetch biasa.
+  const apiFetch = useOptionalMdis()?.apiFetch ?? plainFetch;
 
   // Tautan langsung ke tab ("/sumber-data#tinjauan-filter"); dibaca setelah mount agar SSR tetap stabil.
   useEffect(() => {
@@ -128,13 +170,14 @@ export function SourcesHealthPanel({
       const url = forceRefresh
         ? "/api/v1/live/sources?refresh=1"
         : "/api/v1/live/sources";
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await apiFetch(url, { cache: "no-store" });
       if (res.ok) {
         const body = (await res.json()) as SourcesApiPayload;
         if (body.ok && Array.isArray(body.sources)) {
           setSources(body.sources);
           setFetchedAt(body.fetchedAt);
           setConnectionStatus(body.connectionStatus);
+          setMonitor(body.monitor ?? null);
           if (body.policies) setPolicies(body.policies);
         }
       }
@@ -143,7 +186,36 @@ export function SourcesHealthPanel({
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [apiFetch]);
+
+  const resumeSource = useCallback(
+    async (sourceId: string, sourceName: string) => {
+      if (resumingId) return;
+      setResumingId(sourceId);
+      setActionBanner(null);
+      try {
+        const res = await apiFetch(`/api/v1/live/sources/${encodeURIComponent(sourceId)}/resume`, { method: "POST" });
+        const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+        if (res.ok && body?.ok) {
+          setActionBanner({
+            ok: true,
+            text: `${sourceName} diaktifkan kembali dan akan diambil pada siklus Live berikutnya. Tindakan tercatat di audit log.`,
+          });
+          await loadSources(false);
+        } else {
+          setActionBanner({
+            ok: false,
+            text: body?.error ?? `Pengaktifan kembali ditolak server (HTTP ${res.status}).`,
+          });
+        }
+      } catch {
+        setActionBanner({ ok: false, text: "Gagal menghubungi server saat mengaktifkan kembali sumber." });
+      } finally {
+        setResumingId(null);
+      }
+    },
+    [apiFetch, loadSources, resumingId]
+  );
 
   useEffect(() => {
     if (initialSources) return;
@@ -310,6 +382,63 @@ export function SourcesHealthPanel({
         hidden={activeTab !== "sumber"}
         className="space-y-6"
       >
+      {/* N20-5: peringatan otomatis pemantau sumber (banner + audit log di server). Wilayah `status` agar pembaca layar mengumumkan perubahan. */}
+      <section
+        data-testid="sources-alert-banner"
+        role="status"
+        aria-live="polite"
+        aria-label="Peringatan pemantau sumber data"
+        className="space-y-2"
+      >
+        {monitor && monitor.alerts.length > 0 && (
+          <div className="rounded-2xl border border-amber-400 bg-amber-50 p-4 text-amber-950 shadow-xs">
+            <div className="flex items-center gap-2 text-sm font-black">
+              <AlertTriangle className="h-4 w-4 text-amber-700" aria-hidden="true" />
+              Peringatan Pemantau Sumber ({monitor.alerts.length})
+            </div>
+            <ul className="mt-2 space-y-1.5">
+              {monitor.alerts.map((alert) => (
+                <li
+                  key={`${alert.sourceId}-${alert.code}`}
+                  data-testid={`source-alert-${alert.sourceId}-${alert.code}`}
+                  className="flex flex-wrap items-start gap-2 break-words text-[11.5px] leading-snug"
+                >
+                  <span className="rounded border border-amber-500 bg-white px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-950">
+                    {SOURCE_ALERT_TITLES[alert.code]}
+                  </span>
+                  <span className="min-w-0 flex-1">{alert.message}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[10.5px] leading-snug text-amber-900">
+              Peringatan ini informatif bagi pengelola dan dicatat di audit log. Peringatan tidak mengubah Status Resmi
+              BMKG/PVMBG/BNPB/BPBD maupun Tingkat Siaga atau Kelas Respons Internal MDMC (usulan).
+            </p>
+          </div>
+        )}
+        {monitor && monitor.alerts.length === 0 && (
+          <div
+            data-testid="sources-alert-none"
+            className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-[11.5px] font-semibold text-emerald-950"
+          >
+            <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+            Tidak ada peringatan pemantau sumber yang aktif.
+          </div>
+        )}
+        {actionBanner && (
+          <div
+            data-testid="sources-action-banner"
+            className={`rounded-xl border px-3.5 py-2 text-[11.5px] font-semibold ${
+              actionBanner.ok
+                ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+                : "border-red-300 bg-red-50 text-red-900"
+            }`}
+          >
+            {actionBanner.text}
+          </div>
+        )}
+      </section>
+
       {/* 4 Kartu Ringkasan Status */}
       <section
         data-testid="sources-summary-grid"
@@ -479,6 +608,9 @@ export function SourcesHealthPanel({
                 <th className="px-3 py-2.5">Kategori &amp; Tier</th>
                 <th className="px-3 py-2.5">Status Kesehatan</th>
                 <th className="px-3 py-2.5">Sukses Terakhir / Coba Ulang</th>
+                <th className="px-3 py-2.5">Butir {SOURCE_MONITOR_CONFIG.windowDays} Hari</th>
+                <th className="px-3 py-2.5">Presisi (Umpan Balik Manusia)</th>
+                <th className="px-3 py-2.5">Peringatan &amp; Jeda</th>
                 <th className="px-3 py-2.5">Kebijakan Cache</th>
                 <th className="px-4 py-2.5 text-right">Endpoint</th>
               </tr>
@@ -486,6 +618,10 @@ export function SourcesHealthPanel({
             <tbody className="divide-y divide-slate-100">
               {filteredSources.map((src) => {
                 const badge = getSourceStatusBadgeMeta(src.status);
+                const entry = monitor?.sources[src.key];
+                const known = lastKnownFor(entry);
+                // Tanpa sukses di proses ini (luring/server baru), tampilkan sukses terakhir yang tersimpan.
+                const lastSuccessAt = src.lastSuccessAt ?? entry?.lastSuccessAt ?? null;
                 return (
                   <tr
                     key={src.key}
@@ -528,17 +664,156 @@ export function SourcesHealthPanel({
                         <span className={`h-2 w-2 rounded-full ${badge.dotClass}`} />
                         {badge.label}
                       </span>
+                      {known && (
+                        <div
+                          data-testid={`source-last-known-${src.key}`}
+                          className="mt-1 max-w-[200px] whitespace-normal text-[10.5px] leading-snug text-slate-600"
+                        >
+                          Terakhir diketahui (tersimpan): <strong>{known.label}</strong>
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap font-mono text-[11px] text-slate-700">
-                      <div>
+                      <div data-testid={`source-last-success-${src.key}`}>
                         Sukses:{" "}
-                        {src.lastSuccessAt
-                          ? formatIncidentTimeShort(src.lastSuccessAt)
-                          : "Belum tercatat"}
+                        {lastSuccessAt ? formatIncidentTimeShort(lastSuccessAt) : "Belum tercatat"}
+                        {lastSuccessAt && !src.lastSuccessAt && (
+                          <span className="font-sans text-[10px] text-slate-500"> (tersimpan)</span>
+                        )}
                       </div>
                       {src.nextRetryAt && (
                         <div className="text-amber-800 text-[10.5px]">
                           Retry: {formatIncidentTimeShort(src.nextRetryAt)}
+                        </div>
+                      )}
+                      {entry?.newestItemAt && (
+                        <div
+                          data-testid={`source-newest-item-${src.key}`}
+                          className="font-sans text-[10.5px] text-slate-600"
+                        >
+                          Butir terbaru: {formatIncidentTimeShort(entry.newestItemAt)}
+                        </div>
+                      )}
+                    </td>
+                    <td
+                      data-testid={`source-window-${src.key}`}
+                      className="px-3 py-3 text-[11px] leading-snug text-slate-700"
+                    >
+                      {!entry ? (
+                        <span className="text-slate-500">—</span>
+                      ) : entry.kind === "adaptor" ? (
+                        <span className="text-slate-500">Bukan feed berita (tanpa hitungan butir)</span>
+                      ) : entry.window.fetched === 0 ? (
+                        <span className="text-slate-500">Belum ada butir tercatat</span>
+                      ) : (
+                        <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 whitespace-nowrap">
+                          <dt className="text-slate-500">Diambil</dt>
+                          <dd className="font-mono font-bold text-slate-900">{entry.window.fetched}</dd>
+                          <dt className="text-slate-500">Lolos</dt>
+                          <dd className="font-mono font-bold text-emerald-800">{entry.window.passed}</dd>
+                          <dt className="text-slate-500">Ditolak</dt>
+                          <dd className="font-mono font-bold text-slate-900">{entry.window.rejected}</dd>
+                          <dt className="text-slate-500">Dibuang awal</dt>
+                          <dd className="font-mono font-bold text-slate-900">{entry.window.filteredEarly}</dd>
+                        </dl>
+                      )}
+                    </td>
+                    <td
+                      data-testid={`source-precision-${src.key}`}
+                      className="px-3 py-3 text-[11px] leading-snug text-slate-700"
+                    >
+                      {!entry || entry.kind === "adaptor" ? (
+                        <span className="text-slate-500">—</span>
+                      ) : entry.precision.value === null ? (
+                        <span className="text-slate-500">Belum ada penilaian manusia</span>
+                      ) : (
+                        <div className="space-y-0.5">
+                          <div
+                            className={`font-mono text-sm font-black ${
+                              entry.precision.belowThreshold ? "text-red-800" : "text-slate-900"
+                            }`}
+                          >
+                            {formatPercent(entry.precision.value)}
+                          </div>
+                          <div className="text-[10.5px] text-slate-600">
+                            {entry.precision.correct} benar · {entry.precision.wrong} salah dari {entry.precision.judged}{" "}
+                            insiden dinilai
+                          </div>
+                          {entry.precision.belowThreshold ? (
+                            <div className="text-[10.5px] font-bold text-red-800">
+                              Di bawah ambang {PRECISION_PERCENT}%
+                            </div>
+                          ) : (
+                            entry.precision.judged < entry.precision.minJudged && (
+                              <div className="text-[10.5px] text-slate-500">
+                                Sampel kecil (peringatan berlaku mulai {entry.precision.minJudged} penilaian)
+                              </div>
+                            )
+                          )}
+                        </div>
+                      )}
+                    </td>
+                    <td
+                      data-testid={`source-alerts-${src.key}`}
+                      className="px-3 py-3 text-[11px] leading-snug"
+                    >
+                      {!entry ? (
+                        <span className="text-slate-500">—</span>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {entry.paused.paused && (
+                            <div
+                              data-testid={`source-paused-${src.key}`}
+                              className="max-w-[240px] space-y-1.5 rounded-lg border border-red-300 bg-red-50 p-2 text-red-950"
+                            >
+                              <div className="flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-wide">
+                                <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                Dijeda otomatis
+                              </div>
+                              {entry.paused.reason && (
+                                <div className="break-words text-[10.5px] leading-snug">{entry.paused.reason}</div>
+                              )}
+                              {monitor?.canResume ? (
+                                <button
+                                  type="button"
+                                  data-testid={`source-resume-${src.key}`}
+                                  disabled={resumingId !== null}
+                                  onClick={() => void resumeSource(src.key, src.name)}
+                                  className="inline-flex min-h-[44px] items-center rounded-lg bg-slate-900 px-3 py-2 text-[11px] font-bold text-white hover:bg-slate-800 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                                >
+                                  {resumingId === src.key ? "Mengaktifkan…" : "Aktifkan kembali"}
+                                </button>
+                              ) : (
+                                <div
+                                  data-testid={`source-resume-note-${src.key}`}
+                                  className="text-[10.5px] leading-snug text-red-900"
+                                >
+                                  Hanya Administrator MDMC PP yang dapat mengaktifkan kembali sumber ini.
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          {entry.alerts
+                            .filter((alert) => alert.code !== "DIJEDA_OTOMATIS")
+                            .map((alert) => (
+                              <div
+                                key={alert.code}
+                                data-testid={`source-alert-chip-${src.key}-${alert.code}`}
+                                className="inline-flex max-w-[240px] items-start gap-1 rounded border border-amber-400 bg-amber-50 px-1.5 py-1 text-[10.5px] font-bold text-amber-950"
+                              >
+                                <AlertTriangle className="mt-px h-3 w-3 shrink-0 text-amber-700" aria-hidden="true" />
+                                {SOURCE_ALERT_TITLES[alert.code]}
+                              </div>
+                            ))}
+                          {!entry.paused.paused && entry.alerts.length === 0 && (
+                            <span className="text-slate-500">—</span>
+                          )}
+                          {entry.paused.resumedAt && !entry.paused.paused && (
+                            <div className="text-[10px] text-slate-500">
+                              Diaktifkan kembali {formatIncidentTimeShort(entry.paused.resumedAt)}
+                              {entry.paused.resumedByRole ? ` oleh ${roleLabel(entry.paused.resumedByRole)}` : ""}
+                            </div>
+                          )}
                         </div>
                       )}
                     </td>
@@ -565,6 +840,42 @@ export function SourcesHealthPanel({
               })}
             </tbody>
           </table>
+        </div>
+
+        {/* N20-5: cara membaca kolom pemantau — ambang dibaca dari konfigurasi, bukan diketik ulang */}
+        <div
+          data-testid="sources-monitor-legend"
+          className="rounded-xl border border-slate-200 bg-white p-3.5 text-[11px] leading-relaxed text-slate-700 space-y-1.5"
+        >
+          <div className="font-extrabold text-slate-900">Cara membaca kolom pemantau</div>
+          <p>
+            <strong>Butir {SOURCE_MONITOR_CONFIG.windowDays} hari</strong>: butir feed yang pertama terlihat dalam{" "}
+            {SOURCE_MONITOR_CONFIG.windowDays} hari terakhir (tanpa hitung ganda). <em>Lolos</em> = melewati seluruh
+            saringan; <em>Ditolak</em> = ditolak saringan relevansi/lokasi/kamus; <em>Dibuang awal</em> = prasaring kosakata
+            bahaya, usang, atau judul kembar.
+          </p>
+          <p>
+            <strong>Presisi</strong> = insiden yang dinilai manusia &quot;sudah benar&quot; dibagi seluruh insiden yang dinilai
+            ({SOURCE_MONITOR_CONFIG.precisionWindowDays} hari terakhir, lewat tombol umpan balik pada berita). Peringatan
+            presisi baru berlaku bila ada minimal {SOURCE_MONITOR_CONFIG.precisionMinJudged} penilaian dan hasilnya di bawah{" "}
+            {PRECISION_PERCENT}%.
+          </p>
+          <p>
+            <strong>Peringatan otomatis</strong> (banner di atas dan audit log): umpan aktif tetapi butir terbarunya lebih
+            tua dari ambang sumber (bawaan {SOURCE_MONITOR_CONFIG.defaultQuietHours} jam; sumber yang memang jarang terbit
+            memiliki ambang lebih panjang), atau sumber gagal diambil {SOURCE_MONITOR_CONFIG.fetchDeadHours} jam atau lebih
+            sementara sumber lain berfungsi. Saat jaringan lokal mati, tidak ada peringatan per sumber.
+          </p>
+          <p>
+            <strong>Jeda otomatis</strong>: sumber feed yang gagal {SOURCE_MONITOR_CONFIG.autoPauseMinFailures} kali berturut-turut
+            selama minimal {SOURCE_MONITOR_CONFIG.autoPauseMinDeadHours} jam (sementara sumber lain berfungsi) tidak diambil lagi
+            sampai diaktifkan kembali oleh Administrator MDMC PP. Adaptor otoritas (BMKG, BNPB, PVMBG, USGS, GDACS, ReliefWeb,
+            Darwin VAAC) tidak pernah dijeda otomatis.
+          </p>
+          <p>
+            Saat luring atau server baru dimulai, kolom status dan sukses terakhir menampilkan keadaan terakhir yang tersimpan
+            (ditandai &quot;tersimpan&quot;).
+          </p>
         </div>
 
         {/* Catatan Layer Peta & Sumber Internal Live DB */}
@@ -638,6 +949,13 @@ export function SourcesHealthPanel({
                     <div className="text-[11px] font-semibold text-slate-600">
                       {src.provider} · <code className="text-[10px]">{src.key}</code>
                     </div>
+                    <span
+                      data-testid={`source-na-badge-${src.key}`}
+                      className="mt-1 inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-700"
+                    >
+                      <Ban className="h-3 w-3" aria-hidden="true" />
+                      Tidak tersedia
+                    </span>
                   </td>
                   <td className="px-3 py-3 text-[11px] text-slate-700">
                     <div className="font-semibold">{LIVE_SOURCE_GROUP_LABELS[src.group]}</div>

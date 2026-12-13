@@ -117,6 +117,22 @@ export interface LiveSourceDef {
   publisherAliases?: readonly string[];
   /** Alias yang harus SAMA PERSIS dengan seluruh nama penerbit (menghindari kecocokan terlalu longgar). */
   publisherExactAliases?: readonly string[];
+  /**
+   * Ambang "sepi yang wajar" (jam) untuk pemantau N20-5: feed yang masih merespons tetapi butir terbarunya lebih tua
+   * daripada ini ditandai "tanpa data baru". Hanya untuk feed; kosong ⇒ `QUIET_HOURS_DEFAULT` (24 jam, spesifikasi L2).
+   * Nilai tiap kanal ≈ 3× jarak rata-rata antaritem yang teramati pada probe 2026-12-13, dibulatkan ke hari (media
+   * harian tetap 24 jam). Untuk umpan lama (Antara/CNN/Google News) yang belum diukur, nilainya perkiraan konservatif.
+   */
+  quietThresholdHours?: number;
+}
+
+/** Ambang bawaan pemantau "tanpa data berarti" (jam) — spesifikasi L2 `N20-5` (> 24 jam). */
+export const QUIET_HOURS_DEFAULT = 24;
+
+/** Ambang "sepi yang wajar" sebuah sumber (jam); bawaan 24 jam bila tak ditetapkan atau sumber tak dikenal. */
+export function getQuietThresholdHours(def: Pick<LiveSourceDef, "quietThresholdHours"> | undefined): number {
+  const value = def?.quietThresholdHours;
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : QUIET_HOURS_DEFAULT;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -214,6 +230,8 @@ interface FeedInput {
   publisherKey?: string;
   publisherAliases?: readonly string[];
   publisherExactAliases?: readonly string[];
+  /** Ambang "sepi yang wajar" (jam) untuk pemantau N20-5; lihat `LiveSourceDef.quietThresholdHours`. */
+  quietHours?: number;
 }
 
 /** Feed berita yang sudah ada sebelum N20-4: perilaku lama dipertahankan persis (60 dtk, akhiran penerbit, tanpa batas). */
@@ -241,6 +259,7 @@ function legacyFeed(input: FeedInput): LiveSourceDef {
     publisherKey: input.publisherKey,
     publisherAliases: input.publisherAliases,
     publisherExactAliases: input.publisherExactAliases,
+    quietThresholdHours: input.quietHours,
   };
 }
 
@@ -281,6 +300,7 @@ function newFeed(input: NewFeedInput): LiveSourceDef {
     publisherKey: input.publisherKey,
     publisherAliases: input.publisherAliases,
     publisherExactAliases: input.publisherExactAliases,
+    quietThresholdHours: input.quietHours,
   };
 }
 
@@ -471,6 +491,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   // ===== Feed berita lama (perilaku dipertahankan persis; kini dikelola registri) =====
   legacyFeed({
     id: "antara_jogja_terkini",
+    quietHours: 48,
     name: "ANTARA Yogyakarta — Terkini",
     provider: "LKBN ANTARA DIY",
     group: "media_lokal_diy",
@@ -487,6 +508,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   legacyFeed({
     id: "antara_jogja_peristiwa",
+    quietHours: 48,
     name: "ANTARA Yogyakarta — Peristiwa",
     provider: "LKBN ANTARA DIY",
     group: "media_lokal_diy",
@@ -502,6 +524,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   legacyFeed({
     id: "google_news_diy",
+    quietHours: 168,
     name: "Google News RSS — Bencana DIY",
     provider: "Agregasi Berita DIY",
     group: "media_lokal_diy",
@@ -516,6 +539,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   legacyFeed({
     id: "antara_terkini",
+    quietHours: 24,
     name: "ANTARA News — Nasional",
     provider: "LKBN ANTARA",
     group: "media_nasional",
@@ -531,6 +555,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   legacyFeed({
     id: "cnn_indonesia",
+    quietHours: 24,
     name: "CNN Indonesia — Nasional",
     provider: "CNN Indonesia",
     group: "media_nasional",
@@ -547,6 +572,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   legacyFeed({
     id: "google_news_nasional",
+    quietHours: 72,
     name: "Google News RSS — Bencana Nasional",
     provider: "Agregasi Berita Nasional",
     group: "media_nasional",
@@ -561,6 +587,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   legacyFeed({
     id: "google_news_banjir_longsor",
+    quietHours: 72,
     name: "Google News RSS — Banjir & Longsor",
     provider: "Agregasi Media Regional",
     group: "media_nasional",
@@ -575,6 +602,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   legacyFeed({
     id: "google_news_credible_regional",
+    quietHours: 72,
     name: "Google News RSS — Whitelist Media Kredibel",
     provider: "Kompas / Tempo / Detik / Antara / Republika",
     group: "media_nasional",
@@ -591,6 +619,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   // ===== Feed baru N20-4 — media lokal DIY (Tier-3, dedup dengan media nasional) =====
   newFeed({
     id: "harian_jogja",
+    quietHours: 24,
     name: "Harian Jogja — RSS",
     provider: "Harian Jogja",
     group: "media_lokal_diy",
@@ -610,6 +639,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   newFeed({
     id: "radar_jogja",
+    quietHours: 24,
     name: "Radar Jogja — RSS",
     provider: "Radar Jogja (JawaPos)",
     group: "media_lokal_diy",
@@ -631,6 +661,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   // ===== Feed baru N20-4 — media nasional (Tier-3) =====
   newFeed({
     id: "liputan6_news",
+    quietHours: 24,
     name: "Liputan6 — Berita Terbaru",
     provider: "Liputan6.com",
     group: "media_nasional",
@@ -650,6 +681,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   newFeed({
     id: "okezone_news",
+    quietHours: 24,
     name: "Okezone — Berita",
     provider: "Okezone.com",
     group: "media_nasional",
@@ -669,6 +701,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   newFeed({
     id: "sindonews",
+    quietHours: 24,
     name: "Sindonews — Berita",
     provider: "Sindonews.com",
     group: "media_nasional",
@@ -688,6 +721,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   newFeed({
     id: "tempo_nasional",
+    quietHours: 72,
     name: "Tempo.co — Nasional",
     provider: "Tempo.co",
     group: "media_nasional",
@@ -707,6 +741,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   newFeed({
     id: "kumparan",
+    quietHours: 24,
     name: "Kumparan — Berita Terbaru",
     provider: "kumparan.com",
     group: "media_nasional",
@@ -728,6 +763,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   // ===== Feed baru N20-4 — siaran pers otoritas daerah (Tier-2 maksimum; BUKAN data terstruktur ⇒ tidak pernah Tier-1) =====
   newFeed({
     id: "bpbd_diy",
+    quietHours: 72,
     name: "BPBD DIY — Berita Resmi",
     provider: "BPBD Daerah Istimewa Yogyakarta",
     group: "otoritas",
@@ -746,6 +782,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   newFeed({
     id: "bpbd_kulonprogo",
+    quietHours: 144,
     name: "BPBD Kulon Progo — Berita Resmi",
     provider: "BPBD Kabupaten Kulon Progo",
     group: "otoritas",
@@ -764,6 +801,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   newFeed({
     id: "bpbd_bantul",
+    quietHours: 696,
     name: "BPBD Bantul — Berita Resmi",
     provider: "BPBD Kabupaten Bantul",
     group: "otoritas",
@@ -782,6 +820,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   newFeed({
     id: "bpbd_gunungkidul",
+    quietHours: 408,
     name: "BPBD Gunungkidul — Berita Resmi",
     provider: "BPBD Kabupaten Gunungkidul",
     group: "otoritas",
@@ -802,6 +841,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   // ===== Feed baru N20-4 — kanal Persyarikatan (Tier-2 informatif; memperkaya konteks, bukan menggantikan data resmi) =====
   newFeed({
     id: "muhammadiyah",
+    quietHours: 24,
     name: "Muhammadiyah — Kabar Persyarikatan",
     provider: "Persyarikatan Muhammadiyah",
     group: "persyarikatan",
@@ -821,6 +861,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   newFeed({
     id: "mdmc_pp",
+    quietHours: 480,
     name: "MDMC PP Muhammadiyah — Berita",
     provider: "MDMC PP Muhammadiyah",
     group: "persyarikatan",
@@ -839,6 +880,7 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
   }),
   newFeed({
     id: "lazismu",
+    quietHours: 72,
     name: "Lazismu — Berita",
     provider: "Lazismu",
     group: "persyarikatan",

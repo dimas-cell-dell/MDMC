@@ -1,4 +1,4 @@
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const worldState = sqliteTable("world_state", {
   id: integer("id").primaryKey(),
@@ -561,6 +561,55 @@ export const newsDictionaryCandidates = sqliteTable(
   (table) => [index("idx_news_dictionary_candidates_status").on(table.status)]
 );
 
+/**
+ * N20-5 — keadaan pemantau per sumber data Live (satu baris per `LiveSourceDef.id`): sukses terakhir, kegagalan
+ * beruntun, butir feed terbaru, jeda otomatis, dan peringatan aktif (untuk audit sekali-per-perubahan). Hanya
+ * jalur Live; TIDAK pernah menyentuh `world_events` (master I-6). Pada N21-1 tabel ini ikut `news_feedback` ke `opsDb`.
+ */
+export const sourceHealthState = sqliteTable("source_health_state", {
+  sourceId: text("source_id").primaryKey(),
+  firstTrackedMs: integer("first_tracked_ms").notNull(),
+  lastStatus: text("last_status").notNull().default("offline"),
+  lastStatusMs: integer("last_status_ms").notNull(),
+  lastSuccessMs: integer("last_success_ms"),
+  /** Nilai `nextRetryAt` (ms) terakhir yang terlihat; berubah = ada percobaan gagal baru. */
+  retryMarkerMs: integer("retry_marker_ms"),
+  consecutiveFailures: integer("consecutive_failures").notNull().default(0),
+  firstFailureMs: integer("first_failure_ms"),
+  /** Tanggal terbit terbaru (ms) di antara butir feed yang pernah terlihat. */
+  newestItemMs: integer("newest_item_ms"),
+  /** 0/1 (boolean SQLite). */
+  paused: integer("paused").notNull().default(0),
+  pausedAtMs: integer("paused_at_ms"),
+  pausedReason: text("paused_reason"),
+  resumedAtMs: integer("resumed_at_ms"),
+  resumedByRole: text("resumed_by_role"),
+  /** JSON `Array<{ code, sinceMs }>` peringatan yang sedang aktif pada siklus terakhir. */
+  activeAlertsJson: text("active_alerts_json").notNull().default("[]"),
+  updatedAtMs: integer("updated_at_ms").notNull(),
+});
+
+/**
+ * N20-5 — ledger butir feed 7 hari: SATU baris per (sumber, butir) sejak pertama terlihat, dengan hasil gerbang
+ * (lolos/ditolak/prasaring/usang/duplikat). Dasar hitungan diambil/lolos/ditolak per sumber dan atribusi umpan balik
+ * manusia ke sumber (lewat `incident_id` butir yang lolos). Dipangkas setelah retensi (35 hari).
+ */
+export const sourceItemLog = sqliteTable(
+  "source_item_log",
+  {
+    sourceId: text("source_id").notNull(),
+    itemKey: text("item_key").notNull(),
+    firstSeenMs: integer("first_seen_ms").notNull(),
+    outcome: text("outcome").notNull(),
+    incidentId: text("incident_id"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sourceId, table.itemKey] }),
+    index("idx_source_item_log_seen").on(table.firstSeenMs),
+    index("idx_source_item_log_incident").on(table.incidentId),
+  ]
+);
+
 export type WorldStateRow = typeof worldState.$inferSelect;
 export type WorldEventRow = typeof worldEvents.$inferSelect;
 export type AuditLogRow = typeof auditLogs.$inferSelect;
@@ -591,3 +640,5 @@ export type LiveIncidentRow = typeof liveIncidents.$inferSelect;
 export type LiveIncidentTimelineRow = typeof liveIncidentTimeline.$inferSelect;
 export type NewsFeedbackRow = typeof newsFeedback.$inferSelect;
 export type NewsDictionaryCandidateRow = typeof newsDictionaryCandidates.$inferSelect;
+export type SourceHealthStateRow = typeof sourceHealthState.$inferSelect;
+export type SourceItemLogRow = typeof sourceItemLog.$inferSelect;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getReadyDb } from "@/db";
+import { resolveRequestRole } from "@/lib/auth/guard";
 import { aggregateLiveIncidents } from "@/lib/live/aggregator";
 import {
   listUnavailableSources,
@@ -13,9 +14,30 @@ import {
   getConditionalSourcesSnapshot,
   type LiveSourceStatusEntry,
 } from "@/lib/live/singleFlight";
+import type { SourceMonitorReport } from "@/lib/live/sourceMonitor";
+import { buildMonitorReport } from "@/lib/live/sourceMonitorStore";
 import { summarizeRegistry } from "@/lib/live/sourceRegistry";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * N20-5: laporan kesehatan & mutu per sumber (hitungan 7 hari, presisi dari umpan balik manusia, peringatan, jeda
+ * otomatis). Memakai keadaan TERSIMPAN di DB bila tidak ada snapshot proses (luring/server baru dimulai), sehingga
+ * status terakhir tetap tampil. Fail-open: `null` bila DB tidak terbaca — rute tetap menjawab seperti sebelumnya.
+ */
+async function loadMonitor(
+  request: NextRequest,
+  sourcesStatus: Record<string, LiveSourceStatusEntry>
+): Promise<(SourceMonitorReport & { canResume: boolean }) | null> {
+  try {
+    const { db } = await getReadyDb();
+    const report = await buildMonitorReport(db, { nowMs: Date.now(), sourcesStatus });
+    // Hanya `admin_pusat` yang dapat mengaktifkan kembali sumber yang dijeda (peran lain melihat laporan saja).
+    return { ...report, canResume: resolveRequestRole(request)?.id === "admin_pusat" };
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const forceRefresh =
@@ -56,6 +78,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const sources = mergeLiveSourceHealthEntries(sourcesStatus);
   const summary = summarizeSourceHealth(sources);
+  const monitor = await loadMonitor(request, sourcesStatus);
 
   return NextResponse.json(
     {
@@ -64,6 +87,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       connectionStatus,
       summary,
       sources,
+      monitor,
       // N20-4: kandidat sumber yang diperiksa tetapi tidak tersedia (alasan nyata + tanggal verifikasi). Terpisah dari
       // `sources`/`summary` dan tidak pernah diambil Mode Live.
       unavailable: listUnavailableSources(),

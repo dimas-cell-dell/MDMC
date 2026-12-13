@@ -524,6 +524,34 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     decided_at TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_news_dictionary_candidates_status ON news_dictionary_candidates (status)`,
+  `CREATE TABLE IF NOT EXISTS source_health_state (
+    source_id TEXT PRIMARY KEY,
+    first_tracked_ms INTEGER NOT NULL,
+    last_status TEXT NOT NULL DEFAULT 'offline',
+    last_status_ms INTEGER NOT NULL,
+    last_success_ms INTEGER,
+    retry_marker_ms INTEGER,
+    consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    first_failure_ms INTEGER,
+    newest_item_ms INTEGER,
+    paused INTEGER NOT NULL DEFAULT 0,
+    paused_at_ms INTEGER,
+    paused_reason TEXT,
+    resumed_at_ms INTEGER,
+    resumed_by_role TEXT,
+    active_alerts_json TEXT NOT NULL DEFAULT '[]',
+    updated_at_ms INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS source_item_log (
+    source_id TEXT NOT NULL,
+    item_key TEXT NOT NULL,
+    first_seen_ms INTEGER NOT NULL,
+    outcome TEXT NOT NULL,
+    incident_id TEXT,
+    PRIMARY KEY (source_id, item_key)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_source_item_log_seen ON source_item_log (first_seen_ms)`,
+  `CREATE INDEX IF NOT EXISTS idx_source_item_log_incident ON source_item_log (incident_id)`,
 ];
 
 export async function ensureSchema(client: Client): Promise<void> {

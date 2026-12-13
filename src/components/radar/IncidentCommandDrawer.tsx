@@ -45,6 +45,8 @@ import {
   type GroundCheckConfirmFormPayload,
 } from "@/components/radar/GroundCheckCard";
 import type { SelectedIncidentMapIntel } from "@/components/radar/RadarCommandMap";
+import { liveImpactHeadline, valueText as impactValueText } from "@/lib/live/impact/impactHeadline";
+import { livePeopleForNeeds, NEEDS_NOT_COMPUTABLE_NOTICE } from "@/lib/live/impact/impactPeople";
 import type {
   CorroboratingSource,
   CrossCheckMeta,
@@ -185,6 +187,8 @@ export function IncidentCommandDrawer({
   const [needsTab, setNeedsTab] = useState<NeedTab>("kompetensi");
   const [needsProfile, setNeedsProfile] = useState<NeedsProfileResult | null>(null);
   const [needsLoading, setNeedsLoading] = useState(false);
+  /** N25-9: Live tanpa angka berbasis laporan/resmi => "belum dapat dihitung" (tidak menebak, tidak menurunkan Kelas Respons). */
+  const [figuresNotice, setFiguresNotice] = useState<string | null>(null);
   const [expandedFormulaKey, setExpandedFormulaKey] = useState<string | null>(null);
 
   // Tab 3: Kelas C/B/A
@@ -229,13 +233,20 @@ export function IncidentCommandDrawer({
     const kabupatenList =
       inc.kabupatenNames.length > 0 ? inc.kabupatenNames : ["Sleman"];
 
-    const needsReq = fetch("/api/v1/needs", {
+    // N25-9 (I-12): kebutuhan/Kelas Live hanya dari angka berbasis laporan atau resmi; selain itu tidak ditebak.
+    const livePeople = inc.mode === "live" ? livePeopleForNeeds(inc.impactAssessment, { affected: inc.affected, displaced: inc.displaced }) : null;
+    const skipFigures = livePeople !== null && !livePeople.computable;
+    setFiguresNotice(skipFigures ? NEEDS_NOT_COMPUTABLE_NOTICE : null);
+    const affectedForCalc = livePeople ? livePeople.affectedPeople : Math.max(1, inc.affected);
+    const displacedForCalc = livePeople ? livePeople.displacedPeople : inc.displaced;
+
+    const needsReq: Promise<Response | null> = skipFigures ? Promise.resolve(null) : fetch("/api/v1/needs", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         hazardType: inc.hazard,
-        affectedPeople: Math.max(1, inc.affected),
-        displacedPeople: inc.displaced,
+        affectedPeople: affectedForCalc,
+        displacedPeople: displacedForCalc,
         kalurahanCount: Math.max(1, inc.kalurahanCount),
         kabupatenList,
         mmi: inc.mmi ?? 6,
@@ -244,14 +255,14 @@ export function IncidentCommandDrawer({
       }),
     });
 
-    const kelasReq = fetch("/api/v1/kelas-respons", {
+    const kelasReq: Promise<Response | null> = skipFigures ? Promise.resolve(null) : fetch("/api/v1/kelas-respons", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         eventId: inc.id,
         hazardType: inc.hazard,
-        affectedPeople: Math.max(1, inc.affected),
-        displacedPeople: inc.displaced,
+        affectedPeople: affectedForCalc,
+        displacedPeople: displacedForCalc,
         kalurahanCount: Math.max(1, inc.kalurahanCount),
         kabupatenList,
         mmi: inc.mmi ?? 6,
@@ -282,7 +293,7 @@ export function IncidentCommandDrawer({
       qrdReq,
     ]);
 
-    if (needsRes.status === "fulfilled" && needsRes.value.ok) {
+    if (needsRes.status === "fulfilled" && needsRes.value && needsRes.value.ok) {
       const body = (await needsRes.value.json()) as NeedsApiResponse;
       setNeedsProfile(body.ok && body.profile ? body.profile : null);
     } else {
@@ -291,7 +302,7 @@ export function IncidentCommandDrawer({
     setNeedsLoading(false);
 
     let resolvedProposedClass: ResponseClassCode | undefined;
-    if (kelasRes.status === "fulfilled" && kelasRes.value.ok) {
+    if (kelasRes.status === "fulfilled" && kelasRes.value && kelasRes.value.ok) {
       const body = (await kelasRes.value.json()) as KelasApiResponse;
       setKelasData(body.ok ? body : null);
       resolvedProposedClass = body.evaluation?.proposedClass;
@@ -1228,11 +1239,12 @@ export function IncidentCommandDrawer({
                       data-testid="drawer-metric-affected"
                       className="mt-1 text-lg font-extrabold text-slate-900 font-mono"
                     >
-                      {incident.affected.toLocaleString("id-ID")}
+                      {incident.mode === "live" ? liveImpactHeadline(incident).text : incident.affected.toLocaleString("id-ID")}
                     </div>
                     <div className="text-[10px] text-slate-600">
-                      Rentang ±15%: {incident.affectedLow.toLocaleString("id-ID")}–
-                      {incident.affectedHigh.toLocaleString("id-ID")}
+                      {incident.mode === "live"
+                        ? "Internal MDMC (usulan); lihat Penilaian Dampak di halaman detail"
+                        : `Rentang ±15%: ${incident.affectedLow.toLocaleString("id-ID")}–${incident.affectedHigh.toLocaleString("id-ID")}`}
                     </div>
                   </div>
 
@@ -1244,12 +1256,24 @@ export function IncidentCommandDrawer({
                       data-testid="drawer-metric-displaced"
                       className="mt-1 text-lg font-extrabold text-emerald-900 font-mono"
                     >
-                      {incident.displaced.toLocaleString("id-ID")}
+                      {incident.mode === "live"
+                        ? incident.impactAssessment?.fields.mengungsiJiwa
+                          ? impactValueText(incident.impactAssessment.fields.mengungsiJiwa)
+                          : !incident.impactAssessment && incident.displaced > 0
+                            ? incident.displaced.toLocaleString("id-ID")
+                            : "Belum ada angka"
+                        : incident.displaced.toLocaleString("id-ID")}
                     </div>
                     <div className="text-[10px] text-slate-600">
-                      {incident.displaced === 0
-                        ? "Fokus layanan di tempat (tanpa pengungsian)"
-                        : "Jiwa perlu hunian / Posyan"}
+                      {incident.mode === "live"
+                        ? incident.impactAssessment?.fields.mengungsiJiwa
+                          ? "Angka pengungsi dari penilaian dampak"
+                          : !incident.impactAssessment && incident.displaced > 0
+                            ? "Estimasi model (bukan laporan)"
+                            : "Data pengungsi belum dilaporkan"
+                        : incident.displaced === 0
+                          ? "Fokus layanan di tempat (tanpa pengungsian)"
+                          : "Jiwa perlu hunian / Posyan"}
                     </div>
                   </div>
 
@@ -1985,6 +2009,11 @@ export function IncidentCommandDrawer({
                   Kembali ke Tab Verifikasi
                 </button>
               </div>
+            ) : figuresNotice ? (
+              <div data-testid="drawer-needs-not-computable" className="rounded-xl border-2 border-dashed border-slate-400 bg-slate-50 p-4 text-[11px] leading-relaxed text-slate-900">
+                <div className="font-extrabold text-xs">Kebutuhan dasar belum dapat dihitung</div>
+                <p className="mt-1">{figuresNotice}</p>
+              </div>
             ) : needsLoading ? (
               <div className="flex items-center justify-center gap-2 py-10 text-slate-500">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -2195,6 +2224,11 @@ export function IncidentCommandDrawer({
                 >
                   Kembali ke Tab Verifikasi
                 </button>
+              </div>
+            ) : figuresNotice ? (
+              <div data-testid="drawer-kelas-not-computable" className="rounded-xl border-2 border-dashed border-slate-400 bg-slate-50 p-4 text-[11px] leading-relaxed text-slate-900">
+                <div className="font-extrabold text-xs">Usulan Kelas Respons belum dapat dihitung</div>
+                <p className="mt-1">{figuresNotice}</p>
               </div>
             ) : kelasLoading ? (
               <div className="flex items-center justify-center gap-2 py-10 text-slate-500">

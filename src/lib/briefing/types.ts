@@ -3,10 +3,12 @@
  * sumber tunggal (fakta dunia / basis data Live); komposer dan penjawab bersifat MURNI (tanpa jam, acak, atau jaringan).
  */
 import type { SiagaLevel } from "@/lib/engines/siaga";
+import type { ImpactCitation } from "@/lib/live/impact/impactView";
 
 export type BriefingMode = "simulation" | "live";
 
 export type BriefingSectionId =
+  | "keputusan_hari_ini"
   | "kejadian"
   | "siaga_resmi"
   | "wilayah_risiko"
@@ -16,6 +18,7 @@ export type BriefingSectionId =
   | "cuaca_hidrologi";
 
 export const BRIEFING_SECTIONS: readonly { id: BriefingSectionId; title: string }[] = [
+  { id: "keputusan_hari_ini", title: "Tiga hal yang perlu diputuskan hari ini" },
   { id: "kejadian", title: "Kejadian aktif & perubahan" },
   { id: "siaga_resmi", title: "Tingkat Siaga internal & Status Resmi" },
   { id: "wilayah_risiko", title: "Wilayah paling berisiko" },
@@ -39,6 +42,19 @@ export interface BriefingIncident {
   affected: number | null;
   displaced: number | null;
   href: string;
+  /** N25-9 (Live): penilaian dampak tunggal; `undefined` pada Simulasi. Angka `affected`/`displaced` TIDAK dipakai untuk Live. */
+  impact?: { headlineText: string; hasNumber: boolean; citations: ImpactCitation[] };
+}
+
+/** N25-9: butir "Tiga hal yang perlu diputuskan hari ini" (dari Kartu Tindakan; Internal MDMC (usulan)). */
+export interface BriefingDecision {
+  rank: number;
+  priority: string;
+  headline: string;
+  why: string;
+  dueBy: string;
+  numbersUnconfirmed: boolean;
+  incidentId: string;
 }
 
 export interface SiagaEntry {
@@ -129,6 +145,8 @@ export interface BriefingInput {
   needs: NeedsEntry | null;
   donation: { cashIdr: number } | null;
   units: UnitEntry[];
+  /** N25-9 (Live saja). `undefined` = tidak berlaku; `items: []` + `emptyNote` = tidak ada keputusan mendesak. */
+  decisions?: { items: BriefingDecision[]; emptyNote: string | null; followUpLines?: string[] };
 }
 
 export interface InternalColumn {

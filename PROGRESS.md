@@ -406,6 +406,6 @@
 - [x] **`N25-6`** Data paparan nyata & kalibrasi empiris
 - [x] **`N25-7`** Persistensi riwayat dan koreksi manusia
 - [x] **`N25-8`** Mesin kartu tindakan
-- [ ] **`N25-9`** Panel dampak + "Yang perlu dilakukan" (UI)
+- [x] **`N25-9`** Panel dampak + "Yang perlu dilakukan" (UI)
 - [ ] **`N25-10`** Impor laporan resmi BNPB/BPBD (`USULAN`)
 - [ ] **`N25-11`** Audit, regresi penuh, dokumen, penutupan Track G

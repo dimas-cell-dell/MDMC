@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { NewsFeedbackControl } from "@/components/news/NewsFeedbackControl";
+import { LiveImpactHeadline } from "@/components/impact/LiveImpactHeadline";
 import type { NewsFeedbackSubmitResult } from "@/components/news/NewsFeedbackDialog";
 import {
   DIRECTORY_12_HAZARDS,
@@ -831,7 +832,9 @@ export function IncidentDirectoryPanel({
                         >
                           {gcChip.label}
                         </span>
-                        {unverified ? (
+                        {inc.mode === "live" ? (
+                          <LiveImpactHeadline incident={inc} />
+                        ) : unverified ? (
                           <div className="text-[10.5px] text-slate-500">
                             Estimasi dampak dikunci hingga terkonfirmasi
                           </div>

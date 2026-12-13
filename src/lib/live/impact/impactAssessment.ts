@@ -237,6 +237,11 @@ export function buildImpactAssessment(sources: readonly ImpactSourceInput[], opt
   return assemble(candidates, options);
 }
 
+/** Penilaian dari kandidat angka mentah (mis. dipulihkan dari snapshot tersimpan); koreksi tersimpan ikut diterapkan. */
+export function assessFromCandidates(candidates: readonly ImpactCandidate[], options: BuildImpactOptions): ImpactAssessment {
+  return assemble([...candidates], options);
+}
+
 /** Menggabungkan ulang penilaian beberapa anggota klaster (fusi eksak atas seluruh angka sumber). */
 export function mergeImpactAssessments(
   assessments: ReadonlyArray<ImpactAssessment | undefined>,

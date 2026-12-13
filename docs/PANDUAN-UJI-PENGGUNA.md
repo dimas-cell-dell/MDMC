@@ -35,6 +35,10 @@ Mengukur kegunaan (usability) MDIS oleh pengurus dan relawan MDMC memakai dua in
 | `t4_perbarui_kapasitas` | Perbarui kapasitas unit (Sumber Daya Unit, butuh akun uji) |
 | `t5_cari_arsip` | Cari arsip pascabencana |
 
+### 5.1 Skenario keterbacaan Kartu Tindakan (N25-9)
+
+Tugas tambahan (tanpa kode tugas aplikasi; dicatat pewawancara): tunjukkan detail kejadian Live fiktif lalu tanyakan **"Dari laporan ini, apa langkah pertama Anda?"** Catat: (a) apakah partisipan menemukan kartu teratas dalam 10 detik tanpa petunjuk, (b) apakah ia dapat menyebut siapa, kepada siapa, dan kapan, (c) apakah ia memahami bahwa angka berlabel `DILAPORKAN`/`TURUNAN` belum terverifikasi, (d) apakah ada kata yang terasa seperti perintah (tidak boleh), (e) apakah tombol *Salin draf pesan* dan *Tunda + alasan* dipahami. Ubah ambang kartu hanya setelah ada catatan praktisi MDMC.
+
 ## 6. Membaca hasil
 
 - Ringkasan agregat (jumlah partisipan, rata-rata dan median SUS, tugas tersulit, keberhasilan dan waktu median per tugas) tampil di `/kesiapan-pilot` bagian **Hasil Uji Pengguna (anonim)** dan lewat `GET /api/v1/usability`.

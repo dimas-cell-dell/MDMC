@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getReadyLiveDbs } from "@/db";
 import { resolveLiveActionRole } from "@/lib/auth/guard";
 import { aggregateLiveIncidents } from "@/lib/live/aggregator";
+import { withStoredCorrections } from "@/lib/live/impact/impactRead";
 import {
   getLiveIncidentWithTimeline,
   upsertLiveIncidentsAndTimeline,
@@ -60,7 +61,7 @@ export async function GET(
   return NextResponse.json(
     {
       ok: true,
-      incident: detail.incident,
+      incident: await withStoredCorrections(db, detail.incident, Date.now()),
       timeline: detail.timeline,
       assignment: assignments[0] ?? null,
       assignments,

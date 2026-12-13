@@ -18,6 +18,7 @@ import { isoToHhmm } from "@/lib/time";
 import { getWorldState } from "@/lib/world/clock";
 import { getWorldOperationalFacts } from "@/lib/world/facts";
 import { loadManualOfficialStatuses } from "@/lib/world/simSnapshots";
+import { loadLiveActionDigest, type DigestFollowUp } from "@/lib/live/actions/liveDigest";
 import { fmtNum } from "./compose";
 import type { BriefingIncident, BriefingInput, BriefingMode, DeadSourceEntry, FollowUpEntry, HydroBasinEntry, OfficialEntry, SiagaEntry, UnitEntry } from "./types";
 
@@ -226,6 +227,19 @@ export async function loadLiveInput(dbs: BriefingDbs, now: Date): Promise<Briefi
     }
   }
 
+  // N25-9: angka dampak Live + "Tiga hal yang perlu diputuskan hari ini" dari penilaian dampak tunggal dan Kartu Tindakan.
+  const followUpsList = toFollowUps(await listOverdueFollowUps("live", dbs, now.toISOString()));
+  const meetingList = await meetingActionsFor("live", dbs);
+  const toDigest = (list: FollowUpEntry[]): DigestFollowUp[] => list.map((e) => ({ id: e.id, incidentTitle: e.incidentTitle, ownerTitle: e.ownerTitle, dueDate: e.dueDate, href: e.href }));
+  const digest = await loadLiveActionDigest(dbs, now, incidents.map((i) => i.id), toDigest(followUpsList), toDigest(meetingList));
+  const impactById = new Map(digest.impacts.map((i) => [i.incidentId, i] as const));
+  for (const incident of incidents) {
+    const summary = impactById.get(incident.id);
+    incident.affected = null;
+    incident.displaced = null;
+    if (summary) incident.impact = { headlineText: summary.headlineText, hasNumber: summary.hasNumber, citations: summary.citations };
+  }
+
   const hydro = await loadHydro(ops, now);
   const deadSources = await loadDeadSources(ops);
   const staleHours = resolveStaleHours().staleHours;
@@ -256,6 +270,11 @@ export async function loadLiveInput(dbs: BriefingDbs, now: Date): Promise<Briefi
     needs: null,
     donation: null,
     units: await loadUnits(sim),
+    decisions: {
+      items: digest.topDecisions.items.map((item) => ({ rank: item.rank, priority: item.priority, headline: item.headline, why: item.why, dueBy: item.dueBy, numbersUnconfirmed: item.numbersUnconfirmed, incidentId: item.incidentId })),
+      emptyNote: digest.topDecisions.emptyNote,
+      followUpLines: digest.followUp.lines,
+    },
   };
 }
 

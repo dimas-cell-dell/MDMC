@@ -6,6 +6,7 @@
  * Adaptor LLM opsional di belakang `MDIS_ASK_LLM=on` (bawaan mati); jawabannya wajib bersumber atau dibuang.
  */
 import { fmtNum, highestSiaga, rankSiagaByRisk, INTERNAL_BADGE } from "./compose";
+import type { ImpactField } from "@/lib/live/impact/impactTypes";
 import { findPersonNameHints } from "./safety";
 import type { BriefingInput, SourceRef } from "./types";
 
@@ -61,6 +62,26 @@ function normalize(question: string): string {
   return ` ${question.toLowerCase().replace(/[^a-z0-9À-ɏ\s]/g, " ").replace(/\s+/g, " ").trim()} `;
 }
 
+/**
+ * N25-9 (Live): setiap angka dampak dikutip dengan bidang + dasar + keyakinan + sumber + waktu dari `ImpactAssessment`;
+ * tanpa angka bersumber, jawaban jujur menolak (bukan nol, bukan perkiraan).
+ */
+function liveImpactAnswer(input: BriefingInput, field: ImpactField, label: string): Built {
+  const lines = input.incidents
+    .map((incident) => {
+      const cite = incident.impact?.citations.find((c) => c.field === field);
+      return cite ? `${incident.title}: ${cite.line}` : null;
+    })
+    .filter((line): line is string => line !== null);
+  if (lines.length === 0) {
+    return {
+      answer: `${label} belum dapat dijawab: Belum ada angka dampak yang bersumber pada kejadian Live aktif. Sistem tidak memperkirakan angka tanpa sumber.`,
+      sources: [SRC_KEJADIAN],
+    };
+  }
+  return { answer: `${INTERNAL_BADGE}: ${lines.slice(0, 5).join("; ")}.`, sources: [SRC_KEJADIAN] };
+}
+
 export const ASK_TEMPLATES: readonly AskTemplate[] = [
   {
     id: "insiden_aktif",
@@ -103,24 +124,30 @@ export const ASK_TEMPLATES: readonly AskTemplate[] = [
     label: "Jumlah terdampak",
     example: "Berapa orang terdampak?",
     keywords: ["terdampak", "korban", "berapa orang", "dampak"],
-    build: (input) => ({
-      answer: input.impact
-        ? `Terdampak: ${fmtNum(input.impact.affected)} orang di ${listOf(input.impact.kabupatenList)}${simSuffix(input)}.`
-        : "Jumlah terdampak belum tersedia pada mode ini; angka hanya diambil dari perhitungan dampak sistem, bukan perkiraan.",
-      sources: [SRC_DAMPAK],
-    }),
+    build: (input) =>
+      input.mode === "live"
+        ? liveImpactAnswer(input, "jiwaTerdampak", "Jumlah terdampak")
+        : {
+            answer: input.impact
+              ? `Terdampak: ${fmtNum(input.impact.affected)} orang di ${listOf(input.impact.kabupatenList)}${simSuffix(input)}.`
+              : "Jumlah terdampak belum tersedia pada mode ini; angka hanya diambil dari perhitungan dampak sistem, bukan perkiraan.",
+            sources: [SRC_DAMPAK],
+          },
   },
   {
     id: "jumlah_pengungsi",
     label: "Jumlah pengungsi",
     example: "Berapa jumlah pengungsi?",
     keywords: ["pengungsi", "mengungsi", "pengungsian"],
-    build: (input) => ({
-      answer: input.impact
-        ? `Mengungsi: ${fmtNum(input.impact.displaced)} orang di ${listOf(input.impact.kabupatenList)}${simSuffix(input)}.`
-        : "Jumlah pengungsi belum tersedia pada mode ini; angka hanya diambil dari perhitungan dampak sistem, bukan perkiraan.",
-      sources: [SRC_DAMPAK],
-    }),
+    build: (input) =>
+      input.mode === "live"
+        ? liveImpactAnswer(input, "mengungsiJiwa", "Jumlah pengungsi")
+        : {
+            answer: input.impact
+              ? `Mengungsi: ${fmtNum(input.impact.displaced)} orang di ${listOf(input.impact.kabupatenList)}${simSuffix(input)}.`
+              : "Jumlah pengungsi belum tersedia pada mode ini; angka hanya diambil dari perhitungan dampak sistem, bukan perkiraan.",
+            sources: [SRC_DAMPAK],
+          },
   },
   {
     id: "unit_wilayah",

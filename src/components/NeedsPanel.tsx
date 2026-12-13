@@ -35,6 +35,7 @@ import {
   type HazardPresetDefinition,
 } from "@/lib/engines/hazardPresets";
 import type { IncidentRecord } from "@/lib/types/incident";
+import { livePeopleForNeeds, NEEDS_NOT_COMPUTABLE_NOTICE } from "@/lib/live/impact/impactPeople";
 import {
   HAZARD_CATEGORY_OPTIONS,
   HAZARD_CATEGORY_SHORT_LABELS,
@@ -133,6 +134,7 @@ export function NeedsPanel() {
 
   // Konteks target QRD & daftar insiden Live
   const [activeIncidentId, setActiveIncidentId] = useState<string | null>(null);
+  const [liveFiguresNotice, setLiveFiguresNotice] = useState<string | null>(null);
   const [activeDataMode, setActiveDataMode] = useState<"live" | "simulation">(() =>
     urlModeParam === "simulation" || followsWorld ? "simulation" : "live"
   );
@@ -201,68 +203,6 @@ export function NeedsPanel() {
     []
   );
 
-  const applyIncidentToNeeds = useCallback(
-    (inc: IncidentRecord) => {
-      const matchedDiyKabs = inc.kabupatenNames.filter((k) =>
-        (DIY_KABUPATEN as readonly string[]).includes(k)
-      );
-      const effectiveKabs =
-        matchedDiyKabs.length > 0
-          ? matchedDiyKabs
-          : ["Sleman", "Bantul", "Kota Yogyakarta"];
-      const safeAffected = Math.max(1, Math.round(inc.affected));
-      const safeKalurahan = Math.max(1, Math.round(inc.kalurahanCount));
-      const safeArea = Math.max(0.1, Number(inc.areaKm2.toFixed(1)));
-      const safeMmi = inc.mmi ?? (inc.hazard === "gempa" ? 6 : 5);
-      const safeCorridor = Math.max(0, Number((inc.corridorKm ?? 0).toFixed(1)));
-
-      setHazardType(inc.hazard);
-      setAffectedPeople(safeAffected);
-      setKalurahanCount(safeKalurahan);
-      setAreaKm2(safeArea);
-      setSelectedKab(effectiveKabs);
-      setMmi(safeMmi);
-      setRiverLengthKm(safeCorridor);
-      setDamagedHouses(inc.damagedHouses ?? 0);
-      setSitesCount(undefined);
-      setSarSites(undefined);
-      setHouseholdsOverride(undefined);
-
-      setActiveIncidentId(inc.id);
-      setActiveDataMode(inc.mode);
-      setActiveSourceLabel(inc.sourceType);
-      setActiveCoords([inc.coordinates[0], inc.coordinates[1]]);
-      setActiveScenario({
-        title: inc.title,
-        shortLocation:
-          inc.kabupatenNames.length > 0
-            ? inc.kabupatenNames.join(", ")
-            : "DIY & Sekitarnya",
-        kalurahanNames:
-          inc.kalurahanNames.length > 0
-            ? [...inc.kalurahanNames]
-            : [inc.kabupatenNames[0] ?? "Estimasi Awal Wilayah"],
-        areaKm2: safeArea,
-        corridorKm: safeCorridor,
-        specialParamLabel:
-          inc.specialNote ??
-          inc.estimationLabel ??
-          `Sumber: ${inc.sourceName}`,
-        summary: inc.summary,
-        isManualOverride: false,
-      });
-
-      void fetchCustomProfile({
-        hazardType: inc.hazard,
-        affectedPeople: safeAffected,
-        kalurahanCount: safeKalurahan,
-        kabupatenList: effectiveKabs,
-        mmi: safeMmi,
-        riverLengthKm: safeCorridor,
-      });
-    },
-    [fetchCustomProfile]
-  );
 
   const loadScenarioPreset = useCallback(
     async (preset: "sleman" | "bantul" | "world") => {
@@ -406,6 +346,80 @@ export function NeedsPanel() {
       });
     },
     [fetchCustomProfile, isEffectiveLive]
+  );
+
+  const applyIncidentToNeeds = useCallback(
+    (inc: IncidentRecord) => {
+      const matchedDiyKabs = inc.kabupatenNames.filter((k) =>
+        (DIY_KABUPATEN as readonly string[]).includes(k)
+      );
+      const effectiveKabs =
+        matchedDiyKabs.length > 0
+          ? matchedDiyKabs
+          : ["Sleman", "Bantul", "Kota Yogyakarta"];
+      // N25-9: Live hanya dihitung dari angka berbasis laporan/resmi; tanpa itu "belum dapat dihitung" (tidak menebak 1 jiwa).
+      const livePeople = inc.mode === "live" ? livePeopleForNeeds(inc.impactAssessment, { affected: inc.affected, displaced: inc.displaced }) : null;
+      setLiveFiguresNotice(null);
+      if (livePeople && !livePeople.computable) {
+        // Tidak menebak jiwa dari luas/radius: tampilkan profil skenario bawaan bahaya ini dan catatan jujur.
+        applyHazardPreset(isValidHazard(inc.hazard) ? inc.hazard : "banjir");
+        setActiveIncidentId(inc.id);
+        setActiveDataMode(inc.mode);
+        setLiveFiguresNotice(`${inc.title}: ${NEEDS_NOT_COMPUTABLE_NOTICE} Profil di bawah adalah skenario bawaan bahaya ini, bukan hitungan kejadian tersebut.`);
+        return;
+      }
+      const safeAffected = livePeople ? livePeople.affectedPeople : Math.max(1, Math.round(inc.affected));
+      const safeKalurahan = Math.max(1, Math.round(inc.kalurahanCount));
+      const safeArea = Math.max(0.1, Number(inc.areaKm2.toFixed(1)));
+      const safeMmi = inc.mmi ?? (inc.hazard === "gempa" ? 6 : 5);
+      const safeCorridor = Math.max(0, Number((inc.corridorKm ?? 0).toFixed(1)));
+
+      setHazardType(inc.hazard);
+      setAffectedPeople(safeAffected);
+      setKalurahanCount(safeKalurahan);
+      setAreaKm2(safeArea);
+      setSelectedKab(effectiveKabs);
+      setMmi(safeMmi);
+      setRiverLengthKm(safeCorridor);
+      setDamagedHouses(inc.damagedHouses ?? 0);
+      setSitesCount(undefined);
+      setSarSites(undefined);
+      setHouseholdsOverride(undefined);
+
+      setActiveIncidentId(inc.id);
+      setActiveDataMode(inc.mode);
+      setActiveSourceLabel(inc.sourceType);
+      setActiveCoords([inc.coordinates[0], inc.coordinates[1]]);
+      setActiveScenario({
+        title: inc.title,
+        shortLocation:
+          inc.kabupatenNames.length > 0
+            ? inc.kabupatenNames.join(", ")
+            : "DIY & Sekitarnya",
+        kalurahanNames:
+          inc.kalurahanNames.length > 0
+            ? [...inc.kalurahanNames]
+            : [inc.kabupatenNames[0] ?? "Estimasi Awal Wilayah"],
+        areaKm2: safeArea,
+        corridorKm: safeCorridor,
+        specialParamLabel:
+          inc.specialNote ??
+          inc.estimationLabel ??
+          `Sumber: ${inc.sourceName}`,
+        summary: inc.summary,
+        isManualOverride: false,
+      });
+
+      void fetchCustomProfile({
+        hazardType: inc.hazard,
+        affectedPeople: safeAffected,
+        kalurahanCount: safeKalurahan,
+        kabupatenList: effectiveKabs,
+        mmi: safeMmi,
+        riverLengthKm: safeCorridor,
+      });
+    },
+    [fetchCustomProfile, applyHazardPreset]
   );
 
   const refreshLiveIncidents = useCallback(
@@ -1130,6 +1144,16 @@ export function NeedsPanel() {
       {error && (
         <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-900">
           {error}
+        </div>
+      )}
+
+      {liveFiguresNotice && (
+        <div
+          data-testid="needs-live-not-computable"
+          role="status"
+          className="rounded-lg border-2 border-dashed border-slate-500 bg-slate-50 p-3 text-xs text-slate-900"
+        >
+          <strong>Kebutuhan dasar belum dapat dihitung.</strong> {liveFiguresNotice}
         </div>
       )}
 

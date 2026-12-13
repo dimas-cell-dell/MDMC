@@ -28,6 +28,7 @@ import {
 } from "recharts";
 import { useMdis } from "@/components/shell/MdisProvider";
 import { DasarAturan } from "@/components/DasarAturan";
+import { LiveFollowUpSection } from "@/components/actions/LiveFollowUpSection";
 import { SitrepScrollyMap } from "@/components/sitrep/SitrepScrollyMap";
 import { SITREP_WA_MAX_CHARS } from "@/lib/constants/ops";
 import type { SitrepDraftDto } from "@/lib/engines/sitrep";
@@ -367,6 +368,8 @@ export function SitrepPanel() {
       </section>
 
       <DasarAturan decision="sitrep" compact />
+
+      <LiveFollowUpSection />
 
       {feedback && (
         <div

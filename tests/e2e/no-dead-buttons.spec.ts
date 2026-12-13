@@ -1,4 +1,14 @@
 import { expect, test } from "@playwright/test";
+import {
+  baseLiveIncident,
+  openOpsConnection,
+  removeLiveIncidents,
+  seedImpactSnapshot,
+  seedLiveIncidents,
+} from "./helpers/seedLiveImpact";
+
+/** N25-9: kejadian Live fiktif untuk mengaudit Panel Penilaian Dampak + Kartu Tindakan (disemai ke opsDb uji). */
+const N25_DETAIL_ID = "live_e2e_n259_nodead";
 
 interface MainRoute {
   path: string;
@@ -86,6 +96,8 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   { path: "/laporan-warga", name: "Laporan Warga", ready: "laporan-warga-page" },
   // N23-4: Pemandu Modul (Misi Terpandu, Cerita Modul, Palet Perintah).
   { path: "/bantuan", name: "Bantuan: Misi & Cerita Modul", ready: "bantuan-page" },
+  // N25-9: detail kejadian Live memuat Kartu Tindakan ("Yang perlu dilakukan") + Panel Penilaian Dampak.
+  { path: `/kejadian/${N25_DETAIL_ID}`, name: "Detail Kejadian Live: Kartu Tindakan & Penilaian Dampak", ready: "impact-assessment-panel" },
 ];
 
 interface DomAuditResult {
@@ -238,6 +250,11 @@ test.describe("S-12 Audit Tombol Mati & Anggaran Performa", () => {
     });
     expect(advRes.ok()).toBe(true);
 
+    const opsConn = await openOpsConnection();
+    const n25Incident = baseLiveIncident(N25_DETAIL_ID, "Banjir uji audit tombol (fixture)");
+    await seedLiveIncidents(opsConn, [n25Incident]);
+    await seedImpactSnapshot(opsConn, n25Incident, "Banjir merendam 12 RT dengan tinggi air 70 cm.", "2026-12-13T06:00:00.000Z");
+
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     const badResponses: string[] = [];
@@ -380,6 +397,7 @@ test.describe("S-12 Audit Tombol Mati & Anggaran Performa", () => {
     expect(totalLinksAudited).toBeGreaterThan(30);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(" | ")}`).toEqual([]);
     expect(pageErrors, `Page errors: ${pageErrors.join(" | ")}`).toEqual([]);
+    await removeLiveIncidents(opsConn, [N25_DETAIL_ID]);
     expect(badResponses, `HTTP errors: ${badResponses.join(" | ")}`).toEqual([]);
 
     console.log(

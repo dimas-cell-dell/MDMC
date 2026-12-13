@@ -18,6 +18,9 @@ import {
   Users,
 } from "lucide-react";
 import { useMdis } from "@/components/shell/MdisProvider";
+import { ActionCardsPanel } from "@/components/actions/ActionCardsPanel";
+import { ImpactAssessmentPanel } from "@/components/impact/ImpactAssessmentPanel";
+import { liveImpactHeadline, valueText as impactValueText } from "@/lib/live/impact/impactView";
 import { NewsFeedbackControl } from "@/components/news/NewsFeedbackControl";
 import type { NewsFeedbackSubmitResult } from "@/components/news/NewsFeedbackDialog";
 import {
@@ -158,8 +161,9 @@ export function IncidentDetailPanel({
     "dokumen_penting",
   ]);
 
-  const loadDetail = useCallback(async () => {
-    setLoading(true);
+  const loadDetail = useCallback(async (options?: { silent?: boolean }) => {
+    // `silent`: muat ulang tanpa membongkar panel (mis. setelah koreksi dampak) agar catatan hasil tetap tampil.
+    if (!options?.silent) setLoading(true);
     setNotFound(false);
     try {
       const liveRes = await fetch(
@@ -615,14 +619,22 @@ export function IncidentDetailPanel({
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-center">
                   <div className="rounded-lg border border-slate-200 bg-white p-2">
                     <div className="text-[10px] text-slate-500">Terdampak</div>
-                    <div className="font-mono text-sm font-black text-slate-950">
-                      {incident.affected.toLocaleString("id-ID")}
+                    <div className="font-mono text-sm font-black text-slate-950" data-testid="detail-metric-affected">
+                      {incident.mode === "live"
+                        ? liveImpactHeadline(incident).text
+                        : incident.affected.toLocaleString("id-ID")}
                     </div>
                   </div>
                   <div className="rounded-lg border border-slate-200 bg-white p-2">
                     <div className="text-[10px] text-slate-500">Pengungsi</div>
-                    <div className="font-mono text-sm font-black text-emerald-900">
-                      {incident.displaced.toLocaleString("id-ID")}
+                    <div className="font-mono text-sm font-black text-emerald-900" data-testid="detail-metric-displaced">
+                      {incident.mode === "live"
+                        ? incident.impactAssessment?.fields.mengungsiJiwa
+                          ? impactValueText(incident.impactAssessment.fields.mengungsiJiwa)
+                          : !incident.impactAssessment && incident.displaced > 0
+                            ? incident.displaced.toLocaleString("id-ID")
+                            : "Belum ada angka"
+                        : incident.displaced.toLocaleString("id-ID")}
                     </div>
                   </div>
                   <div className="rounded-lg border border-slate-200 bg-white p-2">
@@ -651,6 +663,23 @@ export function IncidentDetailPanel({
           </div>
         </div>
       </section>
+
+      {/* N25-9: Mode Live saja. "Yang perlu dilakukan" (kartu tindakan) di atas tabel angka, lalu Penilaian Dampak. */}
+      {incident.mode === "live" && (
+        <>
+          <ActionCardsPanel
+            incidentId={incident.id}
+            hazard={incident.hazard}
+            regionLabel={incident.kabupatenNames[0] ?? incident.provinceName ?? "wilayah terdampak"}
+            assessment={incident.impactAssessment}
+          />
+          <ImpactAssessmentPanel
+            incidentId={incident.id}
+            assessment={incident.impactAssessment}
+            onCorrected={() => void loadDetail({ silent: true })}
+          />
+        </>
+      )}
 
       {/* Grid Utama 2 Kolom: Kiri (ShakeMap, Ground Check, Linimasa, Sumber) · Kanan (Panduan Evakuasi, Hotline, Tas Siaga) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">

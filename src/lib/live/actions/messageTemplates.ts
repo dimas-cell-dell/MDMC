@@ -4,21 +4,10 @@
  */
 import type { CoordinationKind } from "./actionTypes";
 import { DRAFT_MAX } from "./languageLint";
+import { formatNumber, formatRange } from "./numberFormat";
 
-/** Format rentang dengan pemisah ribuan titik (tanpa bergantung ICU). Menolak nilai tak terhingga/NaN. */
-export function formatNumber(value: number): string {
-  if (!Number.isFinite(value)) throw new Error("Angka tidak sah untuk ditampilkan.");
-  const rounded = Math.round(value * 10) / 10;
-  const [int, frac] = Math.abs(rounded).toString().split(".");
-  const grouped = int!.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${rounded < 0 ? "-" : ""}${grouped}${frac ? `,${frac}` : ""}`;
-}
-
-export function formatRange(min: number, max: number): string {
-  const a = formatNumber(min);
-  const b = formatNumber(max);
-  return min === max ? a : `${a}–${b}`;
-}
+/** Format angka dengan pemisah ribuan titik (tanpa bergantung ICU); implementasi di modul daun `numberFormat`. */
+export { formatNumber, formatRange };
 
 const OPENING: Record<CoordinationKind, string> = {
   informasi: "Kami sampaikan informasi berikut untuk menjadi perhatian bersama.",

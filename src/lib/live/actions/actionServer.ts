@@ -14,6 +14,7 @@ import type { ActionCard } from "./actionTypes";
 import { loadArchivedLiveIncidentsByPeriod } from "@/lib/live/livePersistence";
 import { listResources } from "@/lib/resources/registry";
 import { resolveStaleHours } from "@/lib/resources/config";
+import { withStoredCorrections } from "@/lib/live/impact/impactRead";
 import type { IncidentRecord } from "@/lib/types/incident";
 
 /** Penyelesai dasar aturan sinkron dari hasil `rulesFor` (aturan DISAHKAN) untuk seluruh jenis keputusan kartu. */
@@ -74,7 +75,7 @@ export async function computeCardsForIncident(
   incident: IncidentRecord,
   nowMs: number
 ): Promise<ActionCard[]> {
-  const input = toActionIncidentInput(incident);
+  const input = toActionIncidentInput(await withStoredCorrections(dbs.ops, incident, nowMs));
   if (input.lifecycleStatus === "DITOLAK_NON_KEJADIAN") return [];
   const [resolveBasis, registry, warnings, states] = await Promise.all([
     buildBasisResolver(dbs.sim),

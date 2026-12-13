@@ -55,6 +55,7 @@ import type {
   IncidentRegionScope,
   LivePeriodFilter,
 } from "@/lib/types/incident";
+import { liveImpactHeadline } from "@/lib/live/impact/impactHeadline";
 import {
   HAZARD_LABELS_ID,
   SEVERITY_BADGE_MAP,
@@ -1389,7 +1390,7 @@ export function HomeWorkspace() {
                             </span>
                           ) : (
                             <span className="font-mono font-semibold text-slate-800">
-                              {inc.affected.toLocaleString("id-ID")} jiwa
+                              {inc.mode === "live" ? liveImpactHeadline(inc).text : `${inc.affected.toLocaleString("id-ID")} jiwa`}
                             </span>
                           )}
                         </div>

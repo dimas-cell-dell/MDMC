@@ -131,6 +131,15 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mo
 - **Ponsel sempit (<= 430 px):** bilah atas membungkus ke beberapa baris, bukan meluap ke samping.
 - **Luring:** dengan internet mati, Mode Simulasi berjalan penuh, Mode Live menampilkan data tersimpan terakhir dengan label LIVE tanpa galat, dan Tur 20 Bab berjalan 20/20.
 
+### 2.16 Penilaian Dampak & "Yang perlu dilakukan" pada Detail Kejadian Live (N25-9)
+
+Buka `/kejadian/<id>` untuk kejadian Mode Live. Dua panel tampil di bawah ringkasan kejadian:
+
+- **Yang perlu dilakukan** (di atas): ringkasan tiga kalimat (apa yang terjadi, seberapa yakin, langkah pertama), lalu kartu tindakan berurut prioritas (`SEGERA`, `HARI INI`, `PANTAU`). Tiap kartu menyebut apa, siapa, kepada siapa, lewat jalur apa, kapan, mengapa (angka + dasar + waktu), data yang kurang, dan dasar aturan (atau pesan "Belum ada aturan yang disahkan — keputusan ini bersifat demo"). Lencana `Internal MDMC (usulan)` ada di setiap kartu; kartu hanya berupa Koordinasi atau tugas internal, bukan Instruksi. Tombol: *Tandai dikerjakan*, *Tandai selesai*, *Tunda + alasan*, *Salin draf pesan*, *Buat tugas ground check*, *Masukkan ke kotak keluar (DRY_RUN)* (tidak ada pesan terkirim). Tombol perubahan butuh akun berwenang; tanpa itu tombol nonaktif dan alasannya tertulis.
+- **Penilaian Dampak**: tabel per bidang (nilai/rentang, chip dasar `RESMI`/`DILAPORKAN`/`TURUNAN`/`MODEL`, bar keyakinan, sumber, waktu "per 13 Des 14.20 WIB", fase) dengan kolom **Status Resmi** terpisah. Angka puncak dan sekarang ditulis "32 RT → 28 RT". Tanpa angka: "Belum ada angka dampak" (bukan 0). Tombol *Koreksi* (peran berwenang, alasan wajib) menyetujui, mengganti, atau menolak satu bidang; nilai sumber tidak dihapus dan koreksi tercatat di audit.
+
+Angka yang sama dipakai di peta, daftar `/kejadian`, laci insiden, Kelas Respons dan kebutuhan Live (hanya dari angka berbasis laporan/resmi; selain itu "belum dapat dihitung"), Briefing Pagi (bagian "Tiga hal yang perlu diputuskan hari ini"), Tanya Data (menyebut bidang dan sumber, atau menolak dengan jujur), dan blok "Rekomendasi tindak lanjut" di `/sitrep`. Seluruh ambang kartu masih "demo" sampai ditinjau praktisi (`docs/PANDUAN-TINJAUAN-AMBANG.md`).
+
 ## 3. Panduan Operasional Modul Utama
 
 1. **Tingkat Siaga BMKG (`/siaga`):**

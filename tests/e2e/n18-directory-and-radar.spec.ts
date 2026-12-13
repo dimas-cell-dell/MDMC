@@ -446,6 +446,16 @@ test.describe("Fase N18 — Direktori Bencana (/kejadian), Kronologi, Gunung Api
       }
     );
 
+    // N25-9 (setup saja): detail memuat Kartu Tindakan dari rute `.../actions`; kejadian tiruan ini tidak ada di basis
+    // data uji, sehingga rute nyata menjawab 404. Tanpa tiruan, 404 muncul sebagai galat konsol yang bukan bagian uji ini.
+    await page.route("**/api/v1/live/incidents/live_e2e_gempa_bantul/actions", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, closed: false, cards: [], generatedAt: new Date().toISOString(), thresholdNotice: "Ambang usulan" }),
+      });
+    });
+
     // Pastikan gambar ShakeMap eksternal tidak memicu error jaringan saat E2E luring
     await page.route("https://data.bmkg.go.id/**", async (route) => {
       await route.fulfill({

@@ -56,6 +56,7 @@ import {
 } from "@/lib/map/smoothTileProtocol";
 import type { IncidentRecord, IncidentRegionScope } from "@/lib/types/incident";
 import type { AumAssetRow } from "@/db/schema";
+import { liveImpactHeadline, mapImpactSuffix } from "@/lib/live/impact/impactHeadline";
 import {
   HAZARD_LABELS_ID,
   SEVERITY_BADGE_MAP,
@@ -778,10 +779,10 @@ function buildIncidentPoints(
           : trustTier === "TIER_2_TERKONFIRMASI"
             ? `${HAZARD_LABELS_ID[inc.hazard]} · ${corroboratingCount} sumber`
             : trustTier === "TIER_1_OTORITAS"
-              ? `[T1] ${HAZARD_LABELS_ID[inc.hazard]} · ${inc.affected.toLocaleString("id-ID")} jiwa`
+              ? `[T1] ${HAZARD_LABELS_ID[inc.hazard]} · ${mapImpactSuffix(inc)}`
               : trustTier === "TIER_3_PERLU_VERIFIKASI"
                 ? `[T3] ${HAZARD_LABELS_ID[inc.hazard]} · Perlu Verifikasi`
-                : `${HAZARD_LABELS_ID[inc.hazard]} · ${inc.affected.toLocaleString("id-ID")} jiwa`;
+                : `${HAZARD_LABELS_ID[inc.hazard]} · ${mapImpactSuffix(inc)}`;
 
       return {
         type: "Feature",
@@ -3594,7 +3595,7 @@ export function RadarCommandMap({
                     <div className="rounded-lg bg-white/10 p-1.5">
                       <div className="text-[9px] uppercase text-slate-300">Dampak</div>
                       <div className="font-mono font-bold text-white">
-                        {inc.affected.toLocaleString("id-ID")}
+                        {inc.mode === "live" ? liveImpactHeadline(inc).text : inc.affected.toLocaleString("id-ID")}
                       </div>
                       <div className="text-[9px] text-slate-300">
                         {inc.kalurahanCount} kal. · {inc.areaKm2} km²
@@ -3741,10 +3742,10 @@ export function RadarCommandMap({
                       Dampak
                     </div>
                     <div className="font-mono text-xs font-extrabold text-white">
-                      {inc.affected.toLocaleString("id-ID")}
+                      {inc.mode === "live" ? liveImpactHeadline(inc).text : inc.affected.toLocaleString("id-ID")}
                     </div>
                     <div className="text-[9px] text-slate-300 leading-tight">
-                      Pengungsi: {inc.displaced.toLocaleString("id-ID")} · {inc.areaKm2} km²
+                      Pengungsi: {inc.mode === "live" ? (inc.impactAssessment?.fields.mengungsiJiwa ? "angka dilaporkan" : !inc.impactAssessment && inc.displaced > 0 ? `${inc.displaced.toLocaleString("id-ID")} (estimasi model)` : "belum ada angka") : inc.displaced.toLocaleString("id-ID")} · {inc.areaKm2} km²
                     </div>
                   </div>
 

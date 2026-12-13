@@ -61,6 +61,23 @@ function hold(section: BriefingSectionId, reason: string): HeldSection {
   return { section, title: titleOf(section), reason };
 }
 
+function buildKeputusan(input: BriefingInput): Built {
+  const d = input.decisions;
+  if (!d) return { items: [], held: [] };
+  if (d.items.length === 0) {
+    return { items: [{ id: "keputusan-kosong", section: "keputusan_hari_ini", text: `${INTERNAL_BADGE}: ${d.emptyNote ?? "Belum ada hal yang perlu diputuskan."}`, sources: [SRC.kejadian] }], held: [] };
+  }
+  return {
+    items: d.items.map((item) => ({
+      id: `keputusan-${item.rank}`,
+      section: "keputusan_hari_ini" as const,
+      text: `${INTERNAL_BADGE} ${fmtNum(item.rank)}. [${item.priority}] ${item.headline}. Alasan: ${item.why}${item.numbersUnconfirmed ? " (angka belum terverifikasi)" : ""}`,
+      sources: [{ label: "Kartu Tindakan (Detail Kejadian)", href: "/kejadian" }],
+    })),
+    held: [],
+  };
+}
+
 function buildKejadian(input: BriefingInput): Built {
   const items: BriefingItem[] = [];
   const { incidents } = input;
@@ -75,6 +92,19 @@ function buildKejadian(input: BriefingInput): Built {
     });
   } else {
     items.push({ id: "kejadian-aktif", section: "kejadian", text: "Belum ada kejadian aktif yang tercatat pada pembaruan ini.", sources: [SRC.radar, SRC.kejadian] });
+  }
+  const withImpact = incidents.filter((incident) => incident.impact);
+  if (withImpact.length > 0) {
+    for (const incident of withImpact.slice(0, 3)) {
+      const impact = incident.impact!;
+      const detail = impact.hasNumber && impact.citations.length > 0 ? impact.citations.map((c) => c.line).join("; ") : "belum ada angka dampak yang bersumber (bukan nol)";
+      items.push({
+        id: `kejadian-dampak-live-${incident.id}`,
+        section: "kejadian",
+        text: `Dampak ${incident.title}: ${impact.hasNumber ? impact.headlineText : "Belum ada angka dampak"} — ${detail}.`,
+        sources: [SRC.kejadian],
+      });
+    }
   }
   if (input.impact) {
     items.push({
@@ -307,7 +337,7 @@ function buildCuaca(input: BriefingInput): Built {
 }
 
 export function composeBriefing(input: BriefingInput): Briefing {
-  const parts = [buildKejadian(input), buildSiagaResmi(input), buildRisiko(input), buildKapasitas(input), buildTindakLanjut(input), buildHoaks(input), buildCuaca(input)];
+  const parts = [buildKeputusan(input), buildKejadian(input), buildSiagaResmi(input), buildRisiko(input), buildKapasitas(input), buildTindakLanjut(input), buildHoaks(input), buildCuaca(input)];
   const items = parts.flatMap((part) => part.items);
   return {
     mode: input.mode,

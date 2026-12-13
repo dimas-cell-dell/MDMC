@@ -7,7 +7,7 @@
 
 ## Kartu Aktif
 
-**TIDAK ADA** - seluruh kartu selesai (lihat "Hasil Akhir" di bawah). Sebelumnya: **`N24-3`** - Track F (master §9), dokumentasi akhir: README (peta rute, variabel lingkungan, skrip), `USER_MANUAL`, `LIMITATIONS`, `DEVIATIONS` rapi per kartu, `NASKAH-PRESENTER`, audit tur/filter berita, ledger final, `PROGRESS.md` "MASTER RUN N19-N24 SELESAI"; `verify` hermetik exit 0. Commit: `docs(n24-3): dokumentasi akhir Master Run N19-N24 dan PROGRESS`. Kartu `DITUNDA`: tidak ada.
+**Track G (N25)** - kartu pertama yang belum `SELESAI`: lihat bagian "Track G - Addendum N25" di bawah (mulai `N25-1`). Master Run N19-N24 sudah `SELESAI`.
 
 ---
 
@@ -157,3 +157,26 @@ Status: `BELUM` · `SEDANG` · `SELESAI` · `DITUNDA`. Kolom *Unit*/*E2E* = tota
 - Sumber: registri 48 entri (10 adaptor khusus, 22 umpan aktif, 16 `tidak_tersedia`); `/sumber-data` memantau kesehatan dan mutu tiap sumber (peringatan otomatis, jeda otomatis, aktifkan kembali hanya `admin_pusat`); tombol "Bukan Bencana Alam" + kandidat kamus `USULAN` yang hanya aktif setelah pengesahan manusia.
 - JS awal: `/` 588 kB First Load (baseline 583 kB; tak berubah sejak N20-3 +4 kB), `/sumber-data` 136 kB First Load. Tes baru Track B: unit 474 → 1026 (+552), E2E 82 → 97 (+15).
 - Utang yang dibawa: `source_health_state`/`source_item_log`/`news_feedback`/`news_dictionary_candidates` → `opsDb` (`N21-1`); peran pada rute "aktifkan kembali" memakai `requireRole` demo hingga sesi nyata (`N21-2`); baris audit pemantau (`sistem_pemantau`) harus ikut log tak-dapat-diubah (`N21-3`); Navbar meluap horizontal ≤ 430 px, kaskade tile radar saat Wi-Fi tanpa internet, axe `moderate`/`minor`, audit modul iframe (`N24-2`); literal cadangan `getWorldOperationalFacts` dan angka kebijakan templat PDF (`N24-2`/`N24-3`); Google News HTTP 429 dan kueri sempit belum divalidasi ke jaringan nyata; peringatan dini resmi yang sudah lewat tanggalnya masih diterima sebagai `PEMANTAUAN_LANJUTAN`; pemantau sumber hanya berjalan selama polling Live berjalan; ambang "sepi yang wajar" per sumber adalah penilaian.
+
+---
+
+## Track G — Addendum N25 (Cakupan Berita Nasional & Sistem Penentuan Dampak)
+
+> Lampiran L5: `prompt_fase_n25_cakupan_berita_nasional_dan_sistem_penentuan_terdampak.md` (Prompt Induk §14). Pemilik menyetujui eksekusi berkelanjutan tanpa berhenti per kartu dengan menjalankan berkas itu; pengecualian Master Run `AGENTS.md` §1 berlaku untuk Track G. **Garis dasar `N25-0` (2026-12-14):** `check:static` 0 pelanggaran · unit **131 berkas / 1596 tes** lulus · sidik jejak `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` (39 event) · E2E 157 (`verify` terakhir `1ad68c7`) · Beranda 33 kB / 591 kB First Load.
+
+| Kartu | Status | Commit | Unit lulus | E2E lulus | Sidik jejak | Catatan/Deviasi |
+|---|---|---|---|---|---|---|
+| `N25-0` Orientasi, garis dasar, pendaftaran kartu | SELESAI | `chore(n25-0)` (lihat `git log`) | 1596 (131 berkas) | 157 | =B | Hanya dokumen: addendum ini + `PROGRESS.md`. |
+| `N25-1` Bukti diagnosis: fixture sintetis, tes RED, `audit:coverage` | BELUM | | | | | |
+| `N25-2` Cakupan umpan: gelombang kueri, seleksi adil, klaster kejadian | BELUM | | | | | |
+| `N25-3` Celah saringan & geocoder (D-1, D-3) | BELUM | | | | | |
+| `N25-4` Ekstraktor angka dampak | BELUM | | | | | |
+| `N25-5` Fusi, turunan berlabel, `ImpactAssessment` | BELUM | | | | | |
+| `N25-6` Data paparan nyata & kalibrasi empiris | BELUM | | | | | |
+| `N25-7` Persistensi riwayat dan koreksi manusia | BELUM | | | | | |
+| `N25-8` Mesin kartu tindakan | BELUM | | | | | |
+| `N25-9` Panel dampak + "Yang perlu dilakukan" (UI) | BELUM | | | | | |
+| `N25-10` Impor laporan resmi BNPB/BPBD (`USULAN`) | BELUM | | | | | |
+| `N25-11` Audit, regresi penuh, dokumen, penutupan Track G | BELUM | | | | | |
+
+Keputusan default Track G (G1-G10) berlaku seperti pada lampiran §6.

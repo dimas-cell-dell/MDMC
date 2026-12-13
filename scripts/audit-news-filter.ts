@@ -6,8 +6,14 @@
  *   npm.cmd run audit:news -- --json       -> keluaran JSON (metrik + daftar FP/FN)
  *   npm.cmd run audit:news -- --strict     -> exit 1 bila ambang mutu belum terpenuhi
  *   npm.cmd run audit:news -- --max-list=10  -> batasi daftar FP/FN yang dicetak
+ *   npm.cmd run audit:news -- --export-feedback              -> kandidat golden set dari umpan balik (JSON)
+ *   npm.cmd run audit:news -- --export-feedback --out=data/backup/kandidat-golden.json
  *
- * Skrip ini TIDAK memanggil jaringan dan tidak menyentuh database.
+ * Mode audit biasa TIDAK memanggil jaringan dan tidak menyentuh database. Hanya `--export-feedback` yang
+ * MEMBACA tabel `news_feedback` (basis data lokal dari `MDIS_DB_URL`, tanpa menulis apa pun selain memastikan
+ * skema) lalu menyusun KANDIDAT butir golden set: bukan butir resmi — penulis ulang wajib menulis ulang judul
+ * dan cuplikan dengan kata sendiri sebelum menambahkannya ke `data/fixtures/news-golden.json`. Berkas ekspor
+ * jangan di-commit (master I-19); `data/backup/` sudah diabaikan git.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -17,6 +23,9 @@ import {
   parseGoldenSet,
   runGoldenAudit,
 } from "../src/lib/live/newsAudit";
+import { createDb, ensureSchema } from "../src/db";
+import { buildFeedbackExport } from "../src/lib/live/newsFeedback";
+import { listNewsFeedback } from "../src/lib/live/newsFeedbackStore";
 
 const GOLDEN_PATH = path.join(process.cwd(), "data", "fixtures", "news-golden.json");
 
@@ -26,8 +35,41 @@ function readOption(name: string): string | undefined {
   return hit ? hit.slice(prefix.length) : undefined;
 }
 
-function main(): void {
+/**
+ * Ekspor kandidat golden set dari umpan balik manusia (N20-3). JSON murni ke stdout (atau berkas `--out`);
+ * ringkasan ke stderr agar keluaran tetap dapat dialirkan ke berkas.
+ */
+async function exportFeedback(): Promise<void> {
+  const outOption = readOption("out");
+  const { client, db, url } = createDb();
+  try {
+    await ensureSchema(client);
+    const entries = await listNewsFeedback(db);
+    const pkg = buildFeedbackExport(entries, new Date().toISOString());
+    const json = JSON.stringify(pkg, null, 2);
+    if (outOption !== undefined && outOption.trim().length > 0) {
+      const outPath = path.resolve(process.cwd(), outOption.trim());
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, `${json}\n`, "utf8");
+      console.error(`[audit:news] Kandidat golden set ditulis ke ${outPath}`);
+    } else {
+      console.log(json);
+    }
+    console.error(
+      `[audit:news] ${pkg.jumlahKandidat} kandidat (${pkg.kandidatLolos} LOLOS, ${pkg.kandidatTolak} TOLAK) dari ${pkg.jumlahUmpanBalik} umpan balik pada ${url}.`
+    );
+    console.error(`[audit:news] ${pkg.catatan}`);
+  } finally {
+    client.close();
+  }
+}
+
+async function main(): Promise<void> {
   const args = process.argv.slice(2);
+  if (args.includes("--export-feedback")) {
+    await exportFeedback();
+    return;
+  }
   const asJson = args.includes("--json");
   const strict = args.includes("--strict");
   const maxListRaw = readOption("max-list");
@@ -86,4 +128,7 @@ function main(): void {
   }
 }
 
-main();
+main().catch((err: unknown) => {
+  console.error("[audit:news] Gagal:", err);
+  process.exit(1);
+});

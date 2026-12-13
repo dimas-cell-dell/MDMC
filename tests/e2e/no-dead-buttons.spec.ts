@@ -55,6 +55,13 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   { path: "/sitrep", name: "SITREP A-L & Versi WA" },
   { path: "/kesiapan-pilot", name: "Kesiapan Pilot 5 PDM & 38 PWM" },
   { path: "/kejadian", name: "Direktori Bencana Nasional & DIY" },
+  // N20-3: tab "Tinjauan Filter" dibuka lewat hash. Diletakkan di antara dua rute berbeda agar setiap
+  // `goto` berupa navigasi penuh (navigasi hash-saja tidak mengembalikan respons HTTP).
+  {
+    path: "/sumber-data#tinjauan-filter",
+    name: "Dashboard Sumber Data — Tab Tinjauan Filter & Kamus USULAN",
+    ready: "filter-review-panel",
+  },
   { path: "/gunung-api", name: "Direktori Gunung Api & Darwin VAAC" },
   { path: "/sumber-data", name: "Dashboard Kesehatan Sumber Data" },
 ];

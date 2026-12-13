@@ -108,6 +108,36 @@ export async function persistCoordinatorLifecycleOverride(
   return record;
 }
 
+/** Membaca satu override koordinator (atau `null` bila tidak ada / korup). */
+export async function readCoordinatorLifecycleOverride(
+  db: MdisDb,
+  incidentId: string
+): Promise<PersistedLifecycleOverrideRecord | null> {
+  const rows = await db
+    .select()
+    .from(liveCache)
+    .where(eq(liveCache.key, `${LIVE_LIFECYCLE_KEY_PREFIX}${incidentId}`));
+  const row = rows[0];
+  if (!row || row.source !== LIVE_LIFECYCLE_SOURCE) return null;
+  try {
+    const parsed = JSON.parse(row.payloadJson) as PersistedLifecycleOverrideRecord;
+    return parsed && typeof parsed.incidentId === "string" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Menghapus override koordinator satu insiden (N20-3: pencabutan umpan balik). `true` bila ada yang dihapus. */
+export async function removeCoordinatorLifecycleOverride(
+  db: MdisDb,
+  incidentId: string
+): Promise<boolean> {
+  const existing = await readCoordinatorLifecycleOverride(db, incidentId);
+  if (!existing) return false;
+  await db.delete(liveCache).where(eq(liveCache.key, `${LIVE_LIFECYCLE_KEY_PREFIX}${incidentId}`));
+  return true;
+}
+
 export async function loadCoordinatorLifecycleOverrides(
   db: MdisDb
 ): Promise<Map<string, CoordinatorLifecycleOverride>> {

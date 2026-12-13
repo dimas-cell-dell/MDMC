@@ -497,6 +497,33 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     occurred_at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_live_incident_timeline_incident_id ON live_incident_timeline (incident_id)`,
+  `CREATE TABLE IF NOT EXISTS news_feedback (
+    id TEXT PRIMARY KEY,
+    incident_id TEXT NOT NULL,
+    incident_title TEXT NOT NULL,
+    hazard_type TEXT NOT NULL DEFAULT '',
+    source_name TEXT NOT NULL DEFAULT '',
+    incident_occurred_at TEXT NOT NULL DEFAULT '',
+    reason TEXT NOT NULL,
+    reported_by_role TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_news_feedback_incident_id ON news_feedback (incident_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_news_feedback_reason ON news_feedback (reason)`,
+  `CREATE TABLE IF NOT EXISTS news_dictionary_candidates (
+    id TEXT PRIMARY KEY,
+    phrase TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    support_count INTEGER NOT NULL,
+    example_titles_json TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'USULAN',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    decided_by_role TEXT,
+    decided_by_jabatan TEXT,
+    decided_at TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_news_dictionary_candidates_status ON news_dictionary_candidates (status)`,
 ];
 
 export async function ensureSchema(client: Client): Promise<void> {

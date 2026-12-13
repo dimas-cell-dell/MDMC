@@ -9,7 +9,12 @@ import {
   verifyAmbiguousNewsWithAI,
 } from "@/lib/live/newsFilterEngine";
 import { stripPublisherFromNewsText } from "@/lib/live/newsFilterLexicon";
-import { assessNewsItemFreshness, hasHazardVocabulary } from "@/lib/live/newsGate";
+import {
+  approvedRejectPhraseReason,
+  assessNewsItemFreshness,
+  findApprovedRejectPhrase,
+  hasHazardVocabulary,
+} from "@/lib/live/newsGate";
 import {
   fetchSourceWithConditionalCache,
   type LiveSourceStatusEntry,
@@ -223,6 +228,11 @@ export async function fetchNewsIncidents(options: {
    * selaras mesin siklus hidup N13.
    */
   maxAgeHours?: number;
+  /**
+   * N20-3: frasa kamus tinjauan manusia berstatus DISAHKAN (`loadApprovedRejectPhrases`). Judul bersih yang memuat
+   * salah satunya ditolak `DITOLAK_NON_KEJADIAN` dan masuk `rejectedItems`. Kosong/tidak diisi = tidak berpengaruh.
+   */
+  approvedRejectPhrases?: readonly string[];
 } = {}): Promise<NewsScraperResult> {
   const fetchFn = options.fetchFn ?? globalThis.fetch;
   const nowMs = options.nowMs;
@@ -428,6 +438,36 @@ export async function fetchNewsIncidents(options: {
       matchedHazardCues: relevance.matchedHazardCues,
       matchedResolutionCues: relevance.matchedResolutionCues,
     };
+
+    // 1b. Frasa kamus berstatus DISAHKAN (N20-3) — urutan identik dengan `evaluateNewsGate`: sebelum penolakan
+    // relevansi, sehingga alasan penolakan yang dicatat adalah frasa hasil keputusan manusia itu.
+    const approvedPhrase = findApprovedRejectPhrase(cleanTitle, options.approvedRejectPhrases);
+    if (approvedPhrase) {
+      if (rejectedItems.length < maxRejectedItems) {
+        rejectedItems.push({
+          id: `live_news_rej_${digest}`,
+          title: cleanTitle,
+          sourceName: item.publisher,
+          sourceUrl: item.link || undefined,
+          publishedAt: occurredAt,
+          regionScope: auditRegionScope,
+          hazard,
+          kabupatenNames: geo ? geo.kabupatenNames : [],
+          provinceName: geo?.provinceName,
+          summary:
+            cleanDescription ||
+            `Artikel dari ${item.publisher} ditolak oleh frasa kamus tinjauan manusia berstatus DISAHKAN.`,
+          lifecycleStatus: "DITOLAK_NON_KEJADIAN",
+          filterAudit: {
+            ...filterAudit,
+            accepted: false,
+            rejectCode: "DITOLAK_NON_KEJADIAN",
+            reason: approvedRejectPhraseReason(approvedPhrase),
+          },
+        });
+      }
+      continue;
+    }
 
     if (!relevance.accepted && !relevance.hasResolutionSignal) {
       if (rejectedItems.length < maxRejectedItems) {

@@ -18,6 +18,8 @@ import {
   Users,
 } from "lucide-react";
 import { useMdis } from "@/components/shell/MdisProvider";
+import { NewsFeedbackControl } from "@/components/news/NewsFeedbackControl";
+import type { NewsFeedbackSubmitResult } from "@/components/news/NewsFeedbackDialog";
 import {
   GroundCheckCard,
   type GroundCheckActionResult,
@@ -132,6 +134,7 @@ export function IncidentDetailPanel({
   const [shakemapFailed, setShakemapFailed] = useState<boolean>(false);
   const [assignFormOpen, setAssignFormOpen] = useState<boolean>(false);
   const [confirmFormOpen, setConfirmFormOpen] = useState<boolean>(false);
+  const [newsFeedbackNotice, setNewsFeedbackNotice] = useState<string | null>(null);
   const [checkedTasSiaga, setCheckedTasSiaga] = useState<string[]>([
     "air_minum",
     "dokumen_penting",
@@ -369,6 +372,18 @@ export function IncidentDetailPanel({
   const capDisplay = resolveBmkgCapDisplay(incident);
   const evacuationGuide = getEvacuationGuideForHazard(incident.hazard);
 
+  // N20-3: umpan balik "Bukan bencana alam" — penolakan memperbarui lencana siklus hidup di halaman ini.
+  const handleNewsFeedbackSubmitted = (result: NewsFeedbackSubmitResult) => {
+    if (result.lifecycleStatus === "DITOLAK_NON_KEJADIAN") {
+      setIncident((prev) => (prev ? { ...prev, lifecycleStatus: "DITOLAK_NON_KEJADIAN" } : prev));
+      setNewsFeedbackNotice(
+        "Umpan balik tersimpan: berita ini ditandai bukan bencana alam dan disembunyikan dari peta & daftar Live (catatan internal MDMC; Status Resmi pemerintah tidak berubah)."
+      );
+    } else {
+      setNewsFeedbackNotice("Umpan balik tersimpan: berita ini dikonfirmasi sudah benar sebagai kejadian bencana alam.");
+    }
+  };
+
   const effectiveTimeline: IncidentTimelineEntryDto[] =
     timeline.length > 0
       ? timeline
@@ -420,7 +435,25 @@ export function IncidentDetailPanel({
           >
             Hitung Kebutuhan
           </Link>
+          {incident.lifecycleStatus !== "DITOLAK_NON_KEJADIAN" && (
+            <NewsFeedbackControl
+              incident={incident}
+              testId="detail-news-feedback-btn"
+              onSubmitted={handleNewsFeedbackSubmitted}
+            />
+          )}
         </div>
+      </div>
+
+      <div role="status" aria-live="polite">
+        {newsFeedbackNotice && (
+          <div
+            data-testid="detail-news-feedback-notice"
+            className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-950"
+          >
+            {newsFeedbackNotice}
+          </div>
+        )}
       </div>
 
       {/* Header Metadata & Pemisahan Mutlak Status Resmi vs Internal MDMC */}

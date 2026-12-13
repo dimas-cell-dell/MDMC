@@ -21,6 +21,7 @@ import {
   type LiveSourceCategory,
   type LiveSourceHealthViewItem,
 } from "@/lib/live/directoryHelpers";
+import { FilterReviewPanel } from "@/components/news/FilterReviewPanel";
 import type { LiveSourceHealthStatus } from "@/lib/live/singleFlight";
 import { formatIncidentTimeShort } from "@/lib/radar/commandHelpers";
 
@@ -70,6 +71,14 @@ const STATUS_OPTIONS: ReadonlyArray<{
   { key: "offline", label: "Offline / Siaga Luring" },
 ];
 
+type SourcesTab = "sumber" | "tinjauan";
+const TINJAUAN_HASH = "#tinjauan-filter";
+
+const SOURCES_TABS: ReadonlyArray<{ key: SourcesTab; label: string }> = [
+  { key: "sumber", label: "Kesehatan Sumber" },
+  { key: "tinjauan", label: "Tinjauan Filter" },
+];
+
 export function SourcesHealthPanel({
   initialSources,
 }: SourcesHealthPanelProps) {
@@ -99,6 +108,18 @@ export function SourcesHealthPanel({
   const [statusFilter, setStatusFilter] = useState<
     "ALL" | LiveSourceHealthStatus
   >("ALL");
+  const [activeTab, setActiveTab] = useState<SourcesTab>("sumber");
+
+  // Tautan langsung ke tab ("/sumber-data#tinjauan-filter"); dibaca setelah mount agar SSR tetap stabil.
+  useEffect(() => {
+    if (window.location.hash === TINJAUAN_HASH) setActiveTab("tinjauan");
+  }, []);
+
+  const selectTab = useCallback((tab: SourcesTab) => {
+    setActiveTab(tab);
+    const nextHash = tab === "tinjauan" ? TINJAUAN_HASH : "";
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${nextHash}`);
+  }, []);
 
   const loadSources = useCallback(async (forceRefresh = false) => {
     setRefreshing(true);
@@ -232,6 +253,61 @@ export function SourcesHealthPanel({
         </div>
       </section>
 
+      {/* Tab: Kesehatan Sumber | Tinjauan Filter (N20-3) */}
+      <div
+        role="tablist"
+        aria-label="Bagian Sumber Data"
+        className="flex flex-wrap gap-2"
+      >
+        {SOURCES_TABS.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            id={`sources-tab-${tab.key}`}
+            data-testid={`sources-tab-${tab.key}`}
+            aria-selected={activeTab === tab.key}
+            aria-controls={`sources-panel-${tab.key}`}
+            tabIndex={activeTab === tab.key ? 0 : -1}
+            onClick={() => selectTab(tab.key)}
+            onKeyDown={(ev) => {
+              if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+              ev.preventDefault();
+              const other = SOURCES_TABS.find((t) => t.key !== tab.key);
+              if (other) {
+                selectTab(other.key);
+                document.getElementById(`sources-tab-${other.key}`)?.focus();
+              }
+            }}
+            className={`inline-flex min-h-[44px] items-center rounded-lg border px-4 py-2 text-xs font-extrabold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+              activeTab === tab.key
+                ? "border-slate-900 bg-slate-900 text-white"
+                : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === "tinjauan" && (
+        <div
+          role="tabpanel"
+          id="sources-panel-tinjauan"
+          aria-labelledby="sources-tab-tinjauan"
+          data-testid="sources-panel-tinjauan"
+        >
+          <FilterReviewPanel />
+        </div>
+      )}
+
+      <div
+        role="tabpanel"
+        id="sources-panel-sumber"
+        aria-labelledby="sources-tab-sumber"
+        hidden={activeTab !== "sumber"}
+        className="space-y-6"
+      >
       {/* 4 Kartu Ringkasan Status */}
       <section
         data-testid="sources-summary-grid"
@@ -500,6 +576,7 @@ export function SourcesHealthPanel({
           </div>
         </div>
       </section>
+      </div>
     </div>
   );
 }

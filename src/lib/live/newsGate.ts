@@ -145,6 +145,28 @@ export function assessNewsItemFreshness(
 }
 
 /* -------------------------------------------------------------------------------------------------
+ * Frasa kamus tinjauan manusia (N20-3)
+ * ----------------------------------------------------------------------------------------------- */
+
+/**
+ * Frasa kamus berstatus DISAHKAN pertama yang termuat (batas kata utuh, huruf besar/kecil & tanda baca diabaikan)
+ * pada JUDUL bersih, dikembalikan dalam bentuk ternormalisasi; `undefined` bila tidak ada/daftar kosong.
+ * Dipakai IDENTIK oleh `evaluateNewsGate` dan `fetchNewsIncidents` agar audit & produksi tidak menyimpang.
+ */
+export function findApprovedRejectPhrase(
+  cleanTitle: string,
+  phrases?: readonly string[]
+): string | undefined {
+  if (!phrases || phrases.length === 0) return undefined;
+  const matched = matchLexiconPhrases(normalizeLexiconText(cleanTitle), phrases)[0];
+  return matched === undefined ? undefined : normalizeLexiconText(matched);
+}
+
+export function approvedRejectPhraseReason(phrase: string): string {
+  return `Ditolak (DITOLAK_NON_KEJADIAN): judul memuat frasa kamus tinjauan manusia berstatus DISAHKAN "${phrase}".`;
+}
+
+/* -------------------------------------------------------------------------------------------------
  * Keputusan gerbang
  * ----------------------------------------------------------------------------------------------- */
 
@@ -168,6 +190,12 @@ export interface NewsGateOptions {
    * (48/72/336 jam) dengan horizon penolakan 2× jendela, selaras dengan mesin siklus hidup N13.
    */
   maxAgeHours?: number;
+  /**
+   * N20-3: frasa kamus tinjauan manusia berstatus DISAHKAN (`loadApprovedRejectPhrases`). Bila JUDUL bersih
+   * memuat salah satu frasa (batas kata utuh, huruf besar/kecil diabaikan) ⇒ TOLAK `DITOLAK_NON_KEJADIAN`.
+   * Kosong/tidak diisi = tidak berpengaruh; kandidat berstatus USULAN TIDAK PERNAH masuk ke sini.
+   */
+  extraRejectPhrases?: readonly string[];
 }
 
 export interface NewsGateSignals {
@@ -232,6 +260,20 @@ export function evaluateNewsGate(
       stage: "usia",
       rejectCode: "DITOLAK_USANG",
       reason: `Ditolak (DITOLAK_USANG): berita terbit sekitar ${days} hari lalu, melewati horizon pemantauan ${freshness.horizonHours} jam (jendela segar ${freshness.windowHours} jam) untuk jenis bahaya ini.`,
+      score: 0,
+      hazard,
+      freshness,
+      signals: NO_SIGNALS,
+    };
+  }
+
+  const approvedPhrase = findApprovedRejectPhrase(cleanTitle, options.extraRejectPhrases);
+  if (approvedPhrase) {
+    return {
+      verdict: "TOLAK",
+      stage: "relevansi",
+      rejectCode: "DITOLAK_NON_KEJADIAN",
+      reason: approvedRejectPhraseReason(approvedPhrase),
       score: 0,
       hazard,
       freshness,

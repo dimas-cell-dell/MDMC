@@ -78,6 +78,21 @@ const GENERIC_TOKENS: ReadonlySet<string> = new Set([
   ...tokensOf(HAZARD_SPECIFIC_CUES),
 ]);
 
+/** Kata pengisi: kata tugas, kata administratif, dan kata pemberitaan umum (tanpa kata bahaya/dampak). */
+const FILLER_TOKENS: ReadonlySet<string> = new Set([
+  ...tokensOf(STOPWORDS),
+  ...tokensOf(ADMIN_WORDS),
+  ...tokensOf(NEWS_WORDS),
+]);
+
+/**
+ * Benar bila token adalah kata pengisi (kata sambung/tugas, kata administratif seperti "kota", atau kata
+ * pemberitaan umum seperti "terbaru"). Dipakai N20-3 agar frasa kamus tidak dibuka/ditutup oleh kata pengisi.
+ */
+export function isFillerToken(token: string): boolean {
+  return FILLER_TOKENS.has(token);
+}
+
 /**
  * Token pembeda sebuah judul (terurut, unik): huruf kecil `a-z0-9`, panjang ≥ 3, bukan angka murni, bukan token
  * umum, dan bukan bagian nama provinsi (nama provinsi sama pada semua butir sewilayah sehingga tidak membedakan).

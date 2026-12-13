@@ -37,6 +37,7 @@ import {
   type VerifiedVolunteerSignal,
 } from "@/lib/live/lifecycleEngine";
 import { loadCoordinatorLifecycleOverrides } from "@/lib/live/lifecycleOverride";
+import { loadApprovedRejectPhrases } from "@/lib/live/newsFeedbackStore";
 import {
   buildCoordinatorCorroboratingEntry,
   loadCoordinatorVerifications,
@@ -370,6 +371,10 @@ export async function aggregateLiveIncidents(
           return toCachedResult(externalCache);
         }
 
+        // N20-3: frasa kamus berstatus DISAHKAN (keputusan manusia). Kamus hanya MENAMBAH penolakan, jadi bila DB
+        // gagal dibaca daftar dianggap kosong (fail-open) — pemantauan Live tidak boleh macet karenanya.
+        const approvedRejectPhrases = await loadApprovedRejectPhrases(db).catch((): string[] => []);
+
         const [
           bmkgSettled,
           nowcastSettled,
@@ -393,7 +398,7 @@ export async function aggregateLiveIncidents(
           fetchPvmbgVolcanoStatus({ fetchFn, nowMs: () => now }),
           fetchDarwinVaacAdvisories({ fetchFn, nowMs: () => now }),
           fetchHumanitarianIncidents({ fetchFn, nowMs: () => now }),
-          fetchNewsIncidents({ fetchFn, nowMs: () => now }),
+          fetchNewsIncidents({ fetchFn, nowMs: () => now, approvedRejectPhrases }),
         ]);
 
         const bmkgStatus: "live" | "cache" | "snapshot" | "error" =

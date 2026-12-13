@@ -21,6 +21,8 @@ import {
   UserCheck,
 } from "lucide-react";
 import { useAppMode } from "@/contexts/AppModeContext";
+import { NewsFeedbackControl } from "@/components/news/NewsFeedbackControl";
+import type { NewsFeedbackSubmitResult } from "@/components/news/NewsFeedbackDialog";
 import {
   DIRECTORY_12_HAZARDS,
   DIRECTORY_38_PROVINCES,
@@ -105,6 +107,24 @@ export function IncidentDirectoryPanel({
     "online" | "partial" | "offline"
   >("online");
   const [csvFeedback, setCsvFeedback] = useState<string | null>(null);
+  const [newsFeedbackNotice, setNewsFeedbackNotice] = useState<string | null>(null);
+
+  // N20-3: umpan balik "Bukan bencana alam" — penolakan langsung menyingkirkan baris dari daftar.
+  const handleNewsFeedbackSubmitted = useCallback(
+    (incidentId: string, incidentTitle: string, result: NewsFeedbackSubmitResult) => {
+      if (result.lifecycleStatus === "DITOLAK_NON_KEJADIAN") {
+        setIncidents((prev) => prev.filter((item) => item.id !== incidentId));
+        setNewsFeedbackNotice(
+          `Umpan balik tersimpan: "${incidentTitle}" ditandai bukan bencana alam dan disembunyikan dari daftar & peta Live (catatan internal MDMC; Status Resmi tidak berubah).`
+        );
+      } else {
+        setNewsFeedbackNotice(
+          `Umpan balik tersimpan: "${incidentTitle}" dikonfirmasi sudah benar sebagai kejadian bencana alam.`
+        );
+      }
+    },
+    []
+  );
 
   // Filter multi-dimensi
   const [query, setQuery] = useState<string>("");
@@ -380,6 +400,17 @@ export function IncidentDirectoryPanel({
             {csvFeedback}
           </div>
         )}
+
+        <div role="status" aria-live="polite">
+          {newsFeedbackNotice && (
+            <div
+              data-testid="directory-news-feedback-notice"
+              className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-950"
+            >
+              {newsFeedbackNotice}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* 4 Kartu KPI */}
@@ -857,6 +888,13 @@ export function IncidentDirectoryPanel({
                             <MapPin className="h-3 w-3 text-emerald-700" aria-hidden="true" />
                             <span>Pusatkan di Peta</span>
                           </Link>
+                          <NewsFeedbackControl
+                            incident={inc}
+                            testId={`btn-news-feedback-${inc.id}`}
+                            onSubmitted={(result) =>
+                              handleNewsFeedbackSubmitted(inc.id, inc.title, result)
+                            }
+                          />
                         </div>
                       </td>
                     </tr>

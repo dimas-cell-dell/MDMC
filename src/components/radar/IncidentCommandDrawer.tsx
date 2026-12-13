@@ -33,6 +33,10 @@ import {
 } from "lucide-react";
 import { useMdis } from "@/components/shell/MdisProvider";
 import { DasarAturan } from "@/components/DasarAturan";
+import {
+  NewsFeedbackDialog,
+  type NewsFeedbackSubmitResult,
+} from "@/components/news/NewsFeedbackDialog";
 import { VolunteerMobilizationCard } from "@/components/radar/VolunteerMobilizationCard";
 import {
   GroundCheckCard,
@@ -78,6 +82,7 @@ import {
   resolveGroundCheckUiState,
   type GroundCheckAssignmentClientDto,
 } from "@/lib/radar/groundCheckHelpers";
+import { isNewsFeedbackEligible } from "@/lib/live/newsFeedbackReasons";
 
 export type DrawerTab = "dampak" | "kebutuhan" | "kelas" | "qrd";
 
@@ -159,6 +164,9 @@ export function IncidentCommandDrawer({
     status: number;
     message: string;
   } | null>(null);
+
+  // Tab 1: Umpan balik "Bukan bencana alam" pada berita media Live (Fase N20-3)
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   // Tab 1: Penugasan Konfirmasi Lapangan Relawan / Ground Check (Fase N17)
   const [groundCheckAssignment, setGroundCheckAssignment] =
@@ -804,6 +812,30 @@ export function IncidentCommandDrawer({
     } finally {
       setLifecycleBusy(false);
     }
+  };
+
+  // N20-3: berita media Live ditolak lewat dialog umpan balik (alasan + audit + usulan kamus); sinyal non-berita
+  // (mis. OSINT/relawan Tier 3) tetap memakai penolakan status langsung.
+  const feedbackEligible = isNewsFeedbackEligible(incident);
+  const handleRejectClick = () => {
+    if (feedbackEligible) {
+      setFeedbackOpen(true);
+      return;
+    }
+    void handleUpdateLifecycleStatus("DITOLAK_NON_KEJADIAN");
+  };
+  const handleFeedbackSubmitted = (result: NewsFeedbackSubmitResult) => {
+    if (result.lifecycleStatus === "DITOLAK_NON_KEJADIAN") {
+      // Induk (HomeWorkspace) menyingkirkan insiden dari peta dan menyegarkan data Live.
+      onIncidentLifecycleUpdated?.({ ...incident, lifecycleStatus: "DITOLAK_NON_KEJADIAN" });
+      return;
+    }
+    setLifecycleFeedback({
+      ok: true,
+      status: 200,
+      message:
+        "Umpan balik \"sudah benar\" tersimpan (log audit + kandidat golden set). Status Resmi pemerintah tidak berubah.",
+    });
   };
 
   const handleToggleRoutesOnMap = () => {
@@ -1576,6 +1608,22 @@ export function IncidentCommandDrawer({
                   </button>
                 </div>
 
+                {/* N20-3: umpan balik saringan untuk berita media non-Tier-3 (Tier 3 memakai kotak verifikasi di bawah) */}
+                {feedbackEligible &&
+                  (incident.trustTier ?? "TIER_3_PERLU_VERIFIKASI") !==
+                    "TIER_3_PERLU_VERIFIKASI" && (
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      data-testid="btn-news-feedback-open"
+                      onClick={() => setFeedbackOpen(true)}
+                      className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-900 hover:bg-rose-100 transition"
+                    >
+                      <Ban className="h-3 w-3 text-rose-700" aria-hidden="true" />
+                      Bukan Bencana Alam (Umpan Balik Saringan)
+                    </button>
+                  )}
+
                 <p className="text-[10px] text-slate-500 leading-snug">
                   Aksi koordinator memperbarui status operasional internal MDMC dan
                   tidak mengubah Status Resmi pemerintah (BMKG/BNPB/BPBD).
@@ -1847,13 +1895,14 @@ export function IncidentCommandDrawer({
                         type="button"
                         disabled={verifyBusy || lifecycleBusy}
                         data-testid="btn-reject-tier3-non-disaster"
-                        onClick={() =>
-                          void handleUpdateLifecycleStatus("DITOLAK_NON_KEJADIAN")
-                        }
+                        aria-haspopup={feedbackEligible ? "dialog" : undefined}
+                        onClick={handleRejectClick}
                         className="w-full inline-flex items-center justify-center gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-900 hover:bg-rose-100 disabled:opacity-50 transition"
                       >
                         <Ban className="h-3.5 w-3.5 text-rose-700" aria-hidden="true" />
-                        Tandai Bukan Bencana (Tolak)
+                        {feedbackEligible
+                          ? "Bukan Bencana Alam (Pilih Alasan)"
+                          : "Tandai Bukan Bencana (Tolak)"}
                       </button>
                     </div>
                   </div>
@@ -2628,13 +2677,12 @@ export function IncidentCommandDrawer({
                 type="button"
                 disabled={verifyBusy || lifecycleBusy}
                 data-testid="drawer-sticky-reject-btn"
-                onClick={() =>
-                  void handleUpdateLifecycleStatus("DITOLAK_NON_KEJADIAN")
-                }
+                aria-haspopup={feedbackEligible ? "dialog" : undefined}
+                onClick={handleRejectClick}
                 className="inline-flex items-center justify-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-2 text-[11px] font-extrabold text-rose-900 hover:bg-rose-100 disabled:opacity-50 transition"
               >
                 <Ban className="h-3.5 w-3.5 text-rose-700" aria-hidden="true" />
-                Bukan Bencana (Tolak)
+                {feedbackEligible ? "Bukan Bencana Alam" : "Bukan Bencana (Tolak)"}
               </button>
             </div>
           </div>
@@ -2780,6 +2828,15 @@ export function IncidentCommandDrawer({
           </>
         )}
       </footer>
+
+      {feedbackEligible && (
+        <NewsFeedbackDialog
+          open={feedbackOpen}
+          onClose={() => setFeedbackOpen(false)}
+          incident={incident}
+          onSubmitted={handleFeedbackSubmitted}
+        />
+      )}
     </aside>
   );
 }

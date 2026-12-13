@@ -514,6 +514,53 @@ export const liveIncidentTimeline = sqliteTable(
   ]
 );
 
+/**
+ * N20-3 — umpan balik manusia pada berita Live. Satu baris per (insiden, peran): peran yang sama mengubah
+ * pendapatnya = baris diperbarui. Menyimpan potret judul agar antrean tinjauan tetap terbaca setelah berita
+ * hilang dari peta. TIDAK pernah menyentuh `world_events`; pada N21-1 tabel ini pindah ke `opsDb`.
+ */
+export const newsFeedback = sqliteTable(
+  "news_feedback",
+  {
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id").notNull(),
+    incidentTitle: text("incident_title").notNull(),
+    hazardType: text("hazard_type").notNull().default(""),
+    sourceName: text("source_name").notNull().default(""),
+    incidentOccurredAt: text("incident_occurred_at").notNull().default(""),
+    /** Salah satu dari `NEWS_FEEDBACK_REASONS` (divalidasi di lapisan rute/toko). */
+    reason: text("reason").notNull(),
+    reportedByRole: text("reported_by_role").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("idx_news_feedback_incident_id").on(table.incidentId),
+    index("idx_news_feedback_reason").on(table.reason),
+  ]
+);
+
+/**
+ * N20-3 — kandidat frasa kamus penolak judul. Lahir `USULAN`; hanya klik manusia berwenang (`rule:ratify`)
+ * yang mengubahnya menjadi `DISAHKAN` (aktif di gerbang berita) atau `DITOLAK`. Tidak ada pembelajaran otomatis.
+ */
+export const newsDictionaryCandidates = sqliteTable(
+  "news_dictionary_candidates",
+  {
+    id: text("id").primaryKey(),
+    phrase: text("phrase").notNull(),
+    kind: text("kind").notNull(),
+    supportCount: integer("support_count").notNull(),
+    exampleTitlesJson: text("example_titles_json").notNull().default("[]"),
+    status: text("status").notNull().default("USULAN"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    decidedByRole: text("decided_by_role"),
+    decidedByJabatan: text("decided_by_jabatan"),
+    decidedAt: text("decided_at"),
+  },
+  (table) => [index("idx_news_dictionary_candidates_status").on(table.status)]
+);
+
 export type WorldStateRow = typeof worldState.$inferSelect;
 export type WorldEventRow = typeof worldEvents.$inferSelect;
 export type AuditLogRow = typeof auditLogs.$inferSelect;
@@ -542,3 +589,5 @@ export type OsintSignalRow = typeof osintSignals.$inferSelect;
 export type VerificationAssignmentRow = typeof verificationAssignments.$inferSelect;
 export type LiveIncidentRow = typeof liveIncidents.$inferSelect;
 export type LiveIncidentTimelineRow = typeof liveIncidentTimeline.$inferSelect;
+export type NewsFeedbackRow = typeof newsFeedback.$inferSelect;
+export type NewsDictionaryCandidateRow = typeof newsDictionaryCandidates.$inferSelect;

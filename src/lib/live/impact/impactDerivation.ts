@@ -6,6 +6,7 @@
  * kalibrasi empiris tersedia (N25-6), pemanggil menyuntikkan `ratios` yang menggantikannya.
  */
 import { getHazardRates, type HazardType } from "@/lib/engines/impact";
+import type { ExposureLookup, ExposureResult } from "@/lib/live/exposure/exposureTypes";
 import { BASE_CONFIDENCE, recencyFactor } from "@/lib/live/impact/impactFusion";
 import {
   IMPACT_FIELD_UNIT,
@@ -28,6 +29,19 @@ export interface DerivationRatios {
   /** Asal konstanta, ditampilkan di antarmuka. */
   origin: "ASUMSI" | "TERKALIBRASI";
   note: string;
+  /** N25-6: mengungsi / terdampak empiris (P25-P75 riwayat BNPB); menggantikan laju model bila ada. */
+  displacedFraction?: RatioRange;
+  displacedFractionN?: number;
+  /** N25-6: `kkPerRumah` berasal dari kalibrasi (bukan konstanta asumsi). */
+  kkPerRumahCalibrated?: boolean;
+  /** N25-6: fraksi terdampak per penduduk desa (P25-P75), dipakai kasus "desa terdampak" tanpa RT/KK. */
+  villageFraction?: RatioRange;
+  /**
+   * Konstanta yang TETAP asumsi walau set rasio sebagian terkalibrasi (jiwa/KK dan KK/RT tidak ada pada ekspor DIBI;
+   * hanya data paparan wilayah yang menggantikannya). Tanpa bidang ini, `origin` berlaku untuk seluruh konstanta.
+   */
+  assumed?: { jiwaPerKk?: boolean; kkPerRt?: boolean };
+  calibration?: { n: number; kategori: string; periode: string };
 }
 
 export const DEFAULT_RATIOS: DerivationRatios = {
@@ -45,12 +59,17 @@ export interface DerivationInput {
   nowMs: number;
   freshWindowHours: number;
   ratios?: DerivationRatios;
+  /** N25-6: data paparan wilayah (bila ada) menggantikan konstanta jiwa/KK dan KK/RT. */
+  exposure?: ExposureLookup;
 }
 
 export interface DerivationResult {
   derived: Partial<Record<ImpactField, ImpactValue>>;
   notes: string[];
+  /** true bila ada turunan yang memakai konstanta ASUMSI/MODEL (bukan data paparan atau kalibrasi). */
   uncalibrated: boolean;
+  /** Data apa yang paling menurunkan ketidakpastian (N25-6). */
+  uncertaintyDrivers: string[];
 }
 
 function parseMs(iso: string): number {
@@ -113,66 +132,169 @@ export function indicativeDamageClass(heightCm: number): string {
   return "berat";
 }
 
+type OkExposure = Extract<ExposureResult, { status: "OK" }>;
+
+/** Turunan dari data paparan wilayah (N25-6): rasio berasal dari data lokal, bukan konstanta asumsi. */
+function deriveFromExposure(
+  source: ImpactValue,
+  sourceField: ImpactField,
+  target: ImpactField,
+  result: OkExposure,
+  opts: DerivationInput
+): ImpactValue {
+  const ageHours = (opts.nowMs - parseMs(source.asOf)) / 3_600_000;
+  const confidence =
+    Math.round(Math.min(result.confidenceCap, BASE_CONFIDENCE.TURUNAN * recencyFactor(ageHours, opts.freshWindowHours)) * 100) / 100;
+  const range = source.min === source.max ? fmt(source.min) : `${fmt(source.min)}-${fmt(source.max)}`;
+  return {
+    min: result.min,
+    max: result.max,
+    unit: IMPACT_FIELD_UNIT[target],
+    basis: "TURUNAN",
+    confidence,
+    asOf: source.asOf,
+    phase: source.phase,
+    scope: source.scope,
+    evidence: [
+      {
+        sourceId: source.evidence[0]?.sourceId ?? "turunan",
+        sourceName: source.evidence[0]?.sourceName ?? "turunan",
+        span: `${result.rule}: ${range} ${sourceField}`.slice(0, 200),
+        kind: "turunan",
+      },
+    ],
+    derivedFrom: [sourceField, result.rule],
+    qualifier: "rentang",
+    assumption: `${result.rule}; ${result.sourceLabel}`,
+    uncertaintyDrivers: result.uncertaintyDrivers,
+  };
+}
+
 export function deriveImpact(input: DerivationInput): DerivationResult {
   const ratios = input.ratios ?? DEFAULT_RATIOS;
+  const exposure = input.exposure;
   const f = input.fields;
+  const jiwaPerKkAssumed = ratios.assumed ? ratios.assumed.jiwaPerKk !== false : ratios.origin === "ASUMSI";
+  const kkPerRtAssumed = ratios.assumed ? ratios.assumed.kkPerRt !== false : ratios.origin === "ASUMSI";
   const derived: Partial<Record<ImpactField, ImpactValue>> = {};
   const notes: string[] = [];
+  const drivers: string[] = [];
+  let usedAssumption = false;
   const empty = (field: ImpactField): boolean => f[field] === undefined;
+  const addDrivers = (items: readonly string[]): void => {
+    for (const item of items) if (!drivers.includes(item)) drivers.push(item);
+  };
+  const noExposureData = (result: ExposureResult | undefined): void => {
+    if (result?.status === "TIDAK_ADA") addDrivers([`Rasio memakai konstanta asumsi umum karena ${result.message}.`]);
+  };
 
   const kk = f.kkTerdampak;
   if (empty("jiwaTerdampak") && isMeasured(kk) && usableForDerivation(kk)) {
-    derived.jiwaTerdampak = derive(
-      kk,
-      "kkTerdampak",
-      "jiwaTerdampak",
-      ratios.jiwaPerKk,
-      0.5,
-      `KK x jiwa/KK ${fmt(ratios.jiwaPerKk[0])}-${fmt(ratios.jiwaPerKk[1])} (${ratios.origin})`,
-      input
-    );
+    const fromData = exposure?.jiwaFromKk({ min: kk.min, max: kk.max });
+    if (fromData?.status === "OK") {
+      derived.jiwaTerdampak = deriveFromExposure(kk, "kkTerdampak", "jiwaTerdampak", fromData, input);
+      addDrivers(fromData.uncertaintyDrivers);
+    } else {
+      noExposureData(fromData);
+      if (jiwaPerKkAssumed) usedAssumption = true;
+      derived.jiwaTerdampak = derive(
+        kk,
+        "kkTerdampak",
+        "jiwaTerdampak",
+        ratios.jiwaPerKk,
+        0.5,
+        `KK x jiwa/KK ${fmt(ratios.jiwaPerKk[0])}-${fmt(ratios.jiwaPerKk[1])} (${jiwaPerKkAssumed ? "ASUMSI" : ratios.origin})`,
+        input
+      );
+    }
   }
 
   const rt = f.rtTerdampak;
   const peopleMeasured = isMeasured(f.jiwaTerdampak) || isMeasured(f.mengungsiJiwa) || isMeasured(f.mengungsiKk);
   if (empty("kkTerdampak") && isMeasured(rt) && usableForDerivation(rt) && !peopleMeasured) {
-    derived.kkTerdampak = derive(
-      rt,
-      "rtTerdampak",
-      "kkTerdampak",
-      ratios.kkPerRt,
-      0.3,
-      `RT x KK/RT ${fmt(ratios.kkPerRt[0])}-${fmt(ratios.kkPerRt[1])} (${ratios.origin}; RT per kelurahan tidak diketahui)`,
-      input
-    );
+    const fromData = exposure?.kkFromRt({ min: rt.min, max: rt.max });
+    if (fromData?.status === "OK") {
+      derived.kkTerdampak = deriveFromExposure(rt, "rtTerdampak", "kkTerdampak", fromData, input);
+      addDrivers(fromData.uncertaintyDrivers);
+    } else {
+      noExposureData(fromData);
+      if (kkPerRtAssumed) usedAssumption = true;
+      addDrivers(["RT per kelurahan tidak diketahui: konstanta KK/RT umum dipakai; minta data RT/kelurahan ke BPBD."]);
+      derived.kkTerdampak = derive(
+        rt,
+        "rtTerdampak",
+        "kkTerdampak",
+        ratios.kkPerRt,
+        0.3,
+        `RT x KK/RT ${fmt(ratios.kkPerRt[0])}-${fmt(ratios.kkPerRt[1])} (${kkPerRtAssumed ? "ASUMSI" : ratios.origin}; RT per kelurahan tidak diketahui)`,
+        input
+      );
+    }
   } else if (empty("kkTerdampak") && isMeasured(f.rumahTerendam) && usableForDerivation(f.rumahTerendam) && !peopleMeasured) {
+    if (!ratios.kkPerRumahCalibrated) usedAssumption = true;
     derived.kkTerdampak = derive(
       f.rumahTerendam,
       "rumahTerendam",
       "kkTerdampak",
       ratios.kkPerRumah,
       0.35,
-      `rumah terendam x KK/rumah ${fmt(ratios.kkPerRumah[0])}-${fmt(ratios.kkPerRumah[1])} (${ratios.origin})`,
+      `rumah terendam x KK/rumah ${fmt(Math.round(ratios.kkPerRumah[0] * 100) / 100)}-${fmt(Math.round(ratios.kkPerRumah[1] * 100) / 100)} (${ratios.kkPerRumahCalibrated ? "empiris riwayat BNPB" : "ASUMSI"})`,
       input
     );
+  }
+
+  // "Desa/kelurahan terdampak" tanpa RT/KK/jiwa: penduduk desa x fraksi terdampak terkalibrasi (keyakinan rendah).
+  const villages = f.desaTerdampak;
+  if (
+    empty("jiwaTerdampak") &&
+    empty("kkTerdampak") &&
+    empty("rtTerdampak") &&
+    !derived.jiwaTerdampak &&
+    !derived.kkTerdampak &&
+    isMeasured(villages) &&
+    usableForDerivation(villages) &&
+    exposure?.hasVillageNames
+  ) {
+    const fromData = exposure.jiwaFromVillages(ratios.villageFraction ?? null);
+    if (fromData.status === "OK") {
+      derived.jiwaTerdampak = deriveFromExposure(villages, "desaTerdampak", "jiwaTerdampak", fromData, input);
+      addDrivers(fromData.uncertaintyDrivers);
+    } else {
+      addDrivers([`Jumlah warga dari "desa terdampak" tidak dihitung: ${fromData.message}.`]);
+    }
   }
 
   const noDisplacementReported = empty("mengungsiJiwa") && empty("mengungsiKk");
   const people = f.jiwaTerdampak;
   if (noDisplacementReported && isMeasured(people) && usableForDerivation(people)) {
-    const rate = getHazardRates(input.hazard as HazardType).displacedRate;
-    if (rate > 0) {
-      const range: RatioRange = [rate * ratios.displacedRateSpread[0], Math.min(1, rate * ratios.displacedRateSpread[1])];
+    if (ratios.displacedFraction) {
+      const [low, high] = ratios.displacedFraction;
+      const cal = ratios.calibration;
       derived.mengungsiJiwa = derive(
         people,
         "jiwaTerdampak",
         "mengungsiJiwa",
-        range,
-        0.3,
-        `laju pengungsian model ${fmt(Math.round(range[0] * 1000) / 1000)}-${fmt(Math.round(range[1] * 1000) / 1000)} (MODEL, asumsi)`,
-        input,
-        "MODEL"
+        [low, Math.min(1, high)],
+        0.4,
+        `mengungsi/terdampak empiris P25-P75 ${fmt(Math.round(low * 1000) / 1000)}-${fmt(Math.round(Math.min(1, high) * 1000) / 1000)} (riwayat BNPB ${cal?.kategori ?? ""}, n=${ratios.displacedFractionN ?? cal?.n ?? 0}, ${cal?.periode ?? ""})`,
+        input
       );
+    } else {
+      const rate = getHazardRates(input.hazard as HazardType).displacedRate;
+      if (rate > 0) {
+        const range: RatioRange = [rate * ratios.displacedRateSpread[0], Math.min(1, rate * ratios.displacedRateSpread[1])];
+        usedAssumption = true;
+        derived.mengungsiJiwa = derive(
+          people,
+          "jiwaTerdampak",
+          "mengungsiJiwa",
+          range,
+          0.3,
+          `laju pengungsian model ${fmt(Math.round(range[0] * 1000) / 1000)}-${fmt(Math.round(range[1] * 1000) / 1000)} (MODEL, asumsi)`,
+          input,
+          "MODEL"
+        );
+      }
     }
   }
 
@@ -184,7 +306,7 @@ export function deriveImpact(input: DerivationInput): DerivationResult {
     );
   }
 
-  const uncalibrated = Object.values(derived).length > 0 && ratios.origin === "ASUMSI";
+  const uncalibrated = usedAssumption;
   if (uncalibrated) notes.push(`${ratios.note}`);
-  return { derived, notes, uncalibrated };
+  return { derived, notes, uncalibrated, uncertaintyDrivers: drivers };
 }

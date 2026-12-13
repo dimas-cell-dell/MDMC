@@ -148,6 +148,8 @@ export interface ImpactValue {
   qualifier?: ImpactQualifier;
   /** Teks aturan turunan/asumsi berlabel (hanya `TURUNAN`/`MODEL`). */
   assumption?: string;
+  /** N25-6: data apa yang paling menurunkan ketidakpastian nilai turunan ini. */
+  uncertaintyDrivers?: string[];
 }
 
 export interface ImpactSnapshot {
@@ -185,4 +187,6 @@ export interface ImpactAssessment {
   computedAt?: string;
   /** true bila ada turunan yang memakai konstanta asumsi (bukan data paparan/kalibrasi nyata). */
   uncalibrated: boolean;
+  /** N25-6: data yang paling menurunkan ketidakpastian ("minta data RT ke BPBD"); kosong/tidak ada bila tak relevan. */
+  uncertaintyDrivers?: string[];
 }

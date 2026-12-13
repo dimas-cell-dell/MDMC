@@ -6,6 +6,7 @@
  * pemanggil (umpan terstruktur otoritas atau impor manusia berwenang, N25-10); teks media tidak pernah menjadi `RESMI`.
  * Tidak ada angka karangan: tanpa angka dasar, headline = `TIDAK_ADA` dan `affected = 0` dengan label "Belum ada angka dampak".
  */
+import type { ExposureLookup } from "@/lib/live/exposure/exposureTypes";
 import { deriveImpact, type DerivationRatios } from "@/lib/live/impact/impactDerivation";
 import { extractImpact } from "@/lib/live/impact/impactExtractor";
 import { BASE_CONFIDENCE, fuseImpact } from "@/lib/live/impact/impactFusion";
@@ -53,6 +54,8 @@ export interface BuildImpactOptions {
   nowMs: number;
   freshWindowHours?: number;
   ratios?: DerivationRatios;
+  /** N25-6: data paparan wilayah untuk turunan (disuntikkan pemanggil sisi-server). */
+  exposure?: ExposureLookup;
   isAggregateScope?: (scope: string) => boolean;
 }
 
@@ -186,6 +189,7 @@ function assemble(candidates: ImpactCandidate[], options: BuildImpactOptions): I
     nowMs: options.nowMs,
     freshWindowHours,
     ratios: options.ratios,
+    exposure: options.exposure,
   });
   const fields = { ...derivation.derived, ...fusion.fields };
   const completeness = completenessOf(fields, options.hazard);
@@ -201,6 +205,7 @@ function assemble(candidates: ImpactCandidate[], options: BuildImpactOptions): I
     notes: derivation.notes,
     computedAt: new Date(options.nowMs).toISOString(),
     uncalibrated: derivation.uncalibrated,
+    ...(derivation.uncertaintyDrivers.length > 0 ? { uncertaintyDrivers: derivation.uncertaintyDrivers } : {}),
   };
 }
 

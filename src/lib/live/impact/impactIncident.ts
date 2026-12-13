@@ -5,6 +5,10 @@
  *
  * Penilaian Dampak adalah INTERNAL MDMC (usulan): tidak pernah menyalin atau menyamar sebagai Status Resmi.
  */
+import { loadCalibration, ratiosForHazard } from "@/lib/live/exposure/calibrationRatios";
+import { createExposureLookup } from "@/lib/live/exposure/exposureEstimate";
+import { loadExposureIndex } from "@/lib/live/exposure/exposureLoader";
+import type { ExposureLookup } from "@/lib/live/exposure/exposureTypes";
 import { findRegencyMentions } from "@/lib/live/regencyGazetteer";
 import { INDONESIA_38_PROVINCES } from "@/lib/live/indonesiaGeocoder";
 import { getFreshnessWindowHours } from "@/lib/live/lifecycleEngine";
@@ -39,16 +43,45 @@ export function freshWindowForHazard(hazard: IncidentRecord["hazard"]): number {
   });
 }
 
+/**
+ * Data paparan untuk wilayah insiden (N25-6): kabupaten/kota pertama pada `kabupatenNames` yang punya data paparan.
+ * Tanpa `data/exposure/exposure.json` atau wilayahnya tidak ada => `undefined` (turunan memakai konstanta ASUMSI).
+ */
+export function exposureLookupFor(
+  incident: Pick<IncidentRecord, "kabupatenNames" | "kalurahanNames">
+): ExposureLookup | undefined {
+  const index = loadExposureIndex();
+  if (!index) return undefined;
+  for (const name of incident.kabupatenNames ?? []) {
+    for (const mention of findRegencyMentions(name)) {
+      if (index.byRegency.has(mention.regency.kode)) {
+        return createExposureLookup(index, {
+          regencyKode: mention.regency.kode,
+          regencyName: mention.regency.nama,
+          kelurahanNames: incident.kalurahanNames ?? [],
+        });
+      }
+    }
+  }
+  return undefined;
+}
+
 export function impactOptions(
-  incident: Pick<IncidentRecord, "id" | "hazard">,
+  incident: Pick<IncidentRecord, "id" | "hazard"> & Partial<Pick<IncidentRecord, "kabupatenNames" | "kalurahanNames">>,
   nowMs: number,
   overrides: Partial<BuildImpactOptions> = {}
 ): BuildImpactOptions {
+  const exposure = exposureLookupFor({
+    kabupatenNames: incident.kabupatenNames ?? [],
+    kalurahanNames: incident.kalurahanNames ?? [],
+  });
   return {
     incidentId: incident.id,
     hazard: incident.hazard,
     nowMs,
     freshWindowHours: freshWindowForHazard(incident.hazard),
+    ratios: ratiosForHazard(loadCalibration().calibration, incident.hazard),
+    ...(exposure ? { exposure } : {}),
     isAggregateScope,
     ...overrides,
   };

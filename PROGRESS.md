@@ -403,7 +403,7 @@
 - [x] **`N25-3`** Celah saringan & geocoder
 - [x] **`N25-4`** Ekstraktor angka dampak
 - [x] **`N25-5`** Fusi, turunan berlabel, `ImpactAssessment`
-- [ ] **`N25-6`** Data paparan nyata & kalibrasi empiris
+- [x] **`N25-6`** Data paparan nyata & kalibrasi empiris
 - [ ] **`N25-7`** Persistensi riwayat dan koreksi manusia
 - [ ] **`N25-8`** Mesin kartu tindakan
 - [ ] **`N25-9`** Panel dampak + "Yang perlu dilakukan" (UI)

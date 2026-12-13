@@ -326,3 +326,9 @@ Catatan: "meluap" **tidak** ditambahkan sebagai cue bahaya tersendiri karena sud
 | Fixture cakupan N25 (47 butir kejadian) | 41 lolos gerbang | **47 lolos gerbang** (K002/K010/K021/K022/K025/K042 dibalik) | semua |
 
 Peringatan kejujuran: angka golden set tetap DALAM-SAMPEL (lihat §10.1). Fixture cakupan N25 sintetis dan ditulis ulang; ia membuktikan perilaku, bukan akurasi produksi.
+
+### Regresi penutup Track G (N25-11)
+
+`npm.cmd run audit:news` dijalankan ulang pada akhir Track G (setelah N25-4 sampai N25-10): TP 111, FP 0, FN 0, TN 177 pada 288 butir; presisi 100% dan recall 100%; FP kategori kritis `bukan_bencana_alam` / `metafora` / `seremonial` = 0 / 0 / 0. Perbandingan lintas fase: sebelum N20 presisi 82,9% dan recall 70,1%; sesudah N20 dan N25-3 100% / 100% pada golden set yang sama.
+
+Keterbatasan jujur: (1) golden set ikut dipakai menyusun aturan sehingga 100% adalah ukuran dalam-sampel dan bukan perkiraan presisi/recall pada berita nyata; (2) belum ada korpus berlabel nyata di repositori untuk ukuran luar-sampel; (3) fail-closed berarti butir ambigu ditolak, sehingga recall nyata pada berita bahasa tidak baku dapat lebih rendah. Angka dampak yang diekstraksi dari butir yang lolos diaudit terpisah di `docs/AUDIT-DAMPAK.md`.

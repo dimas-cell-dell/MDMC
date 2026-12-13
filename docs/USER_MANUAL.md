@@ -149,6 +149,13 @@ Buka `/sumber-data` lalu tab **Impor Laporan Resmi** (`#impor-laporan-resmi`). T
 3. Pratinjau menampilkan tiap baris **berdampingan dengan teks aslinya**. Peringatan menyebut baris total yang dikecualikan, baris yang tak dapat diurai, satuan yang tidak cocok, dan angka desimal. Tanda "-" dibaca kosong (bukan 0). Nomor telepon/rekening disamarkan dan baris kontak/narahubung dibuang sebelum apa pun disimpan.
 4. Koreksi jenis bahaya atau angka pada baris (**Simpan koreksi**), lalu **Sahkan baris ini** atau **Tolak**. Spanduk: "Pengesahan demo, bukan pengesahan resmi MDMC". Keputusan bersifat final dan tercatat di audit.
 5. Baris yang disahkan menjadi bidang berbasis `RESMI` (sumber "BNPB (diinput manual)") pada insiden Live yang cocok (kabupaten/kota sama, bahaya sama, selisih <= 7 hari) atau membuat insiden baru. Ini bukan Status Resmi: kolom Status Resmi dan Tingkat Siaga tidak berubah. Panel dampak insiden menunjukkan angkanya pada `/kejadian/<id>`.
+### 2.18 Cara membaca angka dampak dan ukuran mutunya (N25-11)
+
+- **Membaca satu angka:** lihat chip dasarnya. `RESMI` = impor laporan BNPB/BPBD yang disahkan manusia; `DILAPORKAN` = tertulis di berita/laporan, belum terverifikasi MDMC; `TURUNAN` = hasil rumus dari angka lain (rentang lebar, keyakinan rendah, dengan label asumsi dan "BELUM TERKALIBRASI" bila data paparan/kalibrasi belum dipasang); `MODEL` = laju pengungsian model (asumsi). Semuanya penilaian Internal MDMC (usulan), bukan Status Resmi.
+- **Rumus lengkap, contoh, dan batas validitas:** `docs/METODE-PENILAIAN-DAMPAK.md`.
+- **Mengukur ekstraktor (terminal, opsional):** `npm.cmd run audit:impact` menjalankan golden set dampak sintetis dan menulis `docs/AUDIT-DAMPAK.md` (presisi/recall per bidang, kesalahan satuan harus 0, distribusi basis, contoh TURUNAN). Angkanya dalam-sampel; bukan akurasi pada berita nyata.
+- **Potret cakupan umpan (terminal, opsional, butuh internet):** `npm.cmd run audit:coverage -- --label=<nama>` menambahkan potret baru ke `docs/AUDIT-COVERAGE-N25.md`. Itu potret satu waktu ambil, bukan jaminan.
+- **Agar angka keluar dari "BELUM TERKALIBRASI":** pasang data paparan (`docs/DATA-PAPARAN.md`) dan ekspor riwayat DIBI (`docs/KALIBRASI-DAMPAK.md`); tinjau ambang kartu tindakan bersama praktisi (`docs/PANDUAN-TINJAUAN-AMBANG.md`).
 ## 3. Panduan Operasional Modul Utama
 
 1. **Tingkat Siaga BMKG (`/siaga`):**

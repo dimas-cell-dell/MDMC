@@ -28,6 +28,7 @@
     "audit:verify": "tsx scripts/audit-verify.ts",
     "audit:privacy": "tsx scripts/audit-privacy.ts",
     "audit:coverage": "tsx scripts/audit-coverage.ts",
+    "audit:impact": "tsx scripts/audit-impact.ts",
     "region:gazetteer": "tsx scripts/build-region-gazetteer.ts",
     "exposure:build": "tsx scripts/build-exposure.ts",
     "calibrate:impact": "tsx scripts/calibrate-impact.ts",

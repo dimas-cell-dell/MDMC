@@ -14,11 +14,11 @@
 |---|---|
 | **Status Proyek** | `MASTER RUN N19–N24 SELESAI — seluruh 31 kartu (M-0, N19-1…N24-3) SELESAI & TERVERIFIKASI V3 (npm.cmd run verify exit 0); tidak ada kartu DITUNDA; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
 | **Sesi Terakhir Selesai** | `N24-3 — Dokumentasi akhir & regresi penuh: npm.cmd run verify exit 0 (hermetik, putaran ke-3; dua putaran awal menemukan 3 tes sensitif beban/data yang diperbaiki pada akar masalahnya, lihat DEVIATIONS N24-3) · 130 berkas / 1592 tes unit · 157 tes E2E · check:static 0 pelanggaran · build sukses · no-dead-buttons 36 rute / 722 tombol / 0 mati · Tur 20 Bab 20/20 fallbacks 0 (laju cepat 75,2 dtk desktop, 80,9 dtk ponsel; 1x nyata 437,9 dtk) · filter berita presisi 82,9%→100% & recall 70,1%→100% (golden set 288 butir) · registri 48 sumber = 32 tersedia + 16 tidak_tersedia · Beranda 33 kB / 591 kB First Load (anggaran I-18 terpenuhi)` |
-| **Sesi Berikutnya (Aktif)** | **`TRACK G (N25) SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (bagian Track G — Addendum N25). Master Run N19–N24 sudah SELESAI.`** |
+| **Sesi Berikutnya (Aktif)** | **`TRACK G (N25) SELESAI — seluruh kartu N25-0…N25-11 SELESAI & TERVERIFIKASI V3 (npm.cmd run verify exit 0; 156 berkas / 1882 tes unit; 168 tes E2E; sidik jejak identik; Tur 20/20 fallbacks 0). Tindakan pemilik: lihat laporan akhir (data paparan, ekspor DIBI, tinjauan ambang praktisi, uji impor dengan tabel BNPB asli).`** |
 | **Commit Terakhir** | `docs(n24-3): dokumentasi akhir Master Run N19-N24 dan PROGRESS` *(hash: lihat `git log -n 1`; kartu sebelumnya `6008d1f` = N24-2, `e14c976` = N24-1; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
 | **Sidik Jejak Dunia (`seed=2026`, `22:00`)** | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` *(39 event, identik secara byte pasca Track B / Fase N20 penuh, juga di dua putaran tur luring)* |
-| **Total Tes Unit Lulus** | `1592` *(130 berkas — termasuk `n24-privacy-audit` dan `n24-security-audit`)* |
-| **Total Tes E2E Playwright Lulus** | `157` *(termasuk `n24-hari-penuh` 6 tes dan `n24-audit-mutu` 5 tes; `no-dead-buttons.spec.ts` 36 rute / 722 tombol / 0 mati)* |
+| **Total Tes Unit Lulus** | `1882` *(156 berkas; akhir Track G N25-11; garis dasar Track G 1596 / 131 berkas)* |
+| **Total Tes E2E Playwright Lulus** | `168` *(akhir Track G; `no-dead-buttons.spec.ts` 38 rute / 767 tombol / 0 mati)* |
 
 ---
 
@@ -408,4 +408,4 @@
 - [x] **`N25-8`** Mesin kartu tindakan
 - [x] **`N25-9`** Panel dampak + "Yang perlu dilakukan" (UI)
 - [x] **`N25-10`** Impor laporan resmi BNPB/BPBD (`USULAN`)
-- [ ] **`N25-11`** Audit, regresi penuh, dokumen, penutupan Track G
+- [x] **`N25-11`** Audit, regresi penuh, dokumen, penutupan Track G

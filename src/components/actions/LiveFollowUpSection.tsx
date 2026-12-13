@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useOptionalAppMode } from "@/contexts/AppModeContext";
 
 interface DigestPayload {
   ok: boolean;
@@ -11,14 +12,25 @@ interface DigestPayload {
 }
 
 /**
+ * Isolasi Live vs Simulasi (I-7): sumber Live hanya dipanggil pada Mode Live yang sudah terhidrasi. `/sitrep` juga dibuka
+ * oleh Tur 20 Bab (Mode Simulasi) dan di sana blok ini tidak boleh memanggil `/api/v1/live/`.
+ */
+export function shouldFetchLiveDigest(appMode: { mode: string; modeHydrated: boolean } | null): boolean {
+  return appMode !== null && appMode.mode === "live" && appMode.modeHydrated;
+}
+
+/**
  * N25-9 - "Rekomendasi tindak lanjut" SITREP Live. Blok terpisah dan berlabel LIVE (tidak bercampur dengan angka SITREP
  * Simulasi di atasnya); isi dari Kartu Tindakan kejadian Live aktif. Gagal memuat => pesan jujur, tidak pernah angka nol.
  */
 export function LiveFollowUpSection(): React.ReactElement {
   const [data, setData] = useState<DigestPayload | null>(null);
   const [failed, setFailed] = useState(false);
+  const appMode = useOptionalAppMode();
+  const allowFetch = shouldFetchLiveDigest(appMode);
 
   useEffect(() => {
+    if (!allowFetch) return undefined;
     let alive = true;
     void (async () => {
       try {
@@ -35,7 +47,7 @@ export function LiveFollowUpSection(): React.ReactElement {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [allowFetch]);
 
   return (
     <section
@@ -54,7 +66,11 @@ export function LiveFollowUpSection(): React.ReactElement {
       </div>
       <p className="mt-1 text-xs text-slate-700">Terpisah dari SITREP Simulasi di atas. Berasal dari Kartu Tindakan kejadian Live aktif; bukan status resmi.</p>
       <div aria-live="polite" className="mt-2">
-        {failed ? (
+        {!allowFetch ? (
+          <p className="text-xs" data-testid="sitrep-live-followup-inactive">
+            Rekomendasi tindak lanjut Live hanya dimuat pada Mode Pantau Live; Mode Simulasi tidak memanggil sumber Live.
+          </p>
+        ) : failed ? (
           <p className="text-xs">Rekomendasi tindak lanjut Live belum dapat dimuat saat ini.</p>
         ) : !data ? (
           <p className="text-xs">Memuat rekomendasi tindak lanjut Live…</p>

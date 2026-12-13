@@ -28,6 +28,7 @@
 | L2 | `prompt_fase_n20_sumber_berita_kaya_dan_filter_bencana_alam_akurat.md` | Golden set, filter bencana alam, umpan balik, sumber baru, kesehatan sumber (`N20-1`…`N20-6`) | B |
 | L3 | `prompt_fase_n21_kesiapan_produksi_penyimpanan_login_audit_notifikasi_registri.md` | `opsDb`, login, audit berantai hash, PDP, notifikasi, registri (`N21-1`…`N21-6`) | C |
 | L4 | `prompt_fase_n22_data_hidrologi_pascabencana_mode_latihan_uji_pengguna.md` | Hidrologi, pascabencana, tabletop, SUS (`N22-1`…`N22-5`) | D |
+| L5 | `prompt_fase_n25_cakupan_berita_nasional_dan_sistem_penentuan_terdampak.md` | **Addendum pasca-Master Run:** cakupan berita nasional, celah saringan/geocoder, penentuan dampak berjenjang dengan data paparan + kalibrasi empiris, dan kartu tindakan MDMC (`N25-0`…`N25-11`) | G (§14) |
 | — | berkas ini | protokol operasi, kartu `M-0`, Track E (`N23-1`…`N23-4`), Track F (`N24-1`…`N24-3`), integrasi lintas-track | E, F |
 
 **Aturan baca:** sebelum memulai tiap track, baca lampiran track itu **sampai habis**. Instruksi "Gerbang ⛔", "berhenti dan laporkan", "buka Chat Baru" di lampiran **diganti** oleh *titik periksa* (§4.4): jalankan verifikasi, pastikan hijau, tulis buku besar, lanjut. Kartu penutup lampiran (`N19-6`, `N20-6`, `N21-6`, `N22-5`) tetap dikerjakan sebagai **regresi track** (isi sama), tetapi pembaruan `PROGRESS.md` akhir dilakukan oleh `N24`.
@@ -260,3 +261,12 @@ Kerjakan `N22-1`…`N22-5`. Tambahan: `N22-5` hanya regresi track D; penutupan d
 3. **Penyimpangan** terpenting dari `DEVIATIONS.md` (≤ 7 butir) dan **batasan jujur** dari `LIMITATIONS.md`.
 4. **Yang perlu dilakukan pemilik** (mis. mengisi variabel lingkungan untuk `libsql://`/VAPID/Telegram bila ingin kanal nyata; uji pengguna dengan pengurus; keputusan D1 bila ingin Ringkasan jadi bab ke-20).
 5. Kalimat penutup §9 `N24-3`.
+
+## 14. Addendum Track G — N25 (setelah `N24-3`; dibuat 2026-12-13)
+
+Master Run N19–N24 telah `SELESAI`. Pengujian pemilik pada kejadian nyata (banjir Jakarta Selatan & Kab. Tangerang, tanah bergerak Trenggalek, laporan penanganan BNPB Padang Pariaman/Bima/Dompu) menunjukkan dua kekurangan: **kejadian itu tidak masuk** Mode Live, dan **estimasi terdampak tidak riil** (rumus kepadatan generik; angka di teks tidak diekstrak). Keduanya ditangani oleh **Track G** dalam lampiran **L5** (`prompt_fase_n25_cakupan_berita_nasional_dan_sistem_penentuan_terdampak.md`, kartu `N25-0`…`N25-11`).
+
+- **Mode eksekusi:** sama dengan §1 — satu kali jalan, tanpa berhenti per kartu; protokol §3–§4 berlaku penuh (I-1…I-20, V1/V2/V3, 1 kartu = 1 commit, buku besar, 3 putaran → `DITUNDA`).
+- **Kartu pertama `N25-0`** menambahkan bagian "Track G — Addendum N25" ke `docs/MASTER-LEDGER.md` sehingga pengecualian Master Run `AGENTS.md` §1 berlaku untuk Track G.
+- **Titik integrasi tambahan:** (a) Penilaian Dampak (`ImpactAssessment`) menjadi sumber tunggal angka dampak Live untuk peta, `/kejadian`, `/qrd`, `/kebutuhan`, Briefing/Tanya Data (E), dan SITREP Live; (b) Koreksi angka & impor laporan resmi memakai login sesi (C), audit berantai hash (C), dan status `USULAN` (I-10); (c) Mode Simulasi **tidak berubah** — sidik jejak `95b4a7c1…e4e920` tetap identik byte (I-6).
+- **Titik periksa Track G:** `N25-11` menjalankan V3 penuh; setelah itu tidak ada kartu lain.

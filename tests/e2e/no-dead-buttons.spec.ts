@@ -76,6 +76,8 @@ const MAIN_ROUTES: ReadonlyArray<MainRoute> = [
   { path: "/arsip", name: "Arsip Pascabencana", ready: "arsip-page" },
   // N22-3: Mode Latihan tabletop (Live menampilkan pemberitahuan + tombol beralih).
   { path: "/latihan", name: "Mode Latihan", ready: "latihan-page" },
+  // N22-4: uji pengguna anonim (tugas berwaktu + SUS).
+  { path: "/uji-pengguna", name: "Uji Pengguna", ready: "uji-pengguna-page" },
 ];
 
 interface DomAuditResult {

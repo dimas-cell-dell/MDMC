@@ -11,6 +11,7 @@ import {
   BookOpen,
   Building2,
   ChevronDown,
+  ClipboardCheck,
   ClipboardList,
   Compass,
   Database,
@@ -127,6 +128,12 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
         label: "Sumber Daya Unit",
         description: "Registri kapasitas Live & kedaluwarsa",
         icon: Layers,
+      },
+      {
+        href: "/uji-pengguna",
+        label: "Uji Pengguna",
+        description: "Tugas berwaktu & kuesioner SUS (anonim)",
+        icon: ClipboardCheck,
       },
       {
         href: "/latihan",

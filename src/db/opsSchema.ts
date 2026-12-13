@@ -1,4 +1,5 @@
 import { POSTDISASTER_OPS_STATEMENTS } from "../lib/postdisaster/ddl";
+import { USABILITY_OPS_STATEMENTS } from "../lib/usability/ddl";
 
 /**
  * N21-1 — Skema `opsDb`: basis data PERSISTEN untuk data operasional Mode Live dan tata kelola.
@@ -333,6 +334,7 @@ export const OPS_SCHEMA_STATEMENTS: readonly string[] = [
   ...RESOURCE_TABLE_STATEMENTS,
   ...HYDRO_TABLE_STATEMENTS,
   ...POSTDISASTER_OPS_STATEMENTS,
+  ...USABILITY_OPS_STATEMENTS,
 ];
 
 /** Nama tabel dari daftar pernyataan `CREATE TABLE IF NOT EXISTS <nama> (`, urutan kemunculan. */

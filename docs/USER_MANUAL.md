@@ -96,6 +96,9 @@ Pilih peran di kanan atas untuk berpindah sudut pandang dalam 1 klik. **Untuk Mo
 - **Menjalankan:** pilih skenario dan variasi, **Mulai latihan**. Jam latihan (T+menit) maju saat fasilitator menekan **Rilis inject berikutnya**. Pada tiap inject baca kejadian, pilih satu opsi, buka **Lihat dasar aturan** bila perlu, lalu **Putuskan**. Pilihan tidak dapat diubah.
 - **Aturan yang diuji:** Lembaga MDMC hanya mengirim Koordinasi; Instruksi hanya dari Pimpinan Persyarikatan kepada anak langsungnya; PCM/PRM tidak dihubungi langsung. Memilih opsi yang melanggar akan ditolak (HTTP 422) dan dihitung sebagai kesalahan.
 - **Selesai:** **Selesaikan latihan** menampilkan skor 0-100 per dimensi (ketepatan, komunikasi, kepatuhan, kecepatan, dasar aturan), menandai jawaban tepat, dan menyediakan **Laporan PDF/DOCX** berwatermark `DRAF · SIMULASI`. Hanya peran MDMC/Pimpinan yang dapat menjalankan latihan (relawan 403).
+### 2.10 Uji Pengguna & Skor SUS (N22-4)
+- **Membuka:** menu **Lapangan -> Uji Pengguna** (`/uji-pengguna`). Centang persetujuan, pilih kelompok (opsional), kerjakan tugas dengan **Mulai tugas** lalu **Berhasil/Tidak berhasil** (waktu dicatat otomatis), isi 10 butir SUS (1-5), dan **Kirim jawaban**. Skor SUS Anda (0-100) langsung tampil.
+- **Anonim:** tidak ada nama, kontak, atau akun yang disimpan. Ringkasan (jumlah partisipan, rata-rata SUS, tugas tersulit) tampil di **Kesiapan Pilot -> Hasil Uji Pengguna**. Hasil dari data simulasi **bukan** bukti kesiapan operasional. Protokol fasilitator: `docs/PANDUAN-UJI-PENGGUNA.md`.
 ---
 
 ## 3. Panduan Operasional Modul Utama

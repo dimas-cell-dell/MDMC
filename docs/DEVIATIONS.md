@@ -697,3 +697,13 @@ Dokumen ini mencatat seluruh penyesuaian teknis terhadap `MASTER-PROMPT.md` atau
 7. **Laporan memakai generator dokumen yang ada** (`DocKind` + `"latihan"`, watermark `DRAF · SIMULASI`, sidik jejak dunia dari `computeFingerprint`).
 8. **Hak akses:** peran demo MDMC/Pimpinan saja yang menulis (relawan 403); GET publik. Audit `audit_logs` simulasi hanya id/kode (`exercise.created|decision|finished`).
 9. **Tes:** RED dibuktikan untuk rute (modul rute belum ada => gagal impor) sebelum implementasi; tes mesin (10) ditulis setelah mesin selesai (RED tidak dibuktikan terpisah). 20 tes unit baru (`n22-exercise-engine` 10, `n22-exercise-routes` 10) + E2E `n22-latihan` (3). Putaran V2: 34 tes lulus (termasuk `no-dead-buttons` 31 rute/620 tombol/0 mati).
+
+## N22-4 - Uji pengguna dan instrumen kegunaan SUS (Master Run N19-N24)
+
+1. **Kiriman anonim tanpa login** (berbeda dari aturan aksi tulis Live N21-2): data bukan data Live dan tidak memuat identitas, sehingga tidak perlu sesi; pelindungnya persetujuan wajib, validasi ketat, batas 2000 baris, dan pembuangan kolom asing. Pembatas laju per perangkat tidak dibuat karena akan menuntut menyimpan IP/perangkat (bertentangan dengan anonimitas); risiko dicatat di LIMITATIONS §15.
+2. **Tabel `usability_sessions` di opsDb** (kini 21 tabel ops; masuk cadangan): kolom id acak (`us_<16 hex>`, bukan id pengguna), `created_at`, `group_label` (4 nilai kasar), `sus_score`, `answers_json`, `tasks_json`. Tes memeriksa tidak ada kolom bernama nama/email/telepon/username/user_id/ip/kontak.
+3. **Rumus SUS standar** `(jumlah (ganjil-1) + jumlah (5-genap)) x 2,5` dengan penolakan jawaban di luar 1-5. Tes acuan: semua netral = 50, semua ideal = 100, terburuk = 0. Satu ekspektasi tes saya sendiri mulanya salah hitung (77,5; seharusnya 72,5 untuk jawaban [5,2,4,3,5,2,3,3,4,2]) - dikoreksi karena kesalahan aritmetika pada tes, bukan perilaku kode.
+4. **Tugas tersulit** = keberhasilan terendah, lalu waktu median terpanjang, lalu id; tanpa percobaan => `null` ("Belum ada data uji pengguna", bukan 0).
+5. **Lima tugas** (empat dari L4 + "Cari arsip pascabencana"); t2/t4 memerlukan Mode Live dengan akun uji dan tidak diverifikasi otomatis.
+6. **Ringkasan di `/kesiapan-pilot`** ditambahkan sebagai komponen terpisah di bawah panel yang ada (tanpa mengubah `PilotReadinessPanel`); halaman itu +0 kB pada `/` namun `/kesiapan-pilot` 11,1 kB/223 kB.
+7. **Kejujuran RED:** tes ditulis sebelum implementasi dan gagal karena modul belum ada (dibuktikan); 11 tes unit + E2E `n22-uji-pengguna` (3). Putaran V2: 37 tes lulus, `no-dead-buttons` 32 rute/632 tombol/0 mati.

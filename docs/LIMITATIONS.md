@@ -187,3 +187,10 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Satu keputusan per inject** (tanpa koreksi); belum ada kontrol jeda otomatis/pemutar waktu seperti tur (fasilitator merilis inject manual).
 - **Angka skenario** berasal dari catatan preset insiden (SIMULASI) dan tidak ditambahkan ke `facts.ts`; narasi latihan tidak masuk Tur 20 Bab.
 - **Hasil latihan** disimpan di simDb dan terhapus saat reset dunia; tidak ada ekspor agregat lintas peserta.
+
+## 15. Uji pengguna dan SUS (N22-4)
+
+- **Bukan bukti kesiapan operasional:** SUS hanya mengukur persepsi kemudahan penggunaan oleh partisipan yang mengisi; sampel kecil, tugas tanpa kelompok pembanding, dan lingkungan simulasi membatasi validitas. Skor acuan 68 adalah rata-rata lintas sistem, bukan target MDIS.
+- **Pengiriman anonim tanpa login:** siapa pun yang dapat membuka halaman dapat mengirim sesi (dibatasi 2000 baris dan validasi ketat); belum ada pembatas laju per perangkat (sengaja tidak menyimpan IP/perangkat demi anonimitas), sehingga data dapat dicemari pengiriman palsu. Gunakan untuk sesi terfasilitasi.
+- **Pencatat waktu berjalan di peramban** (jam klien) dan tidak memeriksa apakah tugas benar-benar dikerjakan; keberhasilan adalah penilaian diri partisipan/fasilitator.
+- **Tugas** t2 dan t4 membutuhkan akun uji Mode Live; halaman tidak memverifikasi tugas dilakukan.

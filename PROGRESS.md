@@ -12,13 +12,13 @@
 
 | Parameter | Nilai |
 |---|---|
-| **Status Proyek** | `MASTER RUN N19–N24 BERJALAN — TRACK A (N19 TUR GAMADA), TRACK B (N20 BERITA AKURAT) DAN TRACK C (N21 KESIAPAN PRODUKSI: PENYIMPANAN, LOGIN, AUDIT, NOTIFIKASI, REGISTRI SUMBER DAYA) SELESAI & TERVERIFIKASI V3; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
-| **Sesi Terakhir Selesai** | `Kartu N21-6 (titik periksa V3 Track C): npm.cmd run verify exit 0 (putaran kedua 14,6 mnt; putaran pertama gagal SATU tes radar-ux #6 karena galat konsol jaringan lintas-origin, lulus saat diulang — lihat DEVIATIONS N21-6) · 112 berkas / 1388 tes unit · 118 tes E2E · penyimpanan persisten opsDb + login scrypt/sesi + audit log berantai hash + /privasi + notifikasi DRY_RUN + registri sumber daya (kedaluwarsa => unknown) · Tur 20 Bab fallbacks 0 · sidik jejak identik · 0 tombol mati di 29 rute` |
-| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (saat ini N22-1, Track D: hidrologi, pascabencana, mode latihan, uji pengguna — baca lampiran L4 prompt_fase_n22_data_hidrologi_pascabencana_mode_latihan_uji_pengguna.md sampai habis dan seksi "Master Run N19–N24" di bawah). Fase Sesi 1–9 + R-UX + N12–N18 + N19 + N20 + N21 tetap lulus 100%.`** |
-| **Commit Terakhir** | `feat(n21-6): regresi penuh fase N21 dan pembaruan dokumentasi` *(hash: lihat `git log`; kartu sebelumnya `4fc3b42` = N21-5; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
+| **Status Proyek** | `MASTER RUN N19–N24 BERJALAN — TRACK A (N19 TUR GAMADA), B (N20 BERITA AKURAT), C (N21 KESIAPAN PRODUKSI) DAN D (N22 HIDROLOGI, PASCABENCANA, LATIHAN, UJI PENGGUNA) SELESAI & TERVERIFIKASI V3; Sesi 1–9 + Fase R-UX + N12–N18 tetap lulus 100%` |
+| **Sesi Terakhir Selesai** | `Kartu N22-5 (titik periksa V3 Track D): npm.cmd run verify exit 0 (putaran kedua 14,4 mnt; putaran pertama gagal 2 tes E2E sensitif beban — n19-narasi-jejak Jejak Data & n22-pascabencana #1 — lulus saat diulang, lihat DEVIATIONS N22-5) · 120 berkas / 1467 tes unit · 131 tes E2E · pemantauan dini hidrologi + pascabencana (AAR, rehab-rekon, arsip) + Mode Latihan + uji pengguna SUS · Tur 20 Bab fallbacks 0 · sidik jejak identik · 0 tombol mati di 32 rute` |
+| **Sesi Berikutnya (Aktif)** | **`MASTER RUN N19–N24 SEDANG BERJALAN — lanjutkan dari kartu pertama yang belum SELESAI di docs/MASTER-LEDGER.md (saat ini N23-1, Track E: Meja Ketua MDMC /briefing — baca prompt_master_n19_n24_eksekusi_berkelanjutan.md §8.5 baris 163–197). Fase Sesi 1–9 + R-UX + N12–N18 + N19 + N20 + N21 + N22 tetap lulus 100%.`** |
+| **Commit Terakhir** | `feat(n22-5): regresi penuh fase N22 dan penutupan N19-N22` *(hash: lihat `git log`; kartu sebelumnya `139641a` = N22-4; riwayat penuh dan hash per kartu di `docs/MASTER-LEDGER.md`)* |
 | **Sidik Jejak Dunia (`seed=2026`, `22:00`)** | `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` *(39 event, identik secara byte pasca Track B / Fase N20 penuh, juga di dua putaran tur luring)* |
-| **Total Tes Unit Lulus** | `1388` *(112 berkas — termasuk penjaga sidik jejak, golden set berita, `n21-*` untuk penyimpanan, autentikasi, audit berantai, privasi, notifikasi, dan registri sumber daya)* |
-| **Total Tes E2E Playwright Lulus** | `118` *(termasuk `n21-penyimpanan`, `n21-login`, `n21-privasi`, `n21-notifikasi`, `n21-sumber-daya`; `no-dead-buttons.spec.ts` 29 rute / 590–609 tombol / 0 mati)* |
+| **Total Tes Unit Lulus** | `1467` *(120 berkas — termasuk `n22-*` untuk hidrologi, pascabencana, mesin dan rute latihan, serta uji pengguna SUS)* |
+| **Total Tes E2E Playwright Lulus** | `131` *(termasuk `n22-pemantauan-dini`, `n22-pascabencana`, `n22-latihan`, `n22-uji-pengguna`; `no-dead-buttons.spec.ts` 32 rute / 632 tombol / 0 mati)* |
 
 ---
 
@@ -300,7 +300,7 @@
 - [x] **`N21-4`** Kotak keluar notifikasi, Web Push, adapter Telegram/WhatsApp opsional (`DRY_RUN` bawaan) — commit `c8d0d69`
 - [x] **`N21-5`** Registri sumber daya mandiri, kedaluwarsa menjadi `unknown`, `/sumber-daya` — commit `4fc3b42`
 - [x] **`N21-6`** Regresi penuh Track C (titik periksa V3) — commit `feat(n21-6)` (lihat `git log`)
-- [ ] **`N22-1`…`N22-5`** Track D — hidrologi, pascabencana, latihan, uji pengguna (L4)
+- [x] **`N22-1`…`N22-5`** Track D — hidrologi, pascabencana, latihan, uji pengguna (L4) — `1cb7120`, `f70f443`, `0933d62`, `139641a`, `feat(n22-5)`
 - [ ] **`N23-1`** Briefing pagi Ketua MDMC & Tanya Data · [ ] **`N23-2`** Rapat → Notulen · [ ] **`N23-3`** Laporan Warga · [ ] **`N23-4`** Palet perintah & misi terpandu
 - [ ] **`N24-1`** Uji "Hari Penuh" · [ ] **`N24-2`** Audit mutu · [ ] **`N24-3`** Dokumentasi akhir & regresi penuh
 
@@ -348,6 +348,22 @@
   - **Verifikasi Wajib:** `npm.cmd run verify` (build hermetik `.next-verify`, port 3101, DB uji `data/verify.db`) **exit 0**: `check:static` 0 pelanggaran · **`112` berkas / `1388` tes unit lulus** · `next build` sukses (`/` 32,7 kB / 590 kB First Load, `/sumber-daya` 6,95 kB / 114 kB) · **`118` tes E2E lulus (12,1 mnt)** · `no-dead-buttons` 29 rute / 0 mati · reset 219,7 ms, facts ≤ 6,69 ms, QRD ≤ 6,95 ms · sidik jejak tetap `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` · Tur 20 Bab `fallbacks === 0` tanpa percobaan internet.
   - **Catatan jujur:** putaran verify pertama gagal pada SATU tes (`radar-ux` #6, galat konsol `net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin` — sumber luar lintas-origin yang bergantung jaringan, bukan kode N21); tes yang sama lulus saat diulang sendiri dan putaran penuh kedua lulus semuanya. Ekspektasi tes tidak diubah. Belum diverifikasi (tercatat di `LIMITATIONS.md`): uji penetrasi, DPIA, pengiriman notifikasi nyata ke layanan sebenarnya, penjadwal `notify:run`.
   - **Commit:** `feat(n21-6): regresi penuh fase N21 dan pembaruan dokumentasi`
+
+---
+
+## Fase N22 — Hidrologi, Pascabencana, Latihan, Uji Pengguna (`N22-1` s.d. `N22-5`, Track D Master Run)
+
+> Detail penyimpangan: `docs/DEVIATIONS.md` (bagian N22-1…N22-5). Batas yang jujur: `docs/LIMITATIONS.md` §12–§15. Status per kartu: `docs/MASTER-LEDGER.md`.
+
+- [x] **`N22-1`** (`1cb7120`) Pemantauan dini hidrologi & cuaca nyata (Mode Live) dengan kejujuran data: label usulan internal, Status Resmi terpisah, "Data tidak tersedia" tidak pernah NaN.
+- [x] **`N22-2`** (`f70f443`) Fase pascabencana: AAR, tindak lanjut berjabatan, rehab-rekon, arsip SITREP, ekspor DOCX/PDF berwatermark; pengingat tindak lanjut (Koordinasi, DRY_RUN).
+- [x] **`N22-3`** (`0933d62`) Mode Latihan (tabletop): inject deterministik, instruksi MDMC → 422, penilaian berbobot, laporan.
+- [x] **`N22-4`** (`139641a`) Uji pengguna anonim + skor SUS + agregat di `/kesiapan-pilot`.
+- [x] **`N22-5`** Regresi penuh Track D (titik periksa V3)
+  - **Verifikasi Wajib:** `npm.cmd run verify` **exit 0**: `check:static` 0 · **`120` berkas / `1467` tes unit** · `next build` sukses (`/` 33 kB / 591 kB, `/arsip` 6,71 kB, `/latihan` 5,36 kB, `/uji-pengguna` 3,38 kB) · **`131` tes E2E lulus (11,8 mnt)** · `no-dead-buttons` 32 rute / 632 tombol / 0 mati · reset 344,26 ms, facts ≤ 5,74 ms, QRD ≤ 6,16 ms · sidik jejak tetap `95b4a7c1670579e077f340c9585c83df54f5aadb24f2c629e99383fe7cd4e920` · Tur 20 Bab `fallbacks === 0` (2 putaran, tanpa internet).
+  - **Sumber hidrologi:** tersedia (tanpa kunci) — Open-Meteo prakiraan, Open-Meteo Flood (debit model GloFAS), BMKG CAP nowcast. `tidak_tersedia` — TMA BBWS Serayu-Opak, pos hujan PU, BPPTKG, BMKG prakiraan adm4.
+  - **Catatan jujur:** putaran V3 pertama gagal pada 2 tes E2E sensitif waktu/beban (`n19-narasi-jejak` Jejak Data Bab 19; `n22-pascabencana` #1) saat memori mesin ketat; keduanya lulus terisolasi (13/13) dan putaran penuh kedua lulus semua tanpa perubahan kode/tes. Penguatan tes menjadi utang N24-2.
+  - **Commit:** `feat(n22-5): regresi penuh fase N22 dan penutupan N19-N22`
 
 ---
 

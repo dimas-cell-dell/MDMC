@@ -171,6 +171,15 @@ Jika Pimpinan MDMC PP menanyakan bagaimana sistem menangani bencana skala Nasion
 
 ---
 
+## Demonstrasi Tambahan: Pascabencana, Latihan, & Uji Pengguna (Fase N22)
+
+Gunakan bila waktu tersisa setelah Tur 20 Bab; semuanya berjalan di Mode Simulasi dan tidak mengubah dunia simulasi utama.
+1. **Arsip Pascabencana (`/arsip`):** tutup satu insiden simulasi, isi *After Action Review* (direncanakan, terjadi, kesenjangan, penyebab), tambahkan tindak lanjut dengan penanggung jawab berupa **jabatan** (nama orang ditolak), lalu tambah butir rehabilitasi-rekonstruksi. **Katakan:** "Biaya yang belum diperkirakan tampil *Belum diperkirakan*, bukan nol; semua angka pada mode ini berlabel SIMULASI, dan dasar aturannya jujur menyatakan belum ada aturan yang disahkan." Unduh laporan DOCX/PDF berwatermark draf.
+2. **Mode Latihan (`/latihan`):** mulai skenario, rilis inject bertahap, lalu sengaja pilih "Terbitkan Instruksi atas nama MDMC". **Katakan:** "Sistem menolak dengan pesan baku *Lembaga tidak menerbitkan instruksi*, mencatatnya sebagai kesalahan, dan lembar penilaian akhir menunjukkan kepatuhan yang turun. Skrip inject deterministik: seed dan skenario sama menghasilkan latihan yang sama."
+3. **Uji Pengguna (`/uji-pengguna`):** tunjukkan tugas berwaktu dan kuesioner SUS. **Katakan:** "Jawaban anonim; ringkasannya tampil di Kesiapan Pilot, dan hasil dari data simulasi bukan bukti kesiapan operasional."
+4. **Pemantauan Dini (Mode Live):** hujan dan debit sungai adalah keluaran model, bukan pos pengamatan; sumber yang tidak dapat dibuktikan (pos duga air BBWS, BPPTKG) ditampilkan jujur sebagai *Data tidak tersedia*.
+
+---
 ## Tabel Pertanyaan Kritis Pimpinan MDMC PP & Jawabannya
 
 | Pertanyaan Pimpinan | Jawaban Singkat & Tegas |

@@ -432,7 +432,17 @@ export async function fetchBnpbGeoportalIncidents(options: {
     timeoutMs: BNPB_TIMEOUT_MS,
     fetchFn: options.fetchFn,
     nowMs: () => now,
-    parseResponse: async (res) => parseBnpbGeoportalFeatures(await res.json(), now),
+    parseResponse: async (res) => {
+      const payload: unknown = await res.json();
+      // N25-2 (H-2): ArcGIS menjawab kesalahan layanan dengan HTTP 200 + `{"error":{...}}`. Itu KEGAGALAN sumber,
+      // bukan "tidak ada kejadian": dilempar agar status sumber menjadi offline, bukan live-kosong yang menipu.
+      if (payload && typeof payload === "object" && "error" in payload && (payload as { error?: unknown }).error) {
+        const detail = (payload as { error: { code?: unknown } }).error;
+        const code = typeof detail === "object" && detail && "code" in detail ? String(detail.code) : "tidak diketahui";
+        throw new Error(`Layanan ArcGIS BNPB menjawab galat (kode ${code})`);
+      }
+      return parseBnpbGeoportalFeatures(payload, now);
+    },
   });
 
   if (!result.ok) {

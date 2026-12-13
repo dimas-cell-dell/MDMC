@@ -32,6 +32,7 @@ import {
 } from "@/lib/live/sourceRegistry";
 import { MDIS_LIVE_SOURCE_CATALOG } from "@/lib/live/sourceCatalog";
 import * as newsScraper from "@/lib/live/newsScraper";
+import { buildNewsQueries } from "@/lib/live/newsQueries";
 import { isCredibleWhitelistMedia, normalizePublisherKey } from "@/lib/live/trustEngine";
 
 const LEGACY_DEDICATED_IDS = [
@@ -77,6 +78,9 @@ const NEW_FEED_IDS = [
 ] as const;
 
 /** Kandidat yang diperiksa tetapi tidak dapat diakses / tidak punya feed valid: dicatat jujur, tidak dipaksakan. */
+/** N25-2: kueri Google News keluarga bahaya + gelombang wilayah dibangkitkan fungsi murni dan didaftarkan sebagai umpan terpisah. */
+const NEWS_QUERY_FEED_COUNT = buildNewsQueries().length;
+
 const UNAVAILABLE_IDS = [
   "tribun_jogja",
   "kr_jogja",
@@ -245,7 +249,7 @@ describe("N20-4 · B. sumber baru terverifikasi vs tidak tersedia", () => {
     expect(summary.tidakTersedia).toBe(getUnavailableSources().length);
     expect(summary.tersedia + summary.tidakTersedia).toBe(summary.total);
     expect(summary.feedAktif).toBe(getEnabledFeedSources().length);
-    expect(summary.feedAktif).toBe(LEGACY_FEED_IDS.length + NEW_FEED_IDS.length);
+    expect(summary.feedAktif).toBe(LEGACY_FEED_IDS.length + NEW_FEED_IDS.length + NEWS_QUERY_FEED_COUNT);
     expect(summary.adaptorKhusus).toBe(LEGACY_DEDICATED_IDS.length);
   });
 });
@@ -346,7 +350,9 @@ describe("N20-4 · C. whitelist dan kunci penerbit diturunkan dari registri", ()
 describe("N20-4 · D. katalog /sumber-data membaca registri yang sama", () => {
   it("MDIS_LIVE_SOURCE_CATALOG = sumber tersedia pada urutan registri (tanpa sumber tidak tersedia)", () => {
     expect(MDIS_LIVE_SOURCE_CATALOG.map((c) => c.key)).toEqual(getAvailableSources().map((s) => s.id));
-    expect(MDIS_LIVE_SOURCE_CATALOG.length).toBe(LEGACY_DEDICATED_IDS.length + LEGACY_FEED_IDS.length + NEW_FEED_IDS.length);
+    expect(MDIS_LIVE_SOURCE_CATALOG.length).toBe(
+      LEGACY_DEDICATED_IDS.length + LEGACY_FEED_IDS.length + NEW_FEED_IDS.length + NEWS_QUERY_FEED_COUNT
+    );
     const catalogKeys = new Set(MDIS_LIVE_SOURCE_CATALOG.map((c) => c.key));
     for (const id of UNAVAILABLE_IDS) expect(catalogKeys.has(id), id).toBe(false);
     for (const c of MDIS_LIVE_SOURCE_CATALOG) {

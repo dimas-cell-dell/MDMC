@@ -254,3 +254,10 @@ Login lokal ini adalah **lapisan akses prototipe-siap-pilot**, bukan sistem iden
 - **Data/peran:** `field_reports`/`command_posts` Live masih di simDb; `ROLE_DEFAULT_ORG_UNIT.medis_pku = pwm_diy`; tindak lanjut `N22-2`/`N23-2` belum masuk Ringkasan Hari/`facts.ts`; kiriman uji pengguna hanya dibatasi per-IP.
 - **Rapat/pemandu:** pengiriman Live pada rapat hanya mencatat; Cerita Modul tidak mencakup panel bergerbang `sessionReady`; Misi tidak mendeteksi interaksi dalam halaman.
 - **Tes:** klik tautan arsip pada beban penuh sesekali hilang (dikeraskan dengan ulang-klik; penyebab sisi produk belum terbukti).
+
+## 23. Cakupan berita nasional (Track G / N25)
+
+- **Layanan ArcGIS BNPB hilang:** `thematic/Kejadian_Bencana/FeatureServer/0` menjawab HTTP 200 berisi `{"error":{"code":404,"message":"Service not found"}}` (diukur N25-1). Sejak N25-2 itu dihitung kegagalan sumber (status `offline`), tetapi Mode Live belum memiliki sumber kejadian resmi terstruktur pengganti; tidak ada URL pengganti yang dikarang. Impor manual laporan resmi disiapkan pada N25-10.
+- **Gelombang kueri belum divalidasi ke jaringan nyata dalam tes** (tes tidak boleh memanggil jaringan). Jalankan `npm run audit:coverage` secara daring untuk snapshot "sesudah"; Google News tetap membatasi sekitar 100 butir per kueri dan dapat menjawab HTTP 429 (backoff adaptor bekerja, cakupan turun sementara).
+- **Klaster kejadian berbasis judul** (bahaya sama, <= 24 jam, provinsi sama atau belum diketahui, token lokasi bersama): dua kejadian terpisah di kabupaten yang sama dengan nama tempat sama dalam satu hari dapat tergabung; kejadian satu peristiwa yang dilaporkan dengan nama tempat berbeda dapat tidak tergabung (digabung hilir oleh `trustEngine` bila lokasinya spesifik). Longsor tidak pernah digabung ke banjir demi presisi.
+- **Batas tampilan berita nasional** 80 per siklus (`MDIS_NEWS_MAX_NATIONAL`, maks. 500) dipilih adil per provinsi x bahaya; insiden lolos yang tertahan batas tidak tampil tetapi tetap dicatat `lolos` pada sumbernya.

@@ -243,6 +243,7 @@ Aplikasi berjalan penuh **tanpa** berkas `.env`. Semua variabel berikut opsional
 | `MDIS_RETENTION_ASSIGNMENT_DAYS` / `MDIS_RETENTION_FIELD_REPORT_DAYS` / `MDIS_RETENTION_INACTIVE_USER_DAYS` / `MDIS_RETENTION_CONSENT_WITHDRAWN_DAYS` | Masa simpan data pribadi dalam hari (bilangan bulat 1–3650; bawaan 180 / 365 / 730 / 365; nilai tidak sah ⇒ bawaan + peringatan). Dipakai `npm.cmd run retention:run` dan ditampilkan di `/privasi` (N21-3). |
 | `MDIS_ALLOW_TEST_ACCOUNTS` | `1` = izinkan `auth:seed`/`db:seed` membuat akun uji fiktif saat `NODE_ENV=production` (hanya untuk demo lokal; jangan di server nyata). |
 | `MDIS_NEWS_MAX_AGE_HOURS` | Ambang usia berita datar (jam, bilangan positif) yang menggantikan ambang per bahaya (48/72/336 jam, horizon 2x). Kosong/tak valid = ambang per bahaya (N20-2). |
+| `MDIS_NEWS_MAX_NATIONAL` | Batas insiden berita nasional per siklus setelah klaster kejadian (bilangan bulat positif, maks. 500). Kosong/tak valid = 80. Dipilih adil per provinsi x bahaya (N25-2). |
 | `MDIS_DIST_DIR` / `MDIS_E2E_PORT` | Hanya untuk verifikasi: folder keluaran build terpisah (mis. `.next-verify`) agar `.next` server pengguna tidak tertimpa, dan port server E2E (bawaan `3100`; verifikasi hermetik memakai `3101`). |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | Mengaktifkan ekstraksi usulan aturan berbasis LLM di `/aturan`; `GEMINI_API_KEY` juga dipakai mesin filter berita. Bila kosong/luring, otomatis memakai preset `"Mode Luring (Siap Pakai)"`. |
 

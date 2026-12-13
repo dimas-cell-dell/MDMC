@@ -168,7 +168,7 @@ describe("N25-1 · D-2 kueri umpan tidak memuat keluarga kata kunci dan wilayah 
     return unquoted.some((q) => new RegExp(`(^|[^a-z])${term}([^a-z]|$)`).test(q));
   }
 
-  it.fails("tiap keluarga kata kunci (banjir, genangan, luapan, tanah bergerak, pergerakan tanah) ada dalam kueri (D-2)", () => {
+  it("tiap keluarga kata kunci (banjir, genangan, luapan, tanah bergerak, pergerakan tanah) ada dalam kueri (D-2)", () => {
     const queries = googleQueries();
     const missing = ["banjir", "genangan", "luapan", "tanah bergerak", "pergerakan tanah"].filter((term) => {
       const inQuoted = queries.some((q) => q.includes(`"${term}"`));
@@ -177,13 +177,13 @@ describe("N25-1 · D-2 kueri umpan tidak memuat keluarga kata kunci dan wilayah 
     expect(missing).toEqual([]);
   });
 
-  it.fails("kata wilayah Jakarta, Banten, Tangerang, dan Sumatera (ejaan resmi) tercakup oleh kueri wilayah (D-2)", () => {
+  it("kata wilayah Jakarta, Banten, Tangerang, dan Sumatera (ejaan resmi) tercakup oleh kueri wilayah (D-2)", () => {
     const queries = googleQueries();
     const missing = ["jakarta", "banten", "tangerang", "sumatera"].filter((term) => !queries.some((q) => q.includes(term)));
     expect(missing).toEqual([]);
   });
 
-  it.fails("ada kueri keluarga bahaya TANPA syarat kata wilayah (D-2)", () => {
+  it("ada kueri keluarga bahaya TANPA syarat kata wilayah (D-2)", () => {
     const regionWords = ["indonesia", "aceh", "sumatra", "kalimantan", "sulawesi", "papua", "jawa", "ntt", "ntb", "yogyakarta", "site:"];
     const regionless = googleQueries().filter((q) => /banjir|genangan|longsor/.test(q) && !regionWords.some((w) => q.includes(w)));
     expect(regionless.length).toBeGreaterThan(0);
@@ -241,7 +241,7 @@ describe("N25-1 · D-5 batas tampilan nasional memangkas first-come (dibalik ole
     expect(result.incidents.length).toBeGreaterThan(18);
   });
 
-  it.fails("batas bawaan tidak membuang butir valid: seluruh butir valid tampil (D-5)", async () => {
+  it("batas bawaan tidak membuang butir valid: seluruh butir valid tampil (D-5)", async () => {
     const all = await run(1000);
     const bounded = await run();
     expect(bounded.incidents.length).toBe(all.incidents.length);

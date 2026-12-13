@@ -1223,12 +1223,14 @@ describe("N20-2 · G2. deduplikasi lintas media lewat jalur produksi (fetchNewsI
 
   it("tiga media melaporkan puting beliung Sumedang ⇒ SATU insiden Tier 2 dengan tiga sumber; kejadian Sukabumi terpisah", async () => {
     const { scraped, classified } = await scrapeAndClassify(PUTING_BELIUNG);
-    expect(scraped.incidents.length).toBe(PUTING_BELIUNG.length);
-
+    // N25-2: tiga artikel Sumedang digabung pada tahap klaster (satu insiden, tiga sumber penguat); tahap klasifikasi
+    // kepercayaan menghitung penerbit berbeda dari sumber penguat itu.
+    expect(scraped.incidents.length).toBe(PUTING_BELIUNG.length - (scraped.stats?.clusterMerged ?? 0));
     const sumedangRaw = scraped.incidents
       .filter((incident) => /sumedang/i.test(incident.title))
       .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
-    expect(sumedangRaw).toHaveLength(3);
+    expect(sumedangRaw).toHaveLength(1);
+    expect(sumedangRaw[0].corroboratingSources).toHaveLength(3);
 
     const sumedang = classified.filter((incident) => /sumedang/i.test(incident.title));
     expect(sumedang).toHaveLength(1);
@@ -1290,8 +1292,8 @@ describe("N20-2 · G2. deduplikasi lintas media lewat jalur produksi (fetchNewsI
       },
     ]);
     // Ketiganya dipetakan ke entri provinsi-lebar NTB yang menamai dirinya sendiri sebagai "kabupaten".
+    // N25-2: dua artikel Kota Bima digabung pada tahap klaster; Dompu tetap insiden terpisah (token lokasi berbeda).
     expect(scraped.incidents.map((incident) => incident.kabupatenNames[0])).toEqual([
-      "Nusa Tenggara Barat",
       "Nusa Tenggara Barat",
       "Nusa Tenggara Barat",
     ]);
@@ -1333,7 +1335,9 @@ describe("N20-2 · G2. deduplikasi lintas media lewat jalur produksi (fetchNewsI
       link: "https://regional.kompas.com/read/2026/12/13/lampahan-2",
     };
     const { scraped, classified } = await scrapeAndClassify([strong, weak]);
-    expect(scraped.incidents).toHaveLength(2);
+    // N25-2: dua artikel Lampahan (penerbit sama) digabung pada tahap klaster menjadi satu insiden, satu sumber.
+    expect(scraped.incidents).toHaveLength(1);
+    expect(scraped.stats?.clusterMerged).toBe(1);
     const lampahan = classified.filter((incident) => /lampahan/i.test(incident.title));
     expect(lampahan).toHaveLength(1);
     expect(lampahan[0].trustTier).toBe("TIER_2_TERKONFIRMASI");
@@ -1541,10 +1545,11 @@ describe("N20-2 · I. kesamaan jalur produksi dengan audit (satu gerbang, dua pe
     }
     const producedTitles = result.incidents.map((incident) => incident.title);
 
-    const missing = expectedTitles.filter((title) => !producedTitles.includes(title));
+    // N25-2: kejadian yang sama digabung menjadi satu insiden (klaster) — kesamaan gerbang diuji sebagai: tidak ada
+    // judul "ekstra" di luar himpunan LOLOS audit, dan insiden + butir tergabung = seluruh himpunan LOLOS audit.
     const extra = producedTitles.filter((title) => !expectedTitles.includes(title));
-    expect({ missing, extra }).toEqual({ missing: [], extra: [] });
-    expect(producedTitles.length).toBe(expectedTitles.length);
+    expect(extra).toEqual([]);
+    expect(producedTitles.length + (result.stats?.clusterMerged ?? 0)).toBe(expectedTitles.length);
     expect(expectedTitles.length).toBeGreaterThan(80);
 
     // Buku besar statistik putaran konsisten dan semua butir tercatat.
@@ -1646,6 +1651,8 @@ describe("N20-2 · I. kesamaan jalur produksi dengan audit (satu gerbang, dua pe
       staleDropped: 1,
       duplicateDropped: 1,
       evaluated: 2,
+      clusterMerged: 0, // N25-2: dua kejadian berbeda (banjir bandang vs erupsi) tidak digabung
+      capHeld: 0,
       maxAgeHours: null,
     });
     expect(result.incidents.map((incident) => incident.hazard).sort()).toEqual(["banjir_bandang", "erupsi"]);

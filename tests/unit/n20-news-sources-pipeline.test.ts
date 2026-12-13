@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchNewsIncidents } from "@/lib/live/newsScraper";
+import { buildNewsQueries } from "@/lib/live/newsQueries";
 import { getEnabledFeedSources, getRegistrySource } from "@/lib/live/sourceRegistry";
 import { clearConditionalSourceCache } from "@/lib/live/singleFlight";
 import { FAST_TRACK_MEDIA_BADGE_LABEL, classifyTrustTier } from "@/lib/live/trustEngine";
@@ -92,6 +93,8 @@ function stubAllFeeds(overrides: ReadonlyMap<string, string> = new Map()): StubF
     const def = getRegistrySource(id);
     if (def) byUrl.set(def.url, EMPTY_FEED);
   }
+  // N25-2: kueri keluarga bahaya & gelombang wilayah (sumber lama berperilaku sama: feed kosong yang valid).
+  for (const query of buildNewsQueries()) byUrl.set(query.url, EMPTY_FEED);
   for (const [url, xml] of overrides) byUrl.set(url, xml);
   const fetchFn = (async (input: string | URL | Request) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
@@ -131,7 +134,11 @@ describe("N20-4 · E. 14 feed baru melewati gerbang N20-2 yang sama", () => {
 
     expect(result.status).toBe("live");
     expect(result.stats?.fetched).toBe(NEW_FEED_IDS.length * 3);
-    expect(result.incidents).toHaveLength(NEW_FEED_IDS.length);
+    // N25-2: 14 butir kejadian nyata; pasangan yang menceritakan kejadian SAMA (banjir bandang Sijunjung, banjir Demak,
+    // banjir Bantul) digabung menjadi satu insiden dengan sumber penguat: insiden + butir tergabung = 14.
+    const merged = result.stats?.clusterMerged ?? 0;
+    expect(merged).toBeGreaterThan(0);
+    expect(result.incidents).toHaveLength(NEW_FEED_IDS.length - merged);
     expect(result.stats?.duplicateDropped).toBe(0);
     expect(result.stats?.staleDropped).toBe(0);
     // Setiap fixture: 1 kejadian + 1 seremonial/anggaran + 1 non-bencana ⇒ 14 + 12 ditolak relevansi + 16 prasaring.
@@ -142,8 +149,14 @@ describe("N20-4 · E. 14 feed baru melewati gerbang N20-2 yang sama", () => {
     for (const id of NEW_FEED_IDS) {
       const def = getRegistrySource(id);
       const title = EVENT_TITLES[id];
-      const inc = result.incidents.find((i) => i.title === title);
+      // Butir yang digabung ke klaster tidak lagi menjadi insiden sendiri; ia tetap tercatat sebagai sumber penguat.
+      const inc =
+        result.incidents.find((i) => i.title === title) ??
+        result.incidents.find((i) =>
+          i.corroboratingSources?.some((s) => s.title === title && s.sourceName === def?.feed?.defaultPublisher)
+        );
       expect(inc, `${id}: insiden untuk "${title}"`).toBeDefined();
+      if (inc?.title !== title) continue;
       expect(inc?.sourceName, id).toBe(def?.feed?.defaultPublisher);
       expect(inc?.sourceType, id).toBe("BERITA");
       expect(inc?.mode, id).toBe("live");
@@ -164,6 +177,9 @@ describe("N20-4 · E. 14 feed baru melewati gerbang N20-2 yang sama", () => {
     const { fetchFn } = stubAllFeeds();
     const { incidents } = await fetchNewsIncidents({ fetchFn, nowMs: () => NOW });
     const byTitle = new Map(incidents.map((i) => [i.title, i]));
+    // N25-2: butir yang digabung ke klaster dicari lewat sumber penguat insiden primernya (cakupan wilayah sama).
+    const incidentOf = (title: string) =>
+      byTitle.get(title) ?? incidents.find((i) => i.corroboratingSources?.some((s) => s.title === title));
 
     expect(byTitle.get(EVENT_TITLES.harian_jogja)?.sourceUrl).toBe(
       "https://www.harianjogja.com/read/2026/12/13/501/1000001/banjir-genangi-jalan-bantul-imogiri"
@@ -174,10 +190,10 @@ describe("N20-4 · E. 14 feed baru melewati gerbang N20-2 yang sama", () => {
     expect(byTitle.get(EVENT_TITLES.harian_jogja)?.regionScope).toBe("DIY");
     expect(byTitle.get(EVENT_TITLES.radar_jogja)?.regionScope).toBe("DIY");
     for (const id of ["bpbd_diy", "bpbd_kulonprogo", "bpbd_bantul", "bpbd_gunungkidul", "mdmc_pp"] as const) {
-      expect(byTitle.get(EVENT_TITLES[id])?.regionScope, id).toBe("DIY");
+      expect(incidentOf(EVENT_TITLES[id])?.regionScope, id).toBe("DIY");
     }
     for (const id of ["liputan6_news", "okezone_news", "sindonews", "tempo_nasional", "kumparan", "muhammadiyah", "lazismu"] as const) {
-      expect(byTitle.get(EVENT_TITLES[id])?.regionScope, id).toBe("NASIONAL");
+      expect(incidentOf(EVENT_TITLES[id])?.regionScope, id).toBe("NASIONAL");
     }
   });
 
@@ -285,7 +301,9 @@ describe("N20-4 · F. tingkat kepercayaan: media Tier-3; siaran pers/Persyarikat
       ])
     );
     const scraped = await fetchNewsIncidents({ fetchFn, nowMs: () => NOW, feedSources: [l6, oke], maxNationalItems: 100 });
-    expect(scraped.incidents).toHaveLength(2);
+    // N25-2: dua media, kejadian sama ⇒ digabung pada tahap klaster menjadi satu insiden dengan dua sumber penguat.
+    expect(scraped.incidents).toHaveLength(1);
+    expect(scraped.incidents[0].corroboratingSources).toHaveLength(2);
     const classified = classifyTrustTier(scraped.incidents);
     const demak = classified.filter((i) => /Demak/.test(i.title));
     expect(demak.length).toBeGreaterThanOrEqual(1);

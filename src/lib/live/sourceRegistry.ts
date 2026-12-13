@@ -19,6 +19,8 @@
  *  4. Semua sumber `requiresKey: false` (invarian master I-4).
  */
 
+import { buildNewsQueries, type NewsQuerySpec } from "./newsQueries";
+
 // ---------------------------------------------------------------------------------------------------------------
 // Tipe
 // ---------------------------------------------------------------------------------------------------------------
@@ -352,6 +354,38 @@ function unavailable(input: UnavailableInput): LiveSourceDef {
     publisherKey: input.publisherKey,
     publisherAliases: input.publisherAliases,
     publisherExactAliases: input.publisherExactAliases,
+  };
+}
+
+/**
+ * Umpan kueri Google News baru N25-2 (keluarga bahaya + gelombang wilayah). Perilaku mengikuti umpan Google lama
+ * (akhiran penerbit dibaca dari judul, tanpa domain tetap) tetapi dengan interval sopan >= 300 dtk per kueri.
+ */
+function newsQueryFeed(spec: NewsQuerySpec): LiveSourceDef {
+  return {
+    id: spec.id,
+    name: spec.label,
+    provider: "Agregasi Berita Nasional",
+    group: "media_nasional",
+    category: "Media Kredibel Terverifikasi",
+    trustClass: "MEDIA",
+    trustTierLabel: "Tier 2/3 · Media",
+    url: spec.url,
+    displayUrl: GOOGLE_NEWS_DISPLAY_URL,
+    intervalSec: spec.intervalSec,
+    refreshCadence: cadenceText(spec.intervalSec, "ETag/304"),
+    description:
+      spec.kind === "keluarga_bahaya"
+        ? `Kueri keluarga bahaya tanpa kata wilayah (jendela 2 hari): menangkap kejadian di mana pun di Indonesia. ${spec.label}.`
+        : `Kueri gelombang wilayah (jendela 2 hari) yang melengkapi cakupan 38 provinsi. ${spec.label}.`,
+    attribution: "Sumber: Google News Indonesia — judul, cuplikan, dan tautan; isi lengkap hanya di situs penerbit.",
+    enabled: true,
+    requiresKey: false,
+    adapter: "feed",
+    availability: "tersedia",
+    feed: { scope: "NASIONAL", defaultPublisher: "Google News Indonesia", titleSuffixPublisher: true },
+    domains: [],
+    quietThresholdHours: 72,
   };
 }
 
@@ -1115,6 +1149,9 @@ export const LIVE_SOURCE_REGISTRY: readonly LiveSourceDef[] = [
     url: "https://petabencana.id/",
     reason: "Tidak ada feed RSS/Atom valid (seluruh jalur feed konvensional menjawab HTTP 200 berisi halaman HTML, bukan feed). Cakupan wilayah dan izin/ketentuan penggunaan API-nya belum terverifikasi, sehingga tidak dipaksakan (L2 N20-4: opsional hanya bila cakupan dan izin terverifikasi).",
   }),
+
+  // ===== Kueri nasional N25-2 — keluarga bahaya tanpa kata wilayah + gelombang wilayah (lihat newsQueries.ts) =====
+  ...buildNewsQueries().map(newsQueryFeed),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------

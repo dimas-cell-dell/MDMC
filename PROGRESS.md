@@ -399,7 +399,7 @@
 
 - [x] **`N25-0`** Orientasi, garis dasar, pendaftaran kartu
 - [x] **`N25-1`** Bukti diagnosis: fixture sintetis, tes RED, `audit:coverage`
-- [ ] **`N25-2`** Cakupan umpan: gelombang kueri, seleksi adil, klaster kejadian
+- [x] **`N25-2`** Cakupan umpan: gelombang kueri, seleksi adil, klaster kejadian
 - [ ] **`N25-3`** Celah saringan & geocoder
 - [ ] **`N25-4`** Ekstraktor angka dampak
 - [ ] **`N25-5`** Fusi, turunan berlabel, `ImpactAssessment`

@@ -18,7 +18,9 @@ import {
 import { fetchRegistryFeeds } from "@/lib/live/feedAdapter";
 import type { RawRssItem } from "@/lib/live/rssParser";
 import type { LiveSourceStatusEntry } from "@/lib/live/singleFlight";
-import type { NewsItemOutcome, NewsSourceCycle } from "@/lib/live/sourceMonitor";
+import type { NewsItemOutcome, NewsSourceCycle, NewsSourceItemRecord } from "@/lib/live/sourceMonitor";
+import { clusterNewsEvents } from "@/lib/live/newsCluster";
+import { readNewsMaxNationalFromEnv, selectFairIncidents } from "@/lib/live/newsSelection";
 import {
   getEnabledFeedSources,
   hasFeedSpec,
@@ -127,6 +129,10 @@ export interface NewsScrapeStats {
   duplicateDropped: number;
   /** Butir yang masuk saringan semantik. */
   evaluated: number;
+  /** N25-2: butir lolos gerbang yang digabung ke insiden primer klaster kejadian (menjadi sumber penguat). */
+  clusterMerged: number;
+  /** N25-2: insiden (klaster) lolos gerbang tetapi tertahan batas tampilan DIY/nasional (tetap tercatat `lolos` pada sumbernya). */
+  capHeld: number;
   /** Penimpaan datar batas usia (jam); `null` = jendela segar per jenis bahaya (default, selaras siklus hidup N13). */
   maxAgeHours: number | null;
 }
@@ -176,7 +182,9 @@ export async function fetchNewsIncidents(options: {
   const fetchFn = options.fetchFn ?? globalThis.fetch;
   const nowMs = options.nowMs;
   const maxDiyItems = options.maxDiyItems ?? 16;
-  const maxNationalItems = options.maxNationalItems ?? 18;
+  // N25-2: batas nasional bawaan 80 (env `MDIS_NEWS_MAX_NATIONAL`), diterapkan SETELAH klaster kejadian lewat seleksi adil
+  // round-robin per (provinsi x bahaya), bukan lagi "siapa cepat dia dapat".
+  const maxNationalItems = options.maxNationalItems ?? readNewsMaxNationalFromEnv();
   const maxRejectedItems = options.maxRejectedItems ?? 40;
   const maxAgeHours = options.maxAgeHours ?? readNewsMaxAgeHoursFromEnv();
 
@@ -228,13 +236,20 @@ export async function fetchNewsIncidents(options: {
   }
 
   /** Mencatat hasil gerbang SATU butir pada sumbernya — tepat satu catatan per butir yang diproses. */
-  const noteOutcome = (sourceId: string, itemKey: string, outcome: NewsItemOutcome, incidentId?: string): void => {
-    cycles.get(sourceId)?.items.push(incidentId ? { itemKey, outcome, incidentId } : { itemKey, outcome });
+  const noteOutcome = (
+    sourceId: string,
+    itemKey: string,
+    outcome: NewsItemOutcome,
+    incidentId?: string
+  ): NewsSourceItemRecord | null => {
+    const entry: NewsSourceItemRecord = incidentId ? { itemKey, outcome, incidentId } : { itemKey, outcome };
+    cycles.get(sourceId)?.items.push(entry);
+    return entry;
   };
 
   const seenTitles = new Set<string>();
-  const diyIncidents: IncidentRecord[] = [];
-  const nationalIncidents: IncidentRecord[] = [];
+  // N25-2: seluruh butir yang lolos gerbang dikumpulkan dahulu; klaster + seleksi adil berjalan setelah loop.
+  const accepted: Array<{ record: IncidentRecord; entry: NewsSourceItemRecord | null }> = [];
   const rejectedItems: RejectedNewsAuditItem[] = [];
   const stats: NewsScrapeStats = {
     fetched: taggedItems.length,
@@ -242,6 +257,8 @@ export async function fetchNewsIncidents(options: {
     staleDropped: 0,
     duplicateDropped: 0,
     evaluated: 0,
+    clusterMerged: 0,
+    capHeld: 0,
     maxAgeHours: typeof maxAgeHours === "number" ? maxAgeHours : null,
   };
   for (const { item, feedScope, sourceId } of taggedItems) {
@@ -465,16 +482,6 @@ export async function fetchNewsIncidents(options: {
     const isDiyArticle = geo.matched && geo.region === "DIY";
     const regionScope: "DIY" | "NASIONAL" = isDiyArticle ? "DIY" : "NASIONAL";
 
-    // Butir yang lolos seluruh gerbang tetapi tertahan batas tampilan tetap "lolos" bagi mutu sumbernya (tanpa id insiden).
-    if (regionScope === "DIY" && diyIncidents.length >= maxDiyItems) {
-      noteOutcome(sourceId, itemKey, "lolos");
-      continue;
-    }
-    if (regionScope === "NASIONAL" && nationalIncidents.length >= maxNationalItems) {
-      noteOutcome(sourceId, itemKey, "lolos");
-      continue;
-    }
-
     const severity: "waspada" | "siaga" | "awas" =
       /\b(darurat|awas|evakuasi massal|tenggelam|terputus|tutup jalur|jalur nasional|jembatan putus|kayu dan lumpur|air bah|korban jiwa|meninggal|tewas|tertimbun|tsunami|banjir bandang)\b/i.test(
         combinedText
@@ -543,15 +550,13 @@ export async function fetchNewsIncidents(options: {
       filterAudit,
     };
 
-    if (regionScope === "DIY") {
-      diyIncidents.push(record);
-    } else {
-      nationalIncidents.push(record);
-    }
-    noteOutcome(sourceId, itemKey, "lolos", record.id);
+    accepted.push({ record, entry: noteOutcome(sourceId, itemKey, "lolos", record.id) });
   }
 
-  const combined = [...diyIncidents, ...nationalIncidents];
+  const consolidated = consolidateAndCap(accepted, maxDiyItems, maxNationalItems);
+  stats.clusterMerged = consolidated.merged;
+  stats.capHeld = consolidated.capHeld;
+  const combined = consolidated.incidents;
   const finalIncidents =
     typeof options.maxItems === "number"
       ? combined.slice(0, options.maxItems)
@@ -564,5 +569,89 @@ export async function fetchNewsIncidents(options: {
     sourcesStatus,
     stats,
     perSource: [...cycles.values()],
+  };
+}
+
+/**
+ * N25-2: menggabungkan butir yang menceritakan kejadian SAMA menjadi satu insiden (klaster; primer = terbit paling awal,
+ * anggota lain menjadi `corroboratingSources`), lalu menerapkan batas DIY/nasional lewat seleksi adil
+ * round-robin per (provinsi x bahaya). Butir anggota non-primer tetap tercatat `lolos` pada sumbernya dan menunjuk id
+ * insiden primer; butir yang tertahan batas tampilan tetap `lolos` tanpa id insiden. Urutan keluaran = urutan butir
+ * primer saat ditemui (stabil terhadap hasil lama).
+ */
+function consolidateAndCap(
+  accepted: ReadonlyArray<{ record: IncidentRecord; entry: NewsSourceItemRecord | null }>,
+  maxDiyItems: number,
+  maxNationalItems: number
+): { incidents: IncidentRecord[]; merged: number; capHeld: number } {
+  if (accepted.length === 0) return { incidents: [], merged: 0, capHeld: 0 };
+  const timeOf = (record: IncidentRecord): number => {
+    const parsed = Date.parse(record.occurredAt);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const clusters = clusterNewsEvents(
+    accepted.map(({ record }) => ({
+      id: record.id,
+      title: record.title,
+      hazard: record.hazard,
+      provinceName: record.provinceName ?? null,
+      occurredAtMs: timeOf(record),
+    }))
+  );
+  const byId = new Map(accepted.map((a, index) => [a.record.id, { ...a, index }] as const));
+  const memberIdsByPrimary = new Map<string, string[]>();
+  const primaries: Array<{ record: IncidentRecord; index: number }> = [];
+  for (const cluster of clusters) {
+    const primary = byId.get(cluster.primaryId);
+    if (!primary) continue;
+    const members = cluster.memberIds.map((id) => byId.get(id)).filter((m): m is NonNullable<typeof m> => Boolean(m));
+    const seenPublishers = new Set<string>();
+    const sources: IncidentRecord["corroboratingSources"] = [];
+    for (const member of members) {
+      for (const source of member.record.corroboratingSources ?? []) {
+        // Satu media = satu sumber penguat (selaras `trustEngine`): kunci = nama penerbit yang dinormalkan.
+        const key = (source.sourceName ?? "").toLowerCase().replace(/\.(com|co\.id|id|net|org)\b/g, "").replace(/[^a-z0-9]/g, "");
+        if (seenPublishers.has(key)) continue;
+        seenPublishers.add(key);
+        sources.push(source);
+      }
+    }
+    const merged: IncidentRecord = { ...primary.record, corroboratingSources: sources };
+    memberIdsByPrimary.set(merged.id, cluster.memberIds);
+    primaries.push({ record: merged, index: primary.index });
+  }
+
+  const select = (scope: "DIY" | "NASIONAL", limit: number) =>
+    selectFairIncidents(
+      primaries
+        .filter((p) => p.record.regionScope === scope)
+        .map((p) => ({
+          id: p.record.id,
+          provinceName: p.record.provinceName ?? null,
+          hazard: p.record.hazard,
+          occurredAtMs: timeOf(p.record),
+          corroborationCount: p.record.corroboratingSources?.length ?? 1,
+          primary: p,
+        })),
+      limit
+    ).map((s) => s.primary);
+  const chosen = [...select("DIY", maxDiyItems), ...select("NASIONAL", maxNationalItems)];
+  const chosenIds = new Set(chosen.map((c) => c.record.id));
+
+  for (const [primaryId, memberIds] of memberIdsByPrimary) {
+    for (const memberId of memberIds) {
+      const entry = byId.get(memberId)?.entry;
+      if (!entry) continue;
+      if (chosenIds.has(primaryId)) entry.incidentId = primaryId;
+      else delete entry.incidentId;
+    }
+  }
+  // Urutan keluaran: DIY dahulu lalu nasional (perilaku lama), masing-masing menurut urutan temuan butir primer.
+  const ordered = (scope: "DIY" | "NASIONAL") =>
+    chosen.filter((c) => c.record.regionScope === scope).sort((a, b) => a.index - b.index).map((c) => c.record);
+  return {
+    incidents: [...ordered("DIY"), ...ordered("NASIONAL")],
+    merged: accepted.length - primaries.length,
+    capHeld: primaries.length - chosen.length,
   };
 }

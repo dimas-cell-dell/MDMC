@@ -121,7 +121,8 @@ describe("N20-5 · A. hasil per butir pada 14 fixture feed baru", () => {
 
     // Sama persis dengan hitungan gerbang pada tes jalur produksi N20-4 (14 + 12 + 16 = 42 butir).
     expect(totals).toEqual({ lolos: 14, ditolak: 12, prasaring: 16, usang: 0, duplikat: 0 });
-    expect(totals.lolos).toBe(result.incidents.length);
+    // N25-2: butir kejadian yang sama digabung menjadi satu insiden (sumber penguat); keduanya tetap tercatat `lolos`.
+    expect(totals.lolos).toBe(result.incidents.length + (result.stats?.clusterMerged ?? 0));
     expect(totals.ditolak).toBe(result.rejectedItems.length);
     expect(totals.prasaring).toBe(result.stats?.prefilterDropped);
     expect(totals.usang).toBe(result.stats?.staleDropped);

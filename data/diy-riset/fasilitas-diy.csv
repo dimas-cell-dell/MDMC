@@ -1,0 +1,202 @@
+jenis,nama,kab_kota,kecamatan,kalurahan,latitude,longitude,kapasitas,sumber_url,tahun_data,keyakinan
+rumah_sakit,RS Bedah Adelia,Bantul,,,-7.8431468,110.3898875,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Khusus Bedah Ring Road Selatan,Bantul,,,-7.83397891,110.360386,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Khusus Ibu Dan Anak Kahyangan,Bantul,,,-7.79789351,110.3450379,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Paru Respira,Bantul,,,-7.90546338,110.3205681,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Rajawali Citra,Bantul,,,-7.84849631,110.4101915,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Sedayu General Hospital,Bantul,,,-7.81149825,110.2768397,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Daerah Panembahan Senopati,Bantul,,,-7.89221123,110.3381811,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Daerah Saras Adyatma,Bantul,,,-7.95564867,110.29287,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Griya Mahardika Yogyakarta,Bantul,,,-7.83852229,110.3658367,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Nur Hidayah,Bantul,,,-7.88610134,110.3879832,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Permata Husada,Bantul,,,-7.8655636,110.4081587,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Rachma Husada,Bantul,,,-7.93255824,110.3451694,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Santa Elisabeth,Bantul,,,-7.92546564,110.3187093,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Universitas Islam Indonesia,Bantul,,,-7.90927936,110.295898,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RSPAU dr. Suhardi Harjolukito,Bantul,,,-7.79736463,110.4117571,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RSU PKU Muhammadiyah Bantul,Bantul,,,-7.88629305,110.3305283,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Bethesda Wonosari,Gunungkidul,,,-7.96185764,110.6162062,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Ibu Dan Anak Allaudya,Gunungkidul,,,-7.96322197,110.6165291,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Islam Gunungkidul,Gunungkidul,,,-7.95337711,110.6714808,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Daerah Saptosari,Gunungkidul,,,-8.04503618,110.5038561,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Daerah Wonosari,Gunungkidul,,,-7.96173374,110.6029178,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Nur Rohmah,Gunungkidul,,,-7.92216053,110.5614841,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Panti Rahayu,Gunungkidul,,,-7.95570229,110.6584695,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Pelita Husada,Gunungkidul,,,-7.98909397,110.6320047,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum PKU Muhammadiyah Wonosari,Gunungkidul,,,-7.94050521,110.591238,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Mata dr. Yap,Kota Yogyakarta,,,-7.78069212,110.3749783,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS AMC Muhammadiyah,Kota Yogyakarta,,,-7.79966208,110.3518596,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Bethesda Lempuyangwangi,Kota Yogyakarta,,,-7.79644642,110.3730722,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Bethesda Yogyakarta,Kota Yogyakarta,,,-7.78390496,110.3777014,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Gigi Dan Mulut Universitas Muhammadiyah Yogyakarta,Kota Yogyakarta,,,-7.79966208,110.3518596,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Happy Land Medical Centre,Kota Yogyakarta,,,-7.79379692,110.3918886,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Islam Hidayatullah Yogyakarta,Kota Yogyakarta,,,-7.8152232,110.3877552,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Khusus Ibu dan Anak PKU Muhammadiyah Kotagede,Kota Yogyakarta,,,-7.82285872,110.4007909,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Khusus Ibu Dan Anak Permata Bunda,Kota Yogyakarta,,,-7.82046722,110.3996906,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Khusus Ibu Dan Anak Rachmi,Kota Yogyakarta,,,-7.80345819,110.3565034,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Khusus Jiwa Puri Nirmala,Kota Yogyakarta,,,-7.80089219,110.3768594,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Ludira Husada Tama,Kota Yogyakarta,,,-7.7924273,110.3529911,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS PKU Muhammadiyah Yogyakarta,Kota Yogyakarta,,,-7.8006342,110.3623537,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Pratama Kota Yogyakarta,Kota Yogyakarta,,,-7.8154941,110.3738951,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Siloam Yogyakarta,Kota Yogyakarta,,,,,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,C
+rumah_sakit,RS TK. III 04.06.03 dr. Soetarto,Kota Yogyakarta,,,-7.78548756,110.3768265,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Daerah Kota Yogyakarta,Kota Yogyakarta,,,-7.82574276,110.3780173,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Panti Rapih,Kota Yogyakarta,,,-7.77700328,110.3769863,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Daerah Nyi Ageng Serang,Kulon Progo,,,-7.82099239,110.225756,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Daerah Wates,Kulon Progo,,,-7.85878085,110.1479478,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Kharisma Paramedika,Kulon Progo,,,-7.86476581,110.1544472,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum PKU Muhammadiyah Nanggulan,Kulon Progo,,,-7.75383308,110.2128074,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Pura Raharja Medika,Kulon Progo,,,-7.93020206,110.2081663,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Queen Latifa,Kulon Progo,,,-7.86411887,110.2113297,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Rizki Amalia,Kulon Progo,,,,,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,C
+rumah_sakit,RS Umum Rizki Amalia Medika,Kulon Progo,,,,,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,C
+rumah_sakit,RSU Santo Yusup Boro,Kulon Progo,,,,,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,C
+rumah_sakit,Charitas Hospital Klepu,Sleman,,,-7.75477855,110.2423809,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Akademik Universitas Gadjah Mada,Sleman,,,-7.74284662,110.3503395,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS At-Turots Al-Islamy,Sleman,,,-7.75028942,110.2938226,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Gigi Dan Mulut UGM Prof. Soedomo,Sleman,,,-7.77025181,110.3736414,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Ibu Anak Arvita Bunda,Sleman,,,-7.76251195,110.43449,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Islam Yayasan PDHI,Sleman,,,-7.77648061,110.4590445,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS JIH,Sleman,,,-7.75776759,110.4035002,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Jiwa Grhasia,Sleman,,,-7.6617943,110.4214861,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Khusus Bedah An-Nur,Sleman,,,-7.7776891,110.3869135,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Khusus Ibu Anak Sadewa,Sleman,,,-7.77084426,110.4158219,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS PKU Muhammadiyah Sleman,Sleman,,,-7.70883649,110.358289,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Queen Latifa,Sleman,,,-7.762552,110.3367603,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Bhayangkara Polda DIY,Sleman,,,-7.76614811,110.4718237,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Bunga Bangsa Medika,Sleman,,,-7.78476435,110.4292016,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Condong Catur,Sleman,,,-7.75422028,110.4057132,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Daerah Prambanan,Sleman,,,-7.80430015,110.4831206,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Daerah Sleman,Sleman,,,-7.68679364,110.3419086,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Gramedika 10,Sleman,,,-7.70108025,110.4169841,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Hermina Yogya,Sleman,,,-7.77020104,110.4327726,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Mitra Paramedika,Sleman,,,-7.71382232,110.4484669,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Mitra Sehat,Sleman,,,-7.80812368,110.288237,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Panti Nugroho,Sleman,,,-7.6686692,110.4174665,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Panti Rini,Sleman,,,-7.77201127,110.4670591,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum PKU Muhammadiyah Gamping,Sleman,,,-7.79934294,110.3176246,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Puri Husada Yogyakarta,Sleman,,,-7.70546948,110.3863342,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Umum Sakina Idaman,Sleman,,,-7.76712275,110.3680254,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RS Universitas Ahmad Dahlan,Sleman,,,-7.74705221,110.4250941,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+rumah_sakit,RSUP dr. Sardjito,Sleman,,,-7.76853125,110.3734849,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/DIY_34_DINKES_RUMAHSAKIT_2025_PT/FeatureServer,2025,B
+puskesmas,Puskesmas BAMBANG LIPURO,Bantul,,,-7.95565,110.29283,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas BANGUNTAPAN I,Bantul,,,-7.84466,110.38365,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas BANGUNTAPAN II,Bantul,,,-7.82924,110.41395,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas BANGUNTAPAN III,Bantul,,,-7.807898,110.404237,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas BANTUL I,Bantul,,,-7.90348,110.32182,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas BANTUL II,Bantul,,,-7.882306,110.328515,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas DLINGO I,Bantul,,,-7.93382,110.46526,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas DLINGO II,Bantul,,,-7.88028,110.45274,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas IMOGIRI I,Bantul,,,-7.91982,110.38035,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas IMOGIRI II,Bantul,,,-7.94457,110.37268,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas JETIS I,Bantul,,,-7.89772,110.37511,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas JETIS II,Bantul,,,-7.92797,110.34909,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KASIHAN,Bantul,,,-7.83835,110.31218,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KASIHAN II,Bantul,,,-7.82858,110.34517,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KRETEK,Bantul,,,-7.97251,110.31876,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PAJANGAN,Bantul,,,-7.89355,110.28965,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PANDAK I,Bantul,,,-7.90139,110.30151,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PANDAK II,Bantul,,,-7.91901,110.28351,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PIYUNGAN,Bantul,,,-7.83109,110.45856,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PLERET,Bantul,,,-7.86409,110.3896,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PUNDONG,Bantul,,,-7.9567,110.34365,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SANDEN,Bantul,,,-7.96668,110.26499,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SEDAYU I,Bantul,,,-7.80242,110.27512,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SEDAYU II,Bantul,,,-7.81685,110.25647,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SEWON I,Bantul,,,-7.860878,110.35341,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SEWON II,Bantul,,,-7.847026,110.360427,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SRANDAKAN,Bantul,,,-7.93822,110.25096,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GEDANGSARI I,Gunungkidul,,,-7.841903,110.592355,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GEDANGSARI II,Gunungkidul,,,-7.80729,110.5903,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GIRISUBO,Gunungkidul,,,-8.160678,110.769262,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KARANGMOJO I,Gunungkidul,,,-7.951894,110.668614,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KARANGMOJO II,Gunungkidul,,,-7.928532,110.651888,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas NGAWEN I,Gunungkidul,,,-7.831599,110.701773,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas NGAWEN II,Gunungkidul,,,-7.806768,110.686249,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas NGLIPAR I,Gunungkidul,,,-7.889979,110.61852,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas NGLIPAR II,Gunungkidul,,,-7.851445,110.658505,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PALIYAN,Gunungkidul,,,-7.999354,110.514171,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PANGGANG I,Gunungkidul,,,-8.013481,110.420469,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PANGGANG II,Gunungkidul,,,-8.036562,110.465743,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PATUK I,Gunungkidul,,,-7.851685,110.489557,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PATUK II,Gunungkidul,,,-7.837045,110.534677,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PLAYEN I,Gunungkidul,,,-7.94415,110.549706,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PLAYEN II,Gunungkidul,,,-7.957993,110.521125,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PONJONG I,Gunungkidul,,,-7.970937,110.711995,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PONJONG II,Gunungkidul,,,-8.01648,110.735624,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PURWOSARI,Gunungkidul,,,-8.032323,110.402005,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas RONGKOP,Gunungkidul,,,-8.075675,110.763911,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SAPTOSARI,Gunungkidul,,,-8.046378,110.517243,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SEMANU I,Gunungkidul,,,-8.0019,110.649656,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SEMANU II,Gunungkidul,,,-8.02352,110.597934,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SEMIN I,Gunungkidul,,,-7.866471,110.733716,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SEMIN II,Gunungkidul,,,-7.86013,110.770257,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas TANJUNGSARI,Gunungkidul,,,-8.064453,110.57779,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas TEPUS I,Gunungkidul,,,-8.084317,110.626912,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas TEPUS II,Gunungkidul,,,-8.14779,110.680111,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas WONOSARI I,Gunungkidul,,,-7.986113,110.595401,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas WONOSARI II,Gunungkidul,,,-7.963973,110.608014,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas DANUREJAN I,Kota Yogyakarta,,,-7.794313,110.373838,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas DANUREJAN II,Kota Yogyakarta,,,-7.794502,110.375328,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GEDONGTENGEN,Kota Yogyakarta,,,-7.791193,110.357772,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GONDOKUSUMAN I,Kota Yogyakarta,,,-7.793914,110.38071,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GONDOKUSUMAN II,Kota Yogyakarta,,,-7.778634,110.371006,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GONDOMANAN,Kota Yogyakarta,,,-7.804012,110.370947,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas JETIS,Kota Yogyakarta,,,-7.783093,110.362321,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KOTAGEDE I,Kota Yogyakarta,,,-7.82383,110.400242,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KOTAGEDE II,Kota Yogyakarta,,,-7.813653,110.394572,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KRATON,Kota Yogyakarta,,,-7.805862,110.364981,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas MANTRIJERON,Kota Yogyakarta,,,-7.82078,110.361679,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas MERGANGSAN,Kota Yogyakarta,,,-7.810252,110.375319,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas NGAMPILAN,Kota Yogyakarta,,,-7.803561,110.35561,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PAKUALAMAN,Kota Yogyakarta,,,-7.799367,110.371869,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas TEGALREJO,Kota Yogyakarta,,,-7.776706,110.361187,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas UMBULHARJO I,Kota Yogyakarta,,,-7.806218,110.394759,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas UMBULHARJO II,Kota Yogyakarta,,,-7.800268,110.390021,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas WIROBRAJAN,Kota Yogyakarta,,,-7.810613,110.347998,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GALUR I,Kulon Progo,,,-7.94047,110.23563,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GALUR II,Kulon Progo,,,-7.94685,110.22456,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GIRIMULYO I,Kulon Progo,,,-7.77143,110.18404,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GIRIMULYO II,Kulon Progo,,,-7.74454,110.14612,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KALIBAWANG,Kulon Progo,,,-7.688141,110.257445,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KOKAP I,Kulon Progo,,,-7.84028,110.10123,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KOKAP II,Kulon Progo,,,-7.79909,110.11483,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas LENDAH I,Kulon Progo,,,-7.90573,110.20312,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas LENDAH II,Kulon Progo,,,-7.92408,110.24803,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas NANGGULAN,Kulon Progo,,,-7.77434,110.20985,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PANJATAN I,Kulon Progo,,,-7.90573,110.17048,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PANJATAN II,Kulon Progo,,,-7.92531,110.13409,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PENGASIH I,Kulon Progo,,,-7.83146,110.16429,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PENGASIH II,Kulon Progo,,,-7.85049,110.17518,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SAMIGALUH I,Kulon Progo,,,-7.67141,110.1666,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SAMIGALUH II,Kulon Progo,,,-7.67404,110.13465,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SENTOLO I,Kulon Progo,,,-7.83335,110.21906,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SENTOLO II,Kulon Progo,,,-7.84849,110.21765,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas TEMON I,Kulon Progo,,,-7.88671,110.07693,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas TEMON II,Kulon Progo,,,-7.88665,110.06057,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas WATES,Kulon Progo,,,-7.892554,110.13409,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas BERBAH,Sleman,,,-7.788078,110.447741,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas CANGKRINGAN,Sleman,,,-7.66404,110.462288,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas DEPOK I,Sleman,,,-7.77484,110.43137,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas DEPOK II,Sleman,,,-7.75666,110.40829,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas DEPOK III,Sleman,,,-7.76666,110.42829,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GAMPING I,Sleman,,,-7.80073,110.32009,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GAMPING II,Sleman,,,-7.783052,110.337771,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GODEAN I,Sleman,,,-7.76432,110.29164,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas GODEAN II,Sleman,,,-7.77662,110.30379,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas KALASAN,Sleman,,,-7.758645,110.44934,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas MINGGIR,Sleman,,,-7.72108,110.238701,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas MLATI I,Sleman,,,-7.75447,110.36303,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas MLATI II,Sleman,,,-7.73266,110.328239,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas MOYUDAN,Sleman,,,-7.77592,110.252708,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas NGAGLIK I,Sleman,,,-7.722141,110.40273,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas NGAGLIK II,Sleman,,,-7.68958,110.38876,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas NGEMPLAK I,Sleman,,,-7.69966,110.465553,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas NGEMPLAK II,Sleman,,,-7.70299,110.44479,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PAKEM,Sleman,,,-7.66013,110.42143,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas PRAMBANAN,Sleman,,,-7.804658,110.483185,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SEYEGAN,Sleman,,,-7.71923,110.300987,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas SLEMAN,Sleman,,,-7.7018,110.346497,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas TEMPEL I,Sleman,,,-7.65835,110.32701,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas TEMPEL II,Sleman,,,-7.70078,110.28814,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B
+puskesmas,Puskesmas TURI,Sleman,,,-7.65139,110.376709,,https://geoportal.jogjaprov.go.id/server/rest/services/DISKES/34_DINKES_PUSKESMAS_PT/FeatureServer,2023,B

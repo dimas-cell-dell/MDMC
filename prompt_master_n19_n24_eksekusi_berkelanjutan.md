@@ -29,6 +29,7 @@
 | L3 | `prompt_fase_n21_kesiapan_produksi_penyimpanan_login_audit_notifikasi_registri.md` | `opsDb`, login, audit berantai hash, PDP, notifikasi, registri (`N21-1`…`N21-6`) | C |
 | L4 | `prompt_fase_n22_data_hidrologi_pascabencana_mode_latihan_uji_pengguna.md` | Hidrologi, pascabencana, tabletop, SUS (`N22-1`…`N22-5`) | D |
 | L5 | `prompt_fase_n25_cakupan_berita_nasional_dan_sistem_penentuan_terdampak.md` | **Addendum pasca-Master Run:** cakupan berita nasional, celah saringan/geocoder, penentuan dampak berjenjang dengan data paparan + kalibrasi empiris, dan kartu tindakan MDMC (`N25-0`…`N25-11`) | G (§14) |
+| L6 | `prompt_fase_n26_integrasi_data_riset_diy.md` | **Addendum pasca-Track G:** integrasi data riset DIY (`data/diy-riset/`) ke Mode Live dengan jejak sumber, lisensi jujur, kepatuhan robots, papan kelengkapan, dan gerbang pemilik (`N26-0`…`N26-11`) | H (§15) |
 | — | berkas ini | protokol operasi, kartu `M-0`, Track E (`N23-1`…`N23-4`), Track F (`N24-1`…`N24-3`), integrasi lintas-track | E, F |
 
 **Aturan baca:** sebelum memulai tiap track, baca lampiran track itu **sampai habis**. Instruksi "Gerbang ⛔", "berhenti dan laporkan", "buka Chat Baru" di lampiran **diganti** oleh *titik periksa* (§4.4): jalankan verifikasi, pastikan hijau, tulis buku besar, lanjut. Kartu penutup lampiran (`N19-6`, `N20-6`, `N21-6`, `N22-5`) tetap dikerjakan sebagai **regresi track** (isi sama), tetapi pembaruan `PROGRESS.md` akhir dilakukan oleh `N24`.
@@ -270,3 +271,13 @@ Master Run N19–N24 telah `SELESAI`. Pengujian pemilik pada kejadian nyata (ban
 - **Kartu pertama `N25-0`** menambahkan bagian "Track G — Addendum N25" ke `docs/MASTER-LEDGER.md` sehingga pengecualian Master Run `AGENTS.md` §1 berlaku untuk Track G.
 - **Titik integrasi tambahan:** (a) Penilaian Dampak (`ImpactAssessment`) menjadi sumber tunggal angka dampak Live untuk peta, `/kejadian`, `/qrd`, `/kebutuhan`, Briefing/Tanya Data (E), dan SITREP Live; (b) Koreksi angka & impor laporan resmi memakai login sesi (C), audit berantai hash (C), dan status `USULAN` (I-10); (c) Mode Simulasi **tidak berubah** — sidik jejak `95b4a7c1…e4e920` tetap identik byte (I-6).
 - **Titik periksa Track G:** `N25-11` menjalankan V3 penuh; setelah itu tidak ada kartu lain.
+
+
+## 15. Addendum Track H — N26 (setelah `N25-11`; dibuat 2026-12-14)
+
+Track G telah `SELESAI` (commit `5efb6cd`) dan hasil riset data DIY (W1-W9) masuk ke `data/diy-riset/` (commit `1e7072e`). Data itu **nyata** tetapi tidak lengkap (RT hanya 45/438 kalurahan, rumah 0/438, tanpa zonasi tsunami, tanpa riwayat bencana, lisensi sumber tidak dinyatakan) dan menyingkap dua pelanggaran kesopanan sumber di registri (MAGMA melarang crawler; klaim `robots` BPBD DIY tanpa bukti). **Track H** (lampiran **L6**, `prompt_fase_n26_integrasi_data_riset_diy.md`, kartu `N26-0`...`N26-11`) memasangnya dengan jujur.
+
+- **Mode eksekusi:** sama dengan §1 - satu kali jalan, tanpa berhenti per kartu; protokol §3-§4 berlaku penuh.
+- **Kartu pertama `N26-0`** menambahkan bagian "Track H - Addendum N26" ke `docs/MASTER-LEDGER.md` sehingga pengecualian Master Run `AGENTS.md` §1 berlaku untuk Track H.
+- **Batas keras:** Mode Simulasi **tidak berubah** (sidik jejak `95b4a7c1...e4e920` identik byte); data riset berlabel `DATA RISET` hanya di Mode Live; `AGENTS.md` tidak diubah oleh agen (usulan amandemen §4.8 masuk `docs/DEVIATIONS.md`); tidak ada jaringan di tes; tidak ada push/publikasi oleh agen.
+- **Titik periksa Track H:** `N26-11` menjalankan V3 penuh; setelah itu tidak ada kartu lain.

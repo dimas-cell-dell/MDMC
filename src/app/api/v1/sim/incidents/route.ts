@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getReadyDb } from "@/db";
 import { getWorldState } from "@/lib/world/clock";
 import {
-  buildAllSimulationIncidents,
+  buildAllSimulationIncidentsWithCases,
+  buildSyntheticCaseIncidents,
+} from "@/lib/engines/syntheticCases";
+import {
   buildNationalSimulationIncidents,
   buildSimulationIncidents,
   HAZARD_PRESET_LIST,
@@ -23,7 +26,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       ? buildSimulationIncidents(state.currentTime)
       : regionFilter === "nasional"
         ? buildNationalSimulationIncidents(state.currentTime)
-        : buildAllSimulationIncidents(state.currentTime);
+        : regionFilter === "kasus"
+          ? buildSyntheticCaseIncidents(state.currentTime, state.seed)
+          : buildAllSimulationIncidentsWithCases(state.currentTime, state.seed);
 
   if (hazardFilter && hazardFilter !== "all") {
     incidents = incidents.filter((inc) => inc.hazard === hazardFilter);

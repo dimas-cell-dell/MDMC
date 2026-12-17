@@ -913,7 +913,7 @@ export function HomeWorkspace() {
         <span className="inline-flex items-center gap-1">
           <FlaskConical className="h-3 w-3" aria-hidden="true" />
           {regionScope === "DIY"
-            ? "12 Skenario Bencana DIY"
+            ? "Skenario & Kasus Latihan DIY"
             : "12 Skenario Bencana Nasional"}
         </span>
       </div>
@@ -1096,7 +1096,13 @@ export function HomeWorkspace() {
             <span data-testid="active-incidents-header">
               {isLive
                 ? `Kejadian Live ${regionScope === "DIY" ? "DIY" : "Nasional"} (${displayedIncidents.length})`
-                : `Skenario Simulasi ${regionScope === "DIY" ? "DIY" : "Nasional"} (${displayedIncidents.length})`}
+                : `Skenario Simulasi ${regionScope === "DIY" ? "DIY" : "Nasional"} (${
+                    displayedIncidents.filter((i) => !i.id.startsWith("sim_kasus_")).length
+                  })${
+                    displayedIncidents.some((i) => i.id.startsWith("sim_kasus_"))
+                      ? ` + ${displayedIncidents.filter((i) => i.id.startsWith("sim_kasus_")).length} kasus latihan`
+                      : ""
+                  }`}
             </span>
           </div>
           <button

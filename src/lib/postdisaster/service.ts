@@ -4,7 +4,7 @@
  */
 import type { MdisDb } from "@/db";
 import { clientOfDb } from "@/lib/audit/opsAudit";
-import { buildAllSimulationIncidents } from "@/lib/engines/hazardPresets";
+import { buildAllSimulationIncidentsWithCases } from "@/lib/engines/syntheticCases";
 import { readCoordinatorLifecycleOverride } from "@/lib/live/lifecycleOverride";
 import { getWorldState } from "@/lib/world/clock";
 import { getAar, listAar, listRecovery, openWorkspace, overdueActions, summarizeWorkspace, type ClosedIncidentMeta, type WorkspaceSummary } from "./store";
@@ -25,7 +25,7 @@ export function normalizeMode(raw: string | null | undefined): PostDisasterMode 
 export async function gateIncident(mode: PostDisasterMode, dbs: { sim: MdisDb; ops: MdisDb }, incidentId: string): Promise<GateResult> {
   if (mode === "simulation") {
     const state = await getWorldState(dbs.sim);
-    const found = buildAllSimulationIncidents(state.currentTime).find((incident) => incident.id === incidentId);
+    const found = buildAllSimulationIncidentsWithCases(state.currentTime, state.seed).find((incident) => incident.id === incidentId);
     if (!found) return { ok: false, code: "NOT_FOUND", error: NOT_FOUND_MESSAGE };
     return { ok: true, meta: { incidentId: found.id, title: found.title, hazard: found.hazard } };
   }
@@ -70,7 +70,7 @@ export async function listCandidates(mode: PostDisasterMode, dbs: { sim: MdisDb;
   const openedIds = new Set((await listAar(target, mode)).map((aar) => aar.incidentId));
   if (mode === "simulation") {
     const state = await getWorldState(dbs.sim);
-    return buildAllSimulationIncidents(state.currentTime).map((incident) => ({
+    return buildAllSimulationIncidentsWithCases(state.currentTime, state.seed).map((incident) => ({
       incidentId: incident.id,
       title: incident.title,
       hazard: incident.hazard,

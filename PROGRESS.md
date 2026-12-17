@@ -409,3 +409,10 @@
 - [x] **`N25-9`** Panel dampak + "Yang perlu dilakukan" (UI)
 - [x] **`N25-10`** Impor laporan resmi BNPB/BPBD (`USULAN`)
 - [x] **`N25-11`** Audit, regresi penuh, dokumen, penutupan Track G
+
+
+---
+
+## Di luar kartu: Kasus latihan sintetis Mode Simulasi
+
+- [x] 60 kasus `sim_kasus_*` (12 bahaya, 5 kabupaten/kota) dihitung dari paparan penduduk sintetis realistis (SIMULASI), tampil di Peta Radar Simulasi (72 pin DIY). Data riset nyata tidak dibaca Mode Simulasi. Sidik jejak dunia tidak berubah. Rincian dan penyimpangan: `docs/DEVIATIONS.md` ("Kasus latihan sintetis Mode Simulasi").

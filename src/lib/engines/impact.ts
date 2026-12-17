@@ -161,6 +161,13 @@ export interface EstimatePolygonImpactInput {
   seed?: number;
   uncertaintyPct?: number;
   mmi?: number;
+  /**
+   * Kasus sintetis: fitur paparan pengganti (mis. paparan sintetis realistis). Tanpa ini mesin memakai paket wilayah DIY bawaan
+   * sehingga skenario "Satu Hari di MDMC DIY" dan sidik jejaknya tidak berubah.
+   */
+  exposureFeatures?: readonly Feature<Polygon>[];
+  /** Kasus sintetis: porsi penduduk dalam jejak bahaya yang benar-benar terdampak (0-1, bawaan 1). */
+  exposureFraction?: number;
 }
 
 function round2(n: number): number {
@@ -225,14 +232,20 @@ export function estimatePolygonImpact(
   const rates = getHazardRates(input.hazardType, input.mmi ?? 6);
   const rng = createStream(seed, `engine:impact:${input.scope}:${input.hazardType}`);
 
-  const admin = loadDiyAdminGeoJson();
-  const kalFeatures = admin.features.filter((f) => {
-    if (f.properties?.level !== "kalurahan") return false;
-    if (input.kabupatenFilter && input.kabupatenFilter.length > 0) {
-      return input.kabupatenFilter.includes(String(f.properties?.kabupaten ?? ""));
-    }
-    return true;
-  });
+  const exposureFraction = Math.min(1, Math.max(0, input.exposureFraction ?? 1));
+  const kalFeatures: readonly Feature<Polygon>[] = input.exposureFeatures
+    ? input.exposureFeatures.filter((f) =>
+        input.kabupatenFilter && input.kabupatenFilter.length > 0
+          ? input.kabupatenFilter.includes(String(f.properties?.kabupaten ?? ""))
+          : true
+      )
+    : loadDiyAdminGeoJson().features.filter((f) => {
+        if (f.properties?.level !== "kalurahan") return false;
+        if (input.kabupatenFilter && input.kabupatenFilter.length > 0) {
+          return input.kabupatenFilter.includes(String(f.properties?.kabupaten ?? ""));
+        }
+        return true;
+      });
 
   const kalurahanDetails: KalurahanImpactRow[] = [];
 
@@ -254,7 +267,7 @@ export function estimatePolygonImpact(
     const exposureJitter = 1 + rng.float(-0.03, 0.03);
     const affectedPeople = Math.max(
       1,
-      Math.round(population * coverageRatio * exposureJitter)
+      Math.round(population * coverageRatio * exposureJitter * exposureFraction)
     );
     const displacedPeople = Math.round(affectedPeople * rates.displacedRate);
     const injuredPeople =
@@ -263,7 +276,7 @@ export function estimatePolygonImpact(
         : 0;
     const householdsAffected = Math.max(
       1,
-      Math.round(households * coverageRatio * exposureJitter)
+      Math.round(households * coverageRatio * exposureJitter * exposureFraction)
     );
 
     kalurahanDetails.push({

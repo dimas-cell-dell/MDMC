@@ -2042,6 +2042,24 @@ export function Player({
               ))}
             </select>
 
+            {narrator.voices.length > 0 ? (
+              <select
+                data-testid="tour-voice-select"
+                aria-label="Pilih suara narator"
+                title="Pilih suara narator (Otomatis = suara paling alami yang tersedia)"
+                value={narrator.preferredVoice ?? ""}
+                onChange={(e) => narrator.setVoice(e.target.value === "" ? null : e.target.value)}
+                className="hidden lg:block max-w-[9.5rem] truncate rounded bg-slate-950/90 px-1 py-0.5 font-mono text-[10px] font-bold text-cyan-200 border border-slate-700 focus:outline-none focus:border-cyan-400"
+              >
+                <option value="">Suara: otomatis</option>
+                {narrator.voices.map((name) => (
+                  <option key={name} value={name}>
+                    {name.replace(/^Microsoft\s+/i, "").replace(/\s+-\s+.*$/, "")}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+
             <button
               type="button"
               data-testid="tour-voice-auto-advance"

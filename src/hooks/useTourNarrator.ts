@@ -32,10 +32,33 @@ export interface UseTourNarratorReturn extends TourNarratorState {
   toggleEnabled: () => void;
   setRate: (rate: NarratorRate) => void;
   setVolume: (volume: number) => void;
+  setVoice: (name: string | null) => void;
   setSubtitleVisible: (visible: boolean) => void;
   toggleSubtitle: () => void;
   setWaitForNarration: (wait: boolean) => void;
   toggleWaitForNarration: () => void;
+}
+
+const VOICE_STORAGE_KEY = "mdis.tour.voice";
+
+function readStoredVoice(): string | null {
+  try {
+    if (typeof window === "undefined") return null;
+    const value = window.localStorage.getItem(VOICE_STORAGE_KEY);
+    return value && value.trim().length > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredVoice(name: string | null): void {
+  try {
+    if (typeof window === "undefined") return;
+    if (name) window.localStorage.setItem(VOICE_STORAGE_KEY, name);
+    else window.localStorage.removeItem(VOICE_STORAGE_KEY);
+  } catch {
+    /* penyimpanan lokal tidak tersedia: pilihan hanya berlaku pada sesi ini */
+  }
 }
 
 function getBrowserSpeechBridge(): {
@@ -96,6 +119,8 @@ export function useTourNarrator(
     currentSentenceIndex: 0,
     currentSentence: "",
     voiceName: null,
+    voices: [],
+    preferredVoice: null,
     speechSupported: false,
     usingFallbackTimer: true,
     completedCount: 0,
@@ -109,6 +134,7 @@ export function useTourNarrator(
       initialEnabled,
       initialRate,
       initialVolume,
+      initialVoice: readStoredVoice(),
       onStateChange: (next) => {
         setNarratorState(next);
       },
@@ -194,6 +220,11 @@ export function useTourNarrator(
     controllerRef.current?.setVolume(volume);
   }, []);
 
+  const setVoice = useCallback((name: string | null) => {
+    controllerRef.current?.setVoice(name);
+    writeStoredVoice(name);
+  }, []);
+
   const toggleSubtitle = useCallback(() => {
     setSubtitleVisible((v) => !v);
   }, []);
@@ -215,6 +246,7 @@ export function useTourNarrator(
     toggleEnabled,
     setRate,
     setVolume,
+    setVoice,
     setSubtitleVisible,
     toggleSubtitle,
     setWaitForNarration,

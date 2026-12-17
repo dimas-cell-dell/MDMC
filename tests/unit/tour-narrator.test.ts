@@ -91,7 +91,7 @@ describe("N16-2 — Mesin Narasi Suara Otomatis (TTS id-ID) & Subtitle Sinkron",
     ]);
   });
 
-  it("selectIndonesianVoice memprioritaskan Google Bahasa Indonesia -> Microsoft Gadis/Ardi -> id-ID lokal", () => {
+  it("selectIndonesianVoice memprioritaskan suara Natural -> Google Bahasa Indonesia -> id-ID lokal (diperbarui: suara alami lebih dulu)", () => {
     const voices: SpeechVoiceLike[] = [
       { name: "English US", lang: "en-US" },
       { name: "Local Indonesian", lang: "id-ID" },
@@ -99,10 +99,10 @@ describe("N16-2 — Mesin Narasi Suara Otomatis (TTS id-ID) & Subtitle Sinkron",
       { name: "Google Bahasa Indonesia", lang: "id-ID" },
     ];
 
-    expect(selectIndonesianVoice(voices)?.name).toBe("Google Bahasa Indonesia");
+    expect(selectIndonesianVoice(voices)?.name).toContain("Gadis");
 
-    const withoutGoogle = voices.filter((v) => !v.name.includes("Google"));
-    expect(selectIndonesianVoice(withoutGoogle)?.name).toContain("Gadis");
+    const withoutNatural = voices.filter((v) => !v.name.includes("Gadis"));
+    expect(selectIndonesianVoice(withoutNatural)?.name).toBe("Google Bahasa Indonesia");
 
     const onlyLocal = voices.filter(
       (v) => !v.name.includes("Google") && !v.name.includes("Gadis")

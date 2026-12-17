@@ -70,6 +70,26 @@ const NON_NAME_WORDS: ReadonlySet<string> = new Set([
   "bendahara", "koordinator", "operator", "pimpinan", "relawan", "warga", "desa", "dukuh", "kalurahan", "kecamatan",
 ]);
 
+/** Awalan nama jalan: "Jl. KH Ahmad Dahlan" adalah nama JALAN, bukan orang pribadi. */
+const STREET_PREFIX = /(?:\bJl\.?|\bJalan)\s*$/i;
+
+/**
+ * Nama resmi fasilitas publik yang memuat gelar tokoh (dipakai apa adanya oleh sumber resmi). Daftar sempit dan eksplisit:
+ * hanya string persis ini yang dikecualikan, nama berhonorifik lain tetap terdeteksi.
+ */
+const KNOWN_FACILITY_NAMES: readonly string[] = ["RS Gigi Dan Mulut UGM Prof. Soedomo"];
+
+function insideKnownFacilityName(line: string, start: number, end: number): boolean {
+  for (const name of KNOWN_FACILITY_NAMES) {
+    let from = line.indexOf(name);
+    while (from >= 0) {
+      if (start >= from && end <= from + name.length) return true;
+      from = line.indexOf(name, from + 1);
+    }
+  }
+  return false;
+}
+
 function isFictionalPhone(match: string): boolean {
   const digits = match.replace(/[^0-9]/g, "");
   return /^(?:0|62)812(?:-?)0000/.test(match.replace(/\s/g, "")) || digits.startsWith("08120000") || digits.startsWith("628120000");
@@ -102,6 +122,9 @@ export function scanTextForPrivacy(text: string, context: PrivacyScanContext): P
     for (const m of line.matchAll(HONORIFIC_NAME)) {
       const parts = [m[1], m[2]].filter((part): part is string => Boolean(part)).map((part) => part.toLowerCase());
       if (parts.every((part) => context.fictionalNames.has(part) || NON_NAME_WORDS.has(part))) continue;
+      const start = m.index ?? 0;
+      if (STREET_PREFIX.test(line.slice(0, start))) continue;
+      if (insideKnownFacilityName(line, start, start + m[0].length)) continue;
       findings.push({ kind: "nama", line: lineNo, preview: mask(m[0]) });
     }
   });

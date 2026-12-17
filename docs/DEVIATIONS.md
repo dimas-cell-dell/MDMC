@@ -936,6 +936,10 @@ Setiap kartu Master Run punya satu bagian di bawah, berurutan: `M-0`, `N19-1`..`
 6. **Belum dapat dibuktikan tanpa jaringan/data pemilik:** tertangkapnya kejadian nyata yang sedang berlangsung; bentuk tabel BNPB/BPBD asli; keluaran dari status BELUM TERKALIBRASI (butuh data paparan dan ekspor DIBI pemilik); tinjauan ambang kartu tindakan oleh praktisi MDMC.
 7. **Regresi nyata ditemukan V3 dan diperbaiki pada akar masalahnya (I-7):** `npm.cmd run verify` putaran 1 gagal di `n19-regresi-tur` ("tur memanggil sumber Live: /api/v1/live/actions/digest"). Penyebab: blok "Rekomendasi tindak lanjut" (`LiveFollowUpSection`, N25-9) di `/sitrep` memanggil `/api/v1/live/actions/digest` tanpa memeriksa mode, sedangkan Tur 20 Bab (Mode Simulasi) membuka `/sitrep`. V2 N25-9 tidak mencakupnya karena `n19-regresi-tur` tidak ikut dijalankan. Perbaikan: fungsi murni `shouldFetchLiveDigest` (hanya Mode Live yang sudah terhidrasi) + tes `n25-live-followup-isolation` (RED terbukti lebih dulu; 4 tes); pada Mode Simulasi blok menampilkan catatan tanpa memanggil sumber Live. Ekspektasi tes Tur tidak diubah. Putaran 2 `verify` exit 0.
 
+## N26 - Pengecualian sempit pemindai privasi untuk nama jalan dan fasilitas
+
+udit:privacy menandai dua baris data riset DIY sebagai nama orang: nama jalan "Jl. KH Ahmad Dahlan" dan nama resmi fasilitas "RS Gigi Dan Mulut UGM Prof. Soedomo". Keduanya bukan orang pribadi. Pemindai (src/lib/security/privacyScan.ts) kini melewati honorifik yang didahului awalan Jl./Jalan dan string persis pada daftar KNOWN_FACILITY_NAMES; nama berhonorifik lain tetap terdeteksi (kontrol negatif pada 	ests/unit/n26-privacy-institution-names.test.ts, RED terbukti lebih dulu). Data tidak diubah.
+
 ## Kasus latihan sintetis Mode Simulasi (paparan sintetis realistis)
 
 Permintaan pemilik: Mode Simulasi memuat banyak kasus tiruan yang terasa nyata, dengan hitungan terdampak yang menggambarkan kejadian di lapangan. Dasar paparan yang dipilih pemilik: sintetis realistis.

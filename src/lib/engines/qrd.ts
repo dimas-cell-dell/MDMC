@@ -221,6 +221,8 @@ export type ApproveQrdDispatchResult =
       dispatch: QrdDispatchDto;
       issuedSuratTugas: IssuedSuratTugasSummary[];
       radioScript: QrdRadioScript | null;
+      /** Unit yang dikerahkan (id unit + unit organisasi terkait) untuk perencanaan notifikasi per unit. */
+      notifyTargets: Array<{ unitId: string; linkedOrgUnitId: string; name: string }>;
     }
   | {
       ok: false;
@@ -1454,6 +1456,7 @@ export async function approveQrdDispatch(
     },
     issuedSuratTugas,
     radioScript,
+    notifyTargets: chosenUnits.map((u) => ({ unitId: u.unitId, linkedOrgUnitId: u.linkedOrgUnitId, name: u.name })),
   };
 }
 

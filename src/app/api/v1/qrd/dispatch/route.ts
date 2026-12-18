@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getReadyDb, getReadyOpsDb } from "@/db";
 import { recordLiveAction } from "@/lib/audit/liveAudit";
-import { requireRoleForMode } from "@/lib/auth/guard";
+import { requireRoleForMode, resolveLiveSession } from "@/lib/auth/guard";
+import { ROLE_DEFAULT_ORG_UNIT } from "@/lib/auth/orgBinding";
+import { publishDispatchNotices } from "@/lib/notices/noticeDispatch";
 import type { HazardType } from "@/lib/engines/impact";
 import {
   approveQrdDispatch,
@@ -81,6 +83,26 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  // Notifikasi per unit yang dikerahkan (Koordinasi ke unit MDMC + tembusan Pimpinan; cabang/ranting hanya lewat Jalur
+  // Pimpinan). Simulasi -> simDb, Live -> opsDb. Kegagalan notifikasi tidak membatalkan pengerahan.
+  const fromUnitId =
+    liveIncidentId !== null
+      ? ((await resolveLiveSession(request))?.user.orgUnitId ?? ROLE_DEFAULT_ORG_UNIT[guard.role.id])
+      : ROLE_DEFAULT_ORG_UNIT[guard.role.id];
+  const opsForNotices = liveIncidentId !== null ? (await getReadyOpsDb()).db : null;
+  const notices = await publishDispatchNotices({
+    scope: liveIncidentId !== null ? "live" : "simulasi",
+    simDb: db,
+    targetDb: opsForNotices ?? db,
+    fromUnitId,
+    dispatchId: result.dispatch.id,
+    incidentId: liveIncidentId,
+    createdAt: liveIncidentId !== null ? new Date().toISOString() : result.dispatch.dispatchedAtWorldTime,
+    createdByRole: guard.role.id,
+    targetLabel: (body.targetLabel ?? "").trim() || result.dispatch.targetLabel,
+    targets: result.notifyTargets,
+  });
+
   // Catat QRD_DISPATCHED pada linimasa arsip Live jika berasal dari insiden Mode Live (0 dampak ke world_events)
   if (liveIncidentId) {
     const firstSurat = result.issuedSuratTugas[0]?.suratTugasNumber;
@@ -132,6 +154,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       dispatch: result.dispatch,
       issuedSuratTugas: result.issuedSuratTugas,
       radioScript: result.radioScript,
+      notices,
     },
     { status: result.httpStatus }
   );

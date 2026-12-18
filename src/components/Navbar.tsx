@@ -7,6 +7,7 @@ import {
   Activity,
   Archive,
   BellRing,
+  Inbox,
   Layers,
   BookOpen,
   Building2,
@@ -126,6 +127,12 @@ const DROPDOWN_GROUPS: readonly DropdownGroup[] = [
         label: "Notifikasi Relawan",
         description: "Kotak keluar, persetujuan & kanal",
         icon: BellRing,
+      },
+      {
+        href: "/kotak-masuk",
+        label: "Kotak Masuk Unit",
+        description: "Notifikasi pengerahan QRD untuk unit akun",
+        icon: Inbox,
       },
       {
         href: "/sumber-daya",

@@ -9,6 +9,7 @@ import { POSTDISASTER_SIM_STATEMENTS } from "../lib/postdisaster/ddl";
 import { EXERCISE_SIM_STATEMENTS } from "../lib/exercise/ddl";
 import { CITIZEN_SIM_STATEMENTS } from "../lib/citizen/ddl";
 import { MEETING_SIM_STATEMENTS } from "../lib/meeting/ddl";
+import { SIM_NOTICE_STATEMENTS } from "../lib/notices/noticeDdl";
 import * as schema from "./schema";
 
 /**
@@ -552,6 +553,8 @@ const SCHEMA_STATEMENTS: readonly string[] = [
   ...MEETING_SIM_STATEMENTS,
   // N23-3: laporan warga Mode Simulasi (sim_citizen_report); bukan world_events.
   ...CITIZEN_SIM_STATEMENTS,
+  // Notifikasi pengerahan QRD per unit (Simulasi); versi Live ada di opsDb (`live_unit_notices`).
+  ...SIM_NOTICE_STATEMENTS,
 ];
 
 export async function ensureSchema(client: Client): Promise<void> {

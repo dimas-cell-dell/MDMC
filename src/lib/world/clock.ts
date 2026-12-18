@@ -98,6 +98,8 @@ export async function resetWorld(db: MdisDb, seed = 2026): Promise<void> {
   await db.delete(lazismuDistributions);
   await db.delete(lazismuReports);
   // N22-2: ruang kerja pascabencana Mode Simulasi ikut direset bersama dunia (bukan world_events).
+  // Notifikasi pengerahan QRD per unit (Simulasi) ikut direset; versi Live (`live_unit_notices`) ada di opsDb.
+  await db.run(sql`DELETE FROM unit_notices`);
   await db.run(sql`DELETE FROM sim_aar`);
   await db.run(sql`DELETE FROM sim_recovery`);
   await db.run(sql`DELETE FROM sim_exercise`);

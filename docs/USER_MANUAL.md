@@ -156,6 +156,13 @@ Buka `/sumber-data` lalu tab **Impor Laporan Resmi** (`#impor-laporan-resmi`). T
 - **Mengukur ekstraktor (terminal, opsional):** `npm.cmd run audit:impact` menjalankan golden set dampak sintetis dan menulis `docs/AUDIT-DAMPAK.md` (presisi/recall per bidang, kesalahan satuan harus 0, distribusi basis, contoh TURUNAN). Angkanya dalam-sampel; bukan akurasi pada berita nyata.
 - **Potret cakupan umpan (terminal, opsional, butuh internet):** `npm.cmd run audit:coverage -- --label=<nama>` menambahkan potret baru ke `docs/AUDIT-COVERAGE-N25.md`. Itu potret satu waktu ambil, bukan jaminan.
 - **Agar angka keluar dari "BELUM TERKALIBRASI":** pasang data paparan (`docs/DATA-PAPARAN.md`) dan ekspor riwayat DIBI (`docs/KALIBRASI-DAMPAK.md`); tinjau ambang kartu tindakan bersama praktisi (`docs/PANDUAN-TINJAUAN-AMBANG.md`).
+### 2.19 Pengerahan QRD dan Kotak Masuk Unit
+
+- **Siapa yang boleh mengerahkan:** hanya peran dengan izin `qrd:dispatch` (admin pusat, Meja Tanggap Darurat, dan unit MDMC wilayah/daerah). Untuk Pimpinan Persyarikatan (mis. Ketua PDM) tombol **Kerahkan Relawan (QRD)** nonaktif beserta alasannya; Pimpinan bertindak lewat **Jalur Pimpinan**, bukan QRD.
+- **Yang terjadi saat tombol ditekan:** pengerahan dicatat, draf Surat Tugas relawan diterbitkan, dan **notifikasi masuk ke akun unit tujuan**: Koordinasi ke unit MDMC yang dikerahkan, serta tembusan ke Pimpinan induknya (sepengetahuan pimpinan setingkat). Ringkasan penerima tampil pada umpan balik di drawer.
+- **Membaca notifikasi:** buka `/kotak-masuk` (menu Lapangan → Kotak Masuk Unit) dengan akun/peran unit tujuan. Setiap akun hanya melihat notifikasi untuk unitnya sendiri. Tombol *Tandai dibaca* dan *Konfirmasi siap* (untuk Koordinasi) tercatat di audit. Mode Simulasi memakai peran demo; Mode Live memerlukan login dan dipisah penuh dari Simulasi.
+- **Cabang dan ranting (PCM/PRM):** MDMC tidak pernah menghubungi PCM/PRM secara langsung. Pimpinan PDM menekan *Teruskan lewat Jalur Pimpinan*, memilih PCM anak langsungnya; PCM dapat meneruskan lagi ke PRM-nya. Itu pemberitahuan Pimpinan, bukan Instruksi.
+
 ## 3. Panduan Operasional Modul Utama
 
 1. **Tingkat Siaga BMKG (`/siaga`):**

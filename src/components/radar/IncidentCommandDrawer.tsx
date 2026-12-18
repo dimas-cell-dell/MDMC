@@ -955,12 +955,19 @@ export function IncidentCommandDrawer({
         ok: boolean;
         error?: string;
         issuedSuratTugas?: IssuedSuratTugasSummary[];
+        notices?: { created: number; recipients: Array<{ toUnitName: string; channel: string }> };
       };
       if (res.ok && body.ok) {
+        const direct = (body.notices?.recipients ?? []).filter((r) => r.channel === "koordinasi").map((r) => r.toUnitName);
+        const tembusan = (body.notices?.recipients ?? []).filter((r) => r.channel !== "koordinasi").map((r) => r.toUnitName);
+        const noticeText =
+          body.notices && body.notices.recipients.length > 0
+            ? ` Notifikasi dikirim ke akun unit: ${direct.length > 0 ? `Koordinasi → ${direct.join(", ")}` : "tanpa unit MDMC lain"}${tembusan.length > 0 ? `; tembusan Pimpinan → ${tembusan.join(", ")}` : ""} (PCM/PRM hanya lewat Jalur Pimpinan).`
+            : "";
         setDispatchFeedback({
           ok: true,
           status: res.status,
-          message: `Pengerahan QRD disetujui (${top5Units.length} unit). ${body.issuedSuratTugas?.length ?? 0} draf Surat Tugas relawan diterbitkan.`,
+          message: `Pengerahan QRD disetujui (${top5Units.length} unit). ${body.issuedSuratTugas?.length ?? 0} draf Surat Tugas relawan diterbitkan.${noticeText}`,
           suratTugas: body.issuedSuratTugas,
         });
       } else {

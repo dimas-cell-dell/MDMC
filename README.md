@@ -193,6 +193,7 @@ Jalankan dengan `npm.cmd run <skrip>`.
 | `/kebutuhan` | Mesin Kebutuhan 7 Jenis Bencana (10 Kompetensi, 4 SPM, Fasilitas + Panel Rumus + penanda `unknown`) |
 | `/kelas-respons` | Evaluasi Kelas Respons C/B/A + Tabel Kriteria + Sandbox **What-If Kelas A** (non-mutatif) |
 | `/qrd` | Quick Response Dispatch (`<= 5 detik`) + Panel `"Mengapa unit ini?"` + Mode Sinyal Putus |
+| `/kotak-masuk` | Kotak Masuk Unit: notifikasi pengerahan QRD untuk unit akun yang aktif (Koordinasi ke unit MDMC, tembusan ke Pimpinan, penerusan lewat Jalur Pimpinan PDM → PCM → PRM); Simulasi dan Live terpisah (`GET /api/v1/unit-notices?scope=simulasi|live`, `PATCH /api/v1/unit-notices/[id]`) |
 | `/posko` | Poskorwil/Poskorda/Posyan (maks 2 kalurahan), 3 syarat relawan `bertugas`, & ekspor DOCX/PDF |
 | `/lazismu` | Penghimpunan Rekening Fiktif, Distribusi Posyan, Laporan Publik Harian, & Tembusan Pusat |
 | `/meal` | Klarifikasi Hoaks & Akuntabilitas MEAL (kelompok rentan + kutipan `FIKIH`) |

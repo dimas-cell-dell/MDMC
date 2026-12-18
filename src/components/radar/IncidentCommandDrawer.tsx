@@ -85,6 +85,7 @@ import {
   type GroundCheckAssignmentClientDto,
 } from "@/lib/radar/groundCheckHelpers";
 import { isNewsFeedbackEligible } from "@/lib/live/newsFeedbackReasons";
+import { qrdDispatchBlockedReason } from "@/lib/qrd/dispatchAccess";
 
 export type DrawerTab = "dampak" | "kebutuhan" | "kelas" | "qrd";
 
@@ -139,6 +140,8 @@ export function IncidentCommandDrawer({
   onIncidentGroundCheckUpdated,
 }: IncidentCommandDrawerProps) {
   const { activeRole, apiFetch } = useMdis();
+  // Peran tanpa izin `qrd:dispatch` (mis. Pimpinan PDM): tombol pengerahan nonaktif + alasan, bukan 403 setelah klik.
+  const qrdBlockedReason = qrdDispatchBlockedReason(activeRole);
 
   const [internalTab, setInternalTab] = useState<DrawerTab>("dampak");
   const activeTab = controlledTab ?? internalTab;
@@ -927,7 +930,7 @@ export function IncidentCommandDrawer({
   };
 
   const handleDispatchSuratTugas = async () => {
-    if (top5Units.length === 0) return;
+    if (top5Units.length === 0 || qrdBlockedReason) return;
     setDispatchBusy(true);
     setDispatchFeedback(null);
     try {
@@ -2526,7 +2529,8 @@ export function IncidentCommandDrawer({
 
                   <button
                     type="button"
-                    disabled={dispatchBusy}
+                    disabled={dispatchBusy || qrdBlockedReason !== null}
+                    title={qrdBlockedReason ?? undefined}
                     data-testid="drawer-qrd-dispatch-btn"
                     onClick={() => void handleDispatchSuratTugas()}
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-700 bg-white px-3 py-2 text-[11px] font-bold text-emerald-900 hover:bg-emerald-50 disabled:opacity-50"
@@ -2796,13 +2800,24 @@ export function IncidentCommandDrawer({
           </button>
         </div>
 
+        {groundCheckUi.primaryFooterAction === "qrd-dispatch" && qrdBlockedReason && (
+          <p
+            role="note"
+            data-testid="drawer-qrd-blocked-reason"
+            className="rounded-md border border-amber-400 bg-amber-50 px-2 py-1.5 text-[11px] font-semibold text-amber-950"
+          >
+            {qrdBlockedReason}
+          </p>
+        )}
+
         <button
           type="button"
           disabled={
             groundCheckUi.primaryFooterAction === "qrd-dispatch"
-              ? dispatchBusy || qrdLoading || top5Units.length === 0
+              ? dispatchBusy || qrdLoading || top5Units.length === 0 || qrdBlockedReason !== null
               : false
           }
+          title={groundCheckUi.primaryFooterAction === "qrd-dispatch" ? (qrdBlockedReason ?? undefined) : undefined}
           data-testid="drawer-sticky-qrd-dispatch-btn"
           data-footer-action={groundCheckUi.primaryFooterAction}
           onClick={handlePrimaryFooterAction}
